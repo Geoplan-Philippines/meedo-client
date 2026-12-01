@@ -24,7 +24,7 @@ import { ClientRecord } from './models/client.model';
 import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { PrefetchLink } from '../../../shared/ui/prefetch/prefetch-link';
-import { NewInternalRecord } from '../shared/new-internal-record';
+import { NewInternalRecordDialog } from '../shared/new-internal-record-dialog';
 
 import { MessageModule } from 'primeng/message';
 /** Must match the server's DISPLAY_NAME_MAX_LENGTH. */
@@ -49,7 +49,7 @@ const DISPLAY_NAME_MAX_LENGTH = 200;
     TooltipModule,
     ArchivedTag,
     WorkspaceBreadcrumb,
-    NewInternalRecord,
+    NewInternalRecordDialog,
     PrefetchLink,
   ],
   templateUrl: './customers.html',
@@ -65,7 +65,10 @@ export class Customers {
 
   readonly isAdmin = this.authService.isAdmin;
   readonly creating = signal(false);
-  onCreated() { this.creating.set(false); this.workspace.invalidate(); this.reload(); }
+  onCreated(): void {
+    this.workspace.invalidate();
+    this.reload();
+  }
   readonly maxNameLength = DISPLAY_NAME_MAX_LENGTH;
 
   /** Page, sort, search and "Show archived" live in the URL; the API applies them. */

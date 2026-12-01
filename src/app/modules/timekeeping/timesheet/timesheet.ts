@@ -35,6 +35,7 @@ import { TimesheetProjectPicker } from './entry-form/timesheet-project-picker';
 import { TableModule } from 'primeng/table';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { MessageModule } from 'primeng/message';
+import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 interface TimesheetDayEntry {
   localId: string;
   entryId?: string;
@@ -751,10 +752,4 @@ function projectNameFromList(projects: TimesheetProject[], projectId: string | n
 
 function trimNumber(value: number): string {
   return Number(value.toFixed(2)).toString();
-}
-
-function apiErrorMessage(err: unknown, fallback: string): string {
-  const maybe = err as { error?: { message?: string | string[] } };
-  const message = maybe.error?.message;
-  return Array.isArray(message) ? message.join(', ') : message || fallback;
 }

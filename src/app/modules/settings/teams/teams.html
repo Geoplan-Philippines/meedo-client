@@ -103,7 +103,7 @@
   [style]="{ width: '400px' }"
 >
 
-  <form [formGroup]="teamForm" class="flex flex-col gap-4 pt-2">
+  <form id="team-form" [formGroup]="teamForm" (ngSubmit)="saveTeam()" class="flex flex-col gap-4 pt-2" novalidate>
     <div class="flex flex-col gap-1">
       <label for="team-name" class="text-sm font-medium">Name</label>
       <input
@@ -112,7 +112,12 @@
         formControlName="name"
         placeholder="Team name"
         required
+        [invalid]="teamForm.controls.name.invalid && teamForm.controls.name.touched"
+        [attr.aria-invalid]="teamForm.controls.name.invalid && teamForm.controls.name.touched"
       />
+      @if (teamForm.controls.name.invalid && teamForm.controls.name.touched) {
+        <small class="text-muted-destructive-foreground">Enter a team name.</small>
+      }
     </div>
 
   </form>
@@ -124,11 +129,6 @@
       severity="secondary"
       (onClick)="dialogVisible.set(false)"
     />
-    <p-button
-      [label]="isEditing() ? 'Update' : 'Create'"
-      [loading]="isSaving()"
-      [disabled]="teamForm.invalid || isSaving()"
-      (onClick)="saveTeam()"
-    />
+    <button pButton type="submit" form="team-form" [label]="isEditing() ? 'Update' : 'Create'" [loading]="isSaving()" [disabled]="isSaving()"></button>
   </ng-template>
 </p-dialog>

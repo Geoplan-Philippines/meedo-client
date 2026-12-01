@@ -101,6 +101,7 @@ export class Teams {
   }
 
   saveTeam(): void {
+    if (this.isSaving()) return;
     if (this.teamForm.invalid) {
       this.teamForm.markAllAsTouched();
       return;

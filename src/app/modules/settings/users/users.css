@@ -2,3 +2,20 @@
 :host ::ng-deep .p-password-input {
   width: 100%;
 }
+
+/* Label row of the paired dialog fields: the same height with or without an
+   icon button, so the inputs below sit on one line. */
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+/* The refresh button sits inside the label row without growing it. */
+.field-label-row ::ng-deep .field-label-action.p-button {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}

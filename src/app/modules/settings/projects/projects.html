@@ -61,7 +61,6 @@
     </label>
   </form>
 
-  @if (isAdmin() && creating()) { <app-new-internal-record kind="project" (saved)="onCreated()" (cancelled)="creating.set(false)" /> }
 
   @switch (!projects.loaded() && !projects.error() ? 'loading' : projects.error() && !projects.loaded() ? 'error' : 'ready') {
     @case ('loading') {
@@ -202,3 +201,7 @@
   (closed)="closeDrawer()"
   (changed)="onProjectChanged($event)"
 />
+
+@if (isAdmin()) {
+  <app-new-internal-record-dialog kind="project" [client]="newProjectClient()" [(visible)]="creating" (saved)="onCreated()" />
+}

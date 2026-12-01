@@ -45,7 +45,8 @@ export interface OnboardMemberPayload {
   name: string;
   email: string;
   password: string;
-  employeeCode?: string;
+  /** Required; trimmed and unique across users. */
+  employeeCode: string;
   biometricsId?: string;
   teamId?: string;
   role: OnboardMemberRole;
@@ -54,7 +55,8 @@ export interface OnboardMemberPayload {
 export interface UpdateMemberPayload {
   name: string;
   email: string;
-  employeeCode: string | null;
+  /** Can be changed but not cleared. */
+  employeeCode: string;
   biometricsId: string | null;
   teamId: string | null;
 }

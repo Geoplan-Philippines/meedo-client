@@ -29,7 +29,7 @@ const ticket: Ticket = {
   organizationId: 'org-id', createdAt: '2026-10-16T00:00:00Z', updatedAt: '2026-10-16T00:00:00Z',
 };
 const facets: TicketFacets = {
-  views: { all: 0, active: 0, backlog: 0, closed: 0 }, statuses: [], priorities: [],
+  views: { all: 0, open: 0, closed: 0 }, statuses: [], priorities: [],
 };
 const page = <T>(data: T[], total = data.length) => ({ statusCode: 200, message: 'Success', data, meta: { total, page: 1, limit: 25, lastPage: Math.ceil(total / 25) } });
 
@@ -120,14 +120,14 @@ describe('Tickets', { timeout: 15_000 }, () => {
   });
 
   it('takes tab, facets, search, sort and page from the URL', async () => {
-    await TestBed.inject(Router).navigateByUrl('/?tab=active&status=s1&priority=HIGH&team=t1&team=t2&q=inspection&page=3&sort=dueDate&dir=asc');
+    await TestBed.inject(Router).navigateByUrl('/?tab=open&status=s1&priority=HIGH&team=t1&team=t2&q=inspection&page=3&sort=dueDate&dir=asc');
     await settle();
     expect(service.getAll).toHaveBeenLastCalledWith(expect.objectContaining({
-      page: 3, view: 'active', search: 'inspection', ticketStatusId: ['s1'], priority: ['HIGH'],
+      page: 3, view: 'open', search: 'inspection', ticketStatusId: ['s1'], priority: ['HIGH'],
       teamId: ['t1', 't2'], sortField: 'dueDate', sortOrder: 'asc',
     }));
     expect(service.getFacets).toHaveBeenLastCalledWith({
-      view: 'active', search: 'inspection', teamId: ['t1', 't2'], assigneeId: undefined, projectId: undefined,
+      view: 'open', search: 'inspection', teamId: ['t1', 't2'], assigneeId: undefined, projectId: undefined,
     });
     expect(component.list.searchInput()).toBe('inspection');
   });
@@ -271,7 +271,7 @@ describe('Tickets', { timeout: 15_000 }, () => {
 
   it('toggles My issues for both requests, keeps filters and goes back to page 1', async () => {
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/?tab=active&status=status-id&priority=HIGH&team=team-1&team=team-2&q=inspection&page=3');
+    await router.navigateByUrl('/?tab=open&status=status-id&priority=HIGH&team=team-1&team=team-2&q=inspection&page=3');
     await settle();
     expect(service.getAll).toHaveBeenLastCalledWith(expect.objectContaining({ page: 3 }));
 
@@ -279,14 +279,14 @@ describe('Tickets', { timeout: 15_000 }, () => {
     button.click();
     await settle();
     expect(router.parseUrl(router.url).queryParams).toEqual({
-      tab: 'active', status: 'status-id', priority: 'HIGH', team: ['team-1', 'team-2'], q: 'inspection', assignee: 'me',
+      tab: 'open', status: 'status-id', priority: 'HIGH', team: ['team-1', 'team-2'], q: 'inspection', assignee: 'me',
     });
     expect(service.getAll).toHaveBeenLastCalledWith(expect.objectContaining({
-      page: 1, assigneeId: member.id, view: 'active', search: 'inspection',
+      page: 1, assigneeId: member.id, view: 'open', search: 'inspection',
       teamId: ['team-1', 'team-2'], ticketStatusId: ['status-id'], priority: ['HIGH'],
     }));
     expect(service.getFacets).toHaveBeenLastCalledWith({
-      view: 'active', search: 'inspection', teamId: ['team-1', 'team-2'], assigneeId: member.id, projectId: undefined,
+      view: 'open', search: 'inspection', teamId: ['team-1', 'team-2'], assigneeId: member.id, projectId: undefined,
     });
     expect(button.getAttribute('aria-pressed')).toBe('true');
 

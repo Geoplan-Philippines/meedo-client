@@ -18,6 +18,7 @@ import {
 } from '../models/timesheet.model';
 import { TimesheetService } from '../services/timesheet.service';
 import { timesheetProjectName } from '../shared/timesheet-project.util';
+import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
 
 @Component({
   selector: 'app-timesheet-review',
@@ -337,10 +338,4 @@ function isActionable(status: string): boolean {
 
 function formatShortDate(date: Date): string {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
-}
-
-function apiErrorMessage(err: unknown, fallback: string): string {
-  const maybe = err as { error?: { message?: string | string[] } };
-  const message = maybe.error?.message;
-  return Array.isArray(message) ? message.join(', ') : message || fallback;
 }

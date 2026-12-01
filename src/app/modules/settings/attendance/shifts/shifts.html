@@ -150,7 +150,7 @@
   [style]="{ width: '520px', maxWidth: '95vw', maxHeight: '90vh' }"
   [header]="dialogMode() === 'create' ? 'New shift' : 'Edit shift'"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+  <form id="shift-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
     <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
         <label for="shift-name" class="text-sm font-medium text-heading">Name</label>
@@ -235,11 +235,6 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
-    <p-button
-      [label]="dialogMode() === 'create' ? 'Create shift' : 'Save changes'"
-      (onClick)="save()"
-      [loading]="isSaving()"
-      [disabled]="form.invalid"
-    />
+    <button pButton type="submit" form="shift-form" [label]="dialogMode() === 'create' ? 'Create shift' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
   </ng-template>
 </p-dialog>

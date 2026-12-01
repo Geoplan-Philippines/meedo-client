@@ -14,7 +14,7 @@ const todo = status('todo', 'Todo', 'UNSTARTED', { isSystem: true });
 const done = status('done', 'Done', 'COMPLETED', { isSystem: true });
 const ticket: Ticket = { id: 'ticket', ticketNumber: 123456, title: 'Fix pump', priority: 'HIGH',
   organizationId: 'org', ticketStatusId: 'todo', createdAt: '2026-10-01', updatedAt: '2026-10-02' };
-const facets: TicketFacets = { views: { all: 1, active: 1, backlog: 0, closed: 0 },
+const facets: TicketFacets = { views: { all: 1, open: 1, closed: 0 },
   statuses: [{ ticketStatusId: 'todo', count: 31 }], priorities: [], noStatusCount: 0 };
 const filters: TicketListParams = { page: 1, limit: 20, view: 'all' };
 
@@ -37,7 +37,7 @@ describe('board columns and requests', () => {
   });
 
   it('maps every active filter to an independently paged status request with board ordering', () => {
-    const scope: TicketListParams = { ...filters, view: 'active', search: 'pump', teamId: ['t1', 't2'],
+    const scope: TicketListParams = { ...filters, view: 'open', search: 'pump', teamId: ['t1', 't2'],
       assigneeId: 'my-member', priority: ['HIGH'], categoryId: 'category', ticketStatusId: ['old'], includeArchived: false };
     expect(columnRequest(scope, 'todo', 2)).toEqual({ ...scope, page: 2, limit: 20,
       ticketStatusId: ['todo'], noStatus: false, sortField: 'board', sortOrder: 'desc' });
@@ -147,8 +147,8 @@ describe('TicketsBoard', () => {
     expect(board.page('todo').tickets).toEqual([]);
   });
 
-  it('removes an active ticket moved to No status without creating an invisible-ticket column', async () => {
-    fixture.componentRef.setInput('filters', { ...filters, view: 'active' });
+  it('removes an open ticket moved to No status without creating an invisible-ticket column', async () => {
+    fixture.componentRef.setInput('filters', { ...filters, view: 'open' });
     fixture.detectChanges(); await fixture.whenStable();
     board.move(ticket, null);
     expect(service.updateTicket).toHaveBeenCalledWith(ticket.id, { ticketStatusId: null });

@@ -1,7 +1,7 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -32,9 +32,18 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { pagedSearch } from '../../../shared/data/paged-search';
+import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
+import { trimmedRequired } from '../../tickets/utils/ticket-validation';
 
 import { MessageModule } from 'primeng/message';
+
 type DialogMode = 'create' | 'edit';
+
+/** Must match the server's MEMBER_CODE_MAX_LENGTH. */
+const MEMBER_CODE_MAX_LENGTH = 50;
+
+/** Trimmed text from a form value; PrimeNG selects write null when cleared. */
+const trimmed = (value: string | null | undefined): string => (value ?? '').trim();
 
 @Component({
   selector: 'app-users',
@@ -63,7 +72,7 @@ type DialogMode = 'create' | 'edit';
   styleUrl: './users.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Users implements OnInit {
+export class Users {
   private readonly userService = inject(UserService);
   private readonly teamsService = inject(TeamsService);
   private readonly messageService = inject(MessageService);
@@ -117,11 +126,11 @@ export class Users implements OnInit {
     }),
     employeeCode: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(50)],
+      validators: [trimmedRequired, Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
     }),
-    biometricsId: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(50)],
+    // Not nonNullable: the editable select writes null when it is cleared.
+    biometricsId: new FormControl<string | null>(null, {
+      validators: [Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
     }),
     teamId: new FormControl<string | null>(null),
     role: new FormControl<OrganizationMemberRole>('member', {
@@ -134,16 +143,26 @@ export class Users implements OnInit {
     this.list.clampToTotal(this.users);
   }
 
-  ngOnInit(): void {
-    this.loadBiometricUsers();
-  }
-
   loadUsers(): void {
     this.users.reload();
   }
 
   onSearch(event: Event): void {
     this.list.setSearch((event.target as HTMLInputElement).value);
+  }
+
+  /** Shows a field's error once the user has left it or tried to submit. */
+  showError(field: keyof typeof this.onboardEmployeeForm.controls): boolean {
+    const control = this.onboardEmployeeForm.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  /**
+   * The Hikvision device can take up to 20 s to answer, so its user list is
+   * fetched when the dialog first opens rather than on every Users page visit.
+   */
+  private ensureBiometricUsers(): void {
+    if (this.biometricUsers().length === 0 && !this.biometricUsersError()) this.loadBiometricUsers();
   }
 
   loadBiometricUsers(): void {
@@ -159,8 +178,7 @@ export class Users implements OnInit {
           this.biometricUsers.set(users);
           this.isLoadingBiometricUsers.set(false);
         },
-        error: (error) => {
-          console.error('Error loading Hikvision users:', error);
+        error: () => {
           this.biometricUsersError.set(
             'Hikvision users are unavailable. You can enter the ID manually.',
           );
@@ -184,7 +202,7 @@ export class Users implements OnInit {
       email: '',
       password: '',
       employeeCode: '',
-      biometricsId: '',
+      biometricsId: null,
       teamId: null,
       role: 'member',
     });
@@ -193,6 +211,7 @@ export class Users implements OnInit {
     this.teamSearch.open();
     this.saveError.set(null);
     this.dialogVisible.set(true);
+    this.ensureBiometricUsers();
   }
 
   openEditDialog(member: OrgMember): void {
@@ -219,7 +238,7 @@ export class Users implements OnInit {
             email: details.user.email,
             password: '',
             employeeCode: details.user.employeeCode ?? '',
-            biometricsId: details.user.biometricsId ?? '',
+            biometricsId: details.user.biometricsId,
             teamId: details.teamId,
             role: details.role,
           });
@@ -228,8 +247,9 @@ export class Users implements OnInit {
           this.onboardEmployeeForm.controls.role.disable({ emitEvent: false });
           this.editingUserId.set(null);
           this.dialogVisible.set(true);
+          this.ensureBiometricUsers();
         },
-        error: (error: HttpErrorResponse) => {
+        error: (error: unknown) => {
           this.editingUserId.set(null);
           this.messageService.add({
             severity: 'error',
@@ -247,69 +267,44 @@ export class Users implements OnInit {
   }
 
   saveUser(): void {
-    if (this.onboardEmployeeForm.invalid || this.isSaving()) {
-      this.onboardEmployeeForm.markAllAsTouched();
-      return;
-    }
+    if (this.isSaving()) return;
+    const form = this.onboardEmployeeForm;
+    const value = form.getRawValue();
+    const name = trimmed(value.name);
+    if (!name) form.controls.name.setErrors({ required: true });
+    form.markAllAsTouched();
+    if (form.invalid) return;
 
-    const formValue = this.onboardEmployeeForm.getRawValue();
-    const name = formValue.name.trim();
+    const fields = {
+      name,
+      email: trimmed(value.email),
+      employeeCode: trimmed(value.employeeCode),
+      biometricsId: trimmed(value.biometricsId),
+    };
+    const selectedUser = this.selectedUser();
+    const isEditing = this.dialogMode() === 'edit';
+    if (isEditing && !selectedUser) return;
 
-    if (!name) {
-      this.onboardEmployeeForm.controls.name.setErrors({ required: true });
-      this.onboardEmployeeForm.controls.name.markAsTouched();
-      return;
-    }
+    const request: Observable<unknown> = isEditing && selectedUser
+      ? this.userService.updateMember(selectedUser.id, {
+          ...fields,
+          biometricsId: fields.biometricsId || null,
+          teamId: value.teamId,
+        } satisfies UpdateMemberPayload)
+      : this.userService.onboardMember({
+          ...fields,
+          password: value.password,
+          role: 'member',
+          biometricsId: fields.biometricsId || undefined,
+          teamId: value.teamId || undefined,
+        } satisfies OnboardMemberPayload);
 
     this.isSaving.set(true);
     this.saveError.set(null);
-
-    if (this.dialogMode() === 'edit') {
-      const selectedUser = this.selectedUser();
-      if (!selectedUser) {
-        this.isSaving.set(false);
-        return;
-      }
-
-      const payload: UpdateMemberPayload = {
-        name,
-        email: formValue.email.trim(),
-        employeeCode: formValue.employeeCode.trim() || null,
-        biometricsId: formValue.biometricsId.trim() || null,
-        teamId: formValue.teamId,
-      };
-
-      this.userService
-        .updateMember(selectedUser.id, payload)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => this.handleSaveSuccess(`${payload.name} was updated.`),
-          error: (error: HttpErrorResponse) => this.handleSaveError(error),
-        });
-      return;
-    }
-
-    const payload: OnboardMemberPayload = {
-      name,
-      email: formValue.email.trim(),
-      password: formValue.password,
-      role: 'member',
-      ...(formValue.employeeCode.trim()
-        ? { employeeCode: formValue.employeeCode.trim() }
-        : {}),
-      ...(formValue.biometricsId.trim()
-        ? { biometricsId: formValue.biometricsId.trim() }
-        : {}),
-      ...(formValue.teamId ? { teamId: formValue.teamId } : {}),
-    };
-
-    this.userService
-      .onboardMember(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.handleSaveSuccess(`${payload.name} can now sign in.`),
-        error: (error: HttpErrorResponse) => this.handleSaveError(error),
-      });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.handleSaveSuccess(isEditing ? `${name} was updated.` : `${name} can now sign in.`),
+      error: (error: unknown) => this.handleSaveError(error),
+    });
   }
 
   private handleSaveSuccess(detail: string): void {
@@ -324,18 +319,18 @@ export class Users implements OnInit {
     this.loadUsers();
   }
 
-  private handleSaveError(error: HttpErrorResponse): void {
+  private handleSaveError(error: unknown): void {
     this.isSaving.set(false);
     this.saveError.set(this.getErrorMessage(error));
   }
 
-  private getErrorMessage(error: HttpErrorResponse): string {
-    const message = error.error?.message;
-    if (Array.isArray(message)) return message.join(' ');
-    if (typeof message === 'string' && message.trim()) return message;
-    return this.dialogMode() === 'edit'
-      ? 'Failed to update the user. Please try again.'
-      : 'Failed to onboard the user. Please try again.';
+  private getErrorMessage(error: unknown): string {
+    return apiErrorMessage(
+      error,
+      this.dialogMode() === 'edit'
+        ? 'Failed to update the user. Please try again.'
+        : 'Failed to onboard the user. Please try again.',
+    );
   }
 
   private formatRole(role: OrganizationMemberRole): string {

@@ -186,8 +186,8 @@ export class TicketsBoard {
   private matchesView(to: string | null): boolean {
     const view = this.filters().view;
     const category = this.statuses().find(status => status.id === to)?.category;
-    return !view || view === 'all' || (view === 'active' && ['UNSTARTED', 'STARTED'].includes(category ?? ''))
-      || (view === 'backlog' && category === 'BACKLOG') || (view === 'closed' && ['COMPLETED', 'CANCELED'].includes(category ?? ''));
+    return !view || view === 'all' || (view === 'open' && ['BACKLOG', 'UNSTARTED', 'STARTED'].includes(category ?? ''))
+      || (view === 'closed' && ['COMPLETED', 'CANCELED'].includes(category ?? ''));
   }
 
   private sort(tickets: Ticket[]): Ticket[] {

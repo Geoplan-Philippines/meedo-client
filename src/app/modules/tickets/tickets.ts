@@ -80,11 +80,13 @@ import {
 
 import { BadgeModule } from 'primeng/badge';
 import { MessageModule } from 'primeng/message';
+import { TooltipModule } from 'primeng/tooltip';
 @Component({
   selector: 'app-tickets',
   imports: [
     BadgeModule,
     MessageModule,
+    TooltipModule,
     TableModule,
     ButtonModule,
     DialogModule,
@@ -201,10 +203,9 @@ export class Tickets implements OnInit {
 
   onBoardMove(): void { this.facetsResource.reload(); }
 
-  readonly viewTabOptions: { label: string; value: TicketView }[] = [
+  readonly viewTabOptions: { label: string; value: TicketView; tooltip?: string }[] = [
     { label: 'All tickets', value: 'all' },
-    { label: 'Active', value: 'active' },
-    { label: 'Backlog', value: 'backlog' },
+    { label: 'Open', value: 'open', tooltip: 'Includes Backlog, Todo, In Progress, and In Review' },
     { label: 'Closed', value: 'closed' },
   ];
   readonly layoutOptions = [

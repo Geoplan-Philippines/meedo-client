@@ -225,17 +225,22 @@
   font-weight: 600;
 }
 
-/* Assignees overlap; the ring in the page colour keeps them apart. */
+/* Assignees overlap; the ring in the page colour keeps them apart. The column
+   is wide enough for the fullest row (3 avatars + the +N chip, see
+   visibleAssignees), so it never spills left over the due date and every
+   row's columns stay aligned. Avatar size comes from design-system.css. */
 .avatar-stack {
+  --avatar-size: 1.75rem;
+  --avatar-overlap: 0.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  width: 4.5rem;
+  width: calc(4 * var(--avatar-size) - 3 * var(--avatar-overlap));
   flex-shrink: 0;
 }
 
 .avatar-stack .avatar { box-shadow: 0 0 0 2px var(--page); }
-.avatar-stack .avatar:not(:first-child) { margin-left: -0.5rem; }
+.avatar-stack .avatar:not(:first-child) { margin-left: calc(var(--avatar-overlap) * -1); }
 
 /* ─── Loading ──────────────────────────────────────────── */
 .overview-skeleton {

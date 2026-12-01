@@ -21,6 +21,11 @@
   padding: 0;
 }
 
+.sidebar-toggle-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 
 @media (max-width: 420px) {
   .app-logo {

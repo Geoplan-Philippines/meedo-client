@@ -140,7 +140,7 @@
   [style]="{ width: '460px', maxWidth: '95vw', maxHeight: '90vh' }"
   [header]="dialogMode() === 'create' ? 'New holiday' : 'Edit holiday'"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+  <form id="holiday-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
     <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
         <label for="holiday-name" class="text-sm font-medium text-heading">Name</label>
@@ -176,7 +176,7 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
-    <p-button [label]="dialogMode() === 'create' ? 'Add holiday' : 'Save changes'" (onClick)="save()" [loading]="isSaving()" [disabled]="form.invalid" />
+    <button pButton type="submit" form="holiday-form" [label]="dialogMode() === 'create' ? 'Add holiday' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
   </ng-template>
 </p-dialog>
 
@@ -189,7 +189,7 @@
   [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '90vh' }"
   header="Import public holidays"
 >
-  <form [formGroup]="importForm" (ngSubmit)="runImport()" class="flex flex-col gap-4">
+  <form id="holiday-import-form" [formGroup]="importForm" (ngSubmit)="runImport()" class="flex flex-col gap-4" novalidate>
     <p class="text-sm text-muted">
       Fetches the year's public holidays for a country and adds any that are new. Existing dates are left untouched, and every imported holiday comes in as "Regular" so you can adjust the type after.
     </p>
@@ -213,7 +213,7 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Close" severity="secondary" text (onClick)="closeImport()" [disabled]="isImporting()" />
-    <p-button label="Import" icon="pi pi-download" (onClick)="runImport()" [loading]="isImporting()" [disabled]="importForm.invalid" />
+    <button pButton type="submit" form="holiday-import-form" label="Import" icon="pi pi-download" [loading]="isImporting()" [disabled]="isImporting()"></button>
   </ng-template>
 </p-dialog>
 

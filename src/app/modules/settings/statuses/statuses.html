@@ -87,7 +87,7 @@
       }
     </div>
   } @else if (custom.total() === 0) {
-    <app-empty-state icon="pi pi-tag" [heading]="!showArchived() && hasArchivedCustom() ? 'No active custom statuses' : 'No custom statuses yet'">
+    <app-empty-state icon="pi pi-tag" [heading]="!showArchived() && hasArchivedCustom() ? 'No ready custom statuses' : 'No custom statuses yet'">
       <p class="empty-copy">
         @if (!showArchived() && hasArchivedCustom()) {
           All custom statuses are archived. Toggle "Show archived" to view them.
@@ -136,7 +136,7 @@
               @if (status.isArchived) {
                 <p-tag value="Archived" icon="pi pi-inbox" severity="secondary" [rounded]="true" />
               } @else {
-                <p-tag value="Active" icon="pi pi-check-circle" severity="success" [rounded]="true" />
+                <p-tag value="Ready" icon="pi pi-check-circle" severity="success" [rounded]="true" />
               }
             </td>
             <td class="hidden md:table-cell text-muted ds-num">{{ status.updatedAt | date: 'medium' }}</td>
@@ -193,7 +193,7 @@
   [style]="{ width: '440px' }"
   [header]="dialogMode() === 'create' ? 'New status' : 'Edit status'"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+  <form id="status-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
     <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
         <label for="status-name" class="text-sm font-medium text-heading">Name</label>
@@ -244,11 +244,6 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
-    <p-button
-      [label]="dialogMode() === 'create' ? 'Create' : 'Save changes'"
-      (onClick)="save()"
-      [loading]="isSaving()"
-      [disabled]="form.invalid"
-    />
+    <button pButton type="submit" form="status-form" [label]="dialogMode() === 'create' ? 'Create' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
   </ng-template>
 </p-dialog>

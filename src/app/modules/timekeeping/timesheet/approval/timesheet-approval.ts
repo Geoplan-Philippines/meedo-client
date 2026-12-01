@@ -46,6 +46,7 @@ import { TabsModule } from 'primeng/tabs';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { BadgeModule } from 'primeng/badge';
+import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
 @Component({
   selector: 'app-timesheet-approval',
   imports: [
@@ -576,12 +577,6 @@ function formatShortDate(date: Date): string {
 /** Entries a manager can act on: not-yet-decided drafts and submitted rows. */
 function isActionable(status: string): boolean {
   return status === 'DRAFT' || status === 'SUBMITTED';
-}
-
-function apiErrorMessage(err: unknown, fallback: string): string {
-  const maybe = err as { error?: { message?: string | string[] } };
-  const message = maybe.error?.message;
-  return Array.isArray(message) ? message.join(', ') : message || fallback;
 }
 
 function filenameFromDisposition(disposition: string | null): string | null {

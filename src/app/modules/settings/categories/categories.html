@@ -138,7 +138,7 @@
   [style]="{ width: '440px' }"
   [header]="dialogMode() === 'create' ? 'New category' : 'Edit category'"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+  <form id="category-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
     <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
         <label for="category-name" class="text-sm font-medium text-heading">Name</label>
@@ -171,12 +171,7 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
-    <p-button
-      [label]="dialogMode() === 'create' ? 'Create' : 'Save changes'"
-      (onClick)="save()"
-      [loading]="isSaving()"
-      [disabled]="isFormInvalid()"
-    />
+    <button pButton type="submit" form="category-form" [label]="dialogMode() === 'create' ? 'Create' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
   </ng-template>
 </p-dialog>
 

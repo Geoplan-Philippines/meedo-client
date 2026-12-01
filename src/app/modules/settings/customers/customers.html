@@ -24,7 +24,6 @@
     <span>Show archived</span>
   </label>
 
-  @if (isAdmin() && creating()) { <app-new-internal-record kind="client" (saved)="onCreated()" (cancelled)="creating.set(false)" /> }
 
   @if (clients.error()) {
     <p-message severity="error" styleClass="ds-message">
@@ -157,3 +156,7 @@
     />
   </div>
 </app-page>
+
+@if (isAdmin()) {
+  <app-new-internal-record-dialog kind="client" [(visible)]="creating" (saved)="onCreated()" />
+}

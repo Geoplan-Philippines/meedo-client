@@ -22,8 +22,9 @@ import { ProjectRecord, ProjectSortField } from './models/project-admin.model';
 import { ProjectDetailDrawer } from './project-detail-drawer/project-detail-drawer';
 import { WorkspaceService } from '../../clients/services/workspace.service';
 import { WorkspaceBreadcrumb } from '../../clients/workspace-breadcrumb/workspace-breadcrumb';
-import { workspaceLinks } from '../../clients/models/workspace.model';
-import { NewInternalRecord } from '../shared/new-internal-record';
+import { UNASSIGNED_CLIENT_ID, workspaceLinks } from '../../clients/models/workspace.model';
+import { NewInternalRecordDialog } from '../shared/new-internal-record-dialog';
+import { ClientOption } from '../customers/models/client.model';
 import { ClientTypeahead } from '../shared/client-typeahead';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
@@ -73,7 +74,7 @@ const SORT_OPTIONS: { label: string; field: ProjectSortField; order: 'asc' | 'de
     ProjectDetailDrawer,
     WorkspaceBreadcrumb,
     RouterLink,
-    NewInternalRecord,
+    NewInternalRecordDialog,
     ClientTypeahead,
     PrefetchLink,
   ],
@@ -106,6 +107,17 @@ export class Projects {
   );
   readonly routeProjectId = toSignal(this.route.paramMap.pipe(map((params) => params.get('projectId'))), {
     initialValue: this.route.snapshot.paramMap.get('projectId'),
+  });
+  /**
+   * Owner of a project added from this page: the client in the URL, fixed in the
+   * create dialog. The "Unassigned" page and the all-projects page have none, so
+   * the dialog asks which client the project belongs to.
+   */
+  readonly newProjectClient = computed<ClientOption | null>(() => {
+    const clientId = this.routeClientId();
+    if (!clientId || clientId === UNASSIGNED_CLIENT_ID) return null;
+    const loaded = this.routeClientName();
+    return loaded?.id === clientId ? loaded : { id: clientId, name: 'This client', customerName: null, isArchived: false };
   });
   readonly subtitle = computed(() => this.routeClientId() ? 'Projects for this client.' : 'Internal projects and Apptivo work orders, grouped by customer.');
 
@@ -186,7 +198,10 @@ export class Projects {
     this.projects.reload();
   }
 
-  onCreated() { this.creating.set(false); this.workspace.invalidate(); this.reload(); }
+  onCreated(): void {
+    this.workspace.invalidate();
+    this.reload();
+  }
 
   clearFilters(): void {
     this.list.clearFilters();

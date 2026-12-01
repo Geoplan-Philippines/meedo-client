@@ -35,9 +35,11 @@ export const TICKETS_LIST: ListStateConfig<TicketListFilters> = {
   filters: { tab: 'all', status: [], priority: [], team: [] },
 };
 
-const TICKET_VIEW_VALUES: readonly TicketView[] = ['all', 'active', 'backlog', 'closed'];
+const TICKET_VIEW_VALUES: readonly TicketView[] = ['all', 'open', 'closed'];
 
 export function ticketView(tab: string): TicketView {
+  // Preserve old bookmarked URLs while moving to the simpler All/Open/Closed model.
+  if (tab === 'active' || tab === 'backlog') return 'open';
   return (TICKET_VIEW_VALUES as readonly string[]).includes(tab) ? (tab as TicketView) : 'all';
 }
 

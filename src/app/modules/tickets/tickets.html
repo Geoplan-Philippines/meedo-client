@@ -10,7 +10,14 @@
   <p-tabs pageTabs #viewTabs [value]="view()" (valueChange)="setView($any($event))" [scrollable]="true" [showNavigators]="false">
     <p-tablist aria-label="Ticket views">
       @for (tab of viewTabOptions; track tab.value) {
-        <p-tab [value]="tab.value">
+        <p-tab
+          [value]="tab.value"
+          [pTooltip]="tab.tooltip ?? ''"
+          [tooltipDisabled]="!tab.tooltip"
+          tooltipEvent="both"
+          tooltipPosition="bottom"
+          [attr.aria-label]="tab.tooltip ? tab.label + ': ' + tab.tooltip : tab.label"
+        >
           {{ tab.label }}
           <p-badge [value]="viewCount(tab.value)" [severity]="view() === tab.value ? null : 'secondary'" />
         </p-tab>
@@ -691,7 +698,7 @@
   [style]="{ width: '560px' }"
   [draggable]="false"
 >
-  <form [formGroup]="editTicketForm" class="dialog-form">
+  <form id="edit-ticket-form" [formGroup]="editTicketForm" (ngSubmit)="updateTicket()" class="dialog-form" novalidate>
 
     <div class="form-field">
       <label class="form-label" for="edit-ticket-title">Title <span class="required" aria-hidden="true">*</span></label>
@@ -781,13 +788,7 @@
       (onClick)="closeEditDialog()"
       [disabled]="isUpdating()"
     />
-    <p-button
-      label="Save Changes"
-      icon="pi pi-check"
-      (onClick)="updateTicket()"
-      [loading]="isUpdating()"
-      [disabled]="editTicketForm.invalid || isUpdating()"
-    />
+    <button pButton type="submit" form="edit-ticket-form" label="Save Changes" icon="pi pi-check" [loading]="isUpdating()" [disabled]="isUpdating()"></button>
   </ng-template>
 </p-dialog>
 

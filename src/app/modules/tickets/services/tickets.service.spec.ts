@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../../environments/environment.dev';
 import { TicketFacetsParams } from '../models/ticket.model';
-import { TicketsService } from './tickets.service';
+import { TicketsService, ticketView } from './tickets.service';
 
 describe('TicketsService query parameters', () => {
   let service: TicketsService;
@@ -21,7 +21,7 @@ describe('TicketsService query parameters', () => {
   for (const includeArchived of [true, false]) {
     it(`serializes list scope and repeated filters with includeArchived=${includeArchived}`, () => {
       service.getAll({
-        page: 2, limit: 20, view: 'active', search: 'inspection',
+        page: 2, limit: 20, view: 'open', search: 'inspection',
         teamId: ['team-1', 'team-2'], assigneeId: 'member-id', categoryId: 'category-id',
         includeArchived, ticketStatusId: ['status-1', 'status-2'], priority: ['HIGH', 'URGENT'],
         sortField: 'createdAt', sortOrder: 'desc',
@@ -37,7 +37,7 @@ describe('TicketsService query parameters', () => {
       expect(req.request.params.getAll('priority')).toEqual(['HIGH', 'URGENT']);
       expect(req.request.params.get('page')).toBe('2');
       expect(req.request.params.get('limit')).toBe('20');
-      expect(req.request.params.get('view')).toBe('active');
+      expect(req.request.params.get('view')).toBe('open');
       expect(req.request.params.get('search')).toBe('inspection');
       expect(req.request.params.get('sortField')).toBe('createdAt');
       expect(req.request.params.get('sortOrder')).toBe('desc');
@@ -47,7 +47,7 @@ describe('TicketsService query parameters', () => {
     it(`serializes facet context including board priority with includeArchived=${includeArchived}`, () => {
       // Extra runtime properties must never leak into the strictly validated facets endpoint.
       const params: TicketFacetsParams & { ticketStatusId: string[]; priority: string[] } = {
-        view: 'active', search: 'inspection', teamId: ['team-1', 'team-2'],
+        view: 'open', search: 'inspection', teamId: ['team-1', 'team-2'],
         assigneeId: 'member-id', categoryId: 'category-id', includeArchived,
         ticketStatusId: ['status-id'], priority: ['HIGH'],
       };
@@ -59,13 +59,13 @@ describe('TicketsService query parameters', () => {
       expect(req.request.params.get('assigneeId')).toBe('member-id');
       expect(req.request.params.get('categoryId')).toBe('category-id');
       expect(req.request.params.get('includeArchived')).toBe(String(includeArchived));
-      expect(req.request.params.get('view')).toBe('active');
+      expect(req.request.params.get('view')).toBe('open');
       expect(req.request.params.get('search')).toBe('inspection');
       expect(req.request.params.keys().sort()).toEqual([
         'assigneeId', 'categoryId', 'includeArchived', 'priority', 'search', 'teamId', 'view',
       ]);
       expect(req.request.params.getAll('priority')).toEqual(['HIGH']);
-      req.flush({ data: { views: { all: 0, active: 0, backlog: 0, closed: 0 }, statuses: [], priorities: [] } });
+      req.flush({ data: { views: { all: 0, open: 0, closed: 0 }, statuses: [], priorities: [] } });
     });
   }
 
@@ -77,7 +77,7 @@ describe('TicketsService query parameters', () => {
     service.getFacets({ teamId: [] }).subscribe();
     const facets = http.expectOne((req) => req.url === `${url}/facets`);
     expect(facets.request.params.keys()).toEqual([]);
-    facets.flush({ data: { views: { all: 0, active: 0, backlog: 0, closed: 0 }, statuses: [], priorities: [] } });
+    facets.flush({ data: { views: { all: 0, open: 0, closed: 0 }, statuses: [], priorities: [] } });
   });
 
   it('serializes no-status board requests through the existing list endpoint', () => {
@@ -87,5 +87,10 @@ describe('TicketsService query parameters', () => {
     expect(req.request.params.get('sortField')).toBe('board');
     expect(req.request.params.has('ticketStatusId')).toBe(false);
     req.flush({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 0 } });
+  });
+
+  it('maps legacy view URLs to the new open state', () => {
+    expect(ticketView('active')).toBe('open');
+    expect(ticketView('backlog')).toBe('open');
   });
 });

@@ -1,0 +1,93 @@
+<p-dialog
+  [header]="heading()"
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  (onShow)="onShow()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!busy()"
+  [closeOnEscape]="!busy()"
+  [style]="{ width: '480px', maxWidth: 'calc(100vw - 2rem)' }"
+>
+  <form [id]="ids.form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+    <p class="m-0 text-sm text-muted">Internal records are managed here and are never changed by the Apptivo sync.</p>
+
+    @if (error()) {
+      <p-message severity="error" styleClass="ds-message" role="alert">{{ error() }}</p-message>
+    }
+
+    <div class="flex flex-col gap-1.5">
+      <label [for]="ids.name" class="text-sm font-medium text-heading">Name</label>
+      <input
+        pInputText
+        [id]="ids.name"
+        formControlName="name"
+        [attr.maxlength]="maxLength"
+        autocomplete="off"
+        [invalid]="nameInvalid()"
+        [attr.aria-invalid]="nameInvalid()"
+        [attr.aria-describedby]="ids.nameHint"
+      />
+      <div class="flex items-start justify-between gap-3 text-xs">
+        <span [id]="ids.nameHint" class="text-muted-destructive-foreground" aria-live="polite">
+          @if (nameInvalid()) { Enter a name. }
+        </span>
+        <span class="shrink-0 text-muted tabular-nums" aria-hidden="true">{{ nameLength() }} / {{ maxLength }}</span>
+      </div>
+    </div>
+
+    @if (kind() === 'project') {
+      <div class="flex flex-col gap-1.5">
+        <label [for]="ids.client" class="text-sm font-medium text-heading">Client</label>
+        @if (client(); as fixedClient) {
+          <p-iconfield>
+            <p-inputicon class="pi pi-lock" />
+            <input pInputText [id]="ids.client" class="w-full" [value]="fixedClient.name" readonly [attr.aria-describedby]="ids.client + '-hint'" />
+          </p-iconfield>
+          <small [id]="ids.client + '-hint'" class="text-muted">Projects added here belong to this client.</small>
+        } @else {
+          <p-select
+            [inputId]="ids.client"
+            formControlName="clientId"
+            [options]="clientSearch.items()"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Search clients"
+            [filter]="true"
+            filterBy="name,customerName"
+            [loading]="clientSearch.loading()"
+            (onFilter)="clientSearch.search($event.filter)"
+            [emptyFilterMessage]="clientSearch.loading() ? 'Searching clients…' : 'No matching clients'"
+            appendTo="body"
+            class="w-full"
+            [invalid]="clientInvalid()"
+          >
+            <ng-template #footer>
+              @if (clientSearch.hasMore()) {
+                <div class="flex items-center justify-between gap-2 border-t border-divider px-3 py-2 text-xs text-muted">
+                  <span>{{ clientSearch.items().length }} of {{ clientSearch.total() }} · type to narrow</span>
+                  <p-button label="Show more" size="small" text (onClick)="clientSearch.loadMore()" [disabled]="clientSearch.loading()" />
+                </div>
+              }
+            </ng-template>
+          </p-select>
+          @if (clientInvalid()) {
+            <small class="text-muted-destructive-foreground">Select the client this project belongs to.</small>
+          }
+          @if (clientSearch.failed()) {
+            <small class="text-muted-destructive-foreground">
+              Could not load clients.
+              <p-button label="Retry" size="small" text (onClick)="clientSearch.refresh()" />
+            </small>
+          }
+        }
+      </div>
+    }
+  </form>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" text (onClick)="close()" [disabled]="busy()" />
+    <button pButton type="submit" [attr.form]="ids.form" icon="pi pi-plus" [label]="submitLabel()" [loading]="busy()" [disabled]="busy()"></button>
+  </ng-template>
+</p-dialog>

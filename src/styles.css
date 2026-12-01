@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Work+Sans:wght@400;500;600&display=swap');
-
+/* Poppins + Work Sans load from <link> tags in index.html, which the build inlines (no extra round trip). */
 @import 'tailwindcss';
 @import "primeicons/primeicons.css";
 @import './theme-controls.css';

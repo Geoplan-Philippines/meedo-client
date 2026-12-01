@@ -19,10 +19,13 @@ describe('Users', () => {
   let fixture: ComponentFixture<Users>;
   const directory = { list: vi.fn() };
   const teams = { list: vi.fn() };
+  const users = { getHikvisionUsers: vi.fn(), onboardMember: vi.fn(), updateMember: vi.fn(), getMember: vi.fn() };
 
   beforeEach(async () => {
     directory.list.mockReset().mockReturnValue(of({ data: [member], meta: { total: 40, page: 1, limit: 25, lastPage: 2 } }));
     teams.list.mockReset().mockReturnValue(of({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 0 } }));
+    users.getHikvisionUsers.mockReset().mockReturnValue(of([]));
+    users.onboardMember.mockReset().mockReturnValue(of({}));
     await TestBed.configureTestingModule({
       imports: [Users],
       providers: [
@@ -31,7 +34,7 @@ describe('Users', () => {
           organizationId: () => 'org-1',
           getActiveMemberRole: () => of('owner'),
         } },
-        { provide: UserService, useValue: { getHikvisionUsers: () => of([]) } },
+        { provide: UserService, useValue: users },
         { provide: MemberDirectoryService, useValue: directory },
         { provide: TeamsService, useValue: teams },
       ],
@@ -57,5 +60,33 @@ describe('Users', () => {
     await fixture.whenStable();
     expect(directory.list).toHaveBeenLastCalledWith({ page: 2, limit: 25, search: 'ada', sortField: 'name', sortOrder: 'asc' });
     expect(component.list.searchInput()).toBe('ada');
+  });
+
+  it('does not call the slow Hikvision device until the dialog opens', () => {
+    expect(users.getHikvisionUsers).not.toHaveBeenCalled();
+    component.openCreateDialog();
+    expect(users.getHikvisionUsers).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires an employee code before onboarding', () => {
+    component.openCreateDialog();
+    component.onboardEmployeeForm.patchValue({ name: 'Rene', email: 'rene@example.com', password: '12345678', employeeCode: '   ' });
+    component.saveUser();
+    expect(users.onboardMember).not.toHaveBeenCalled();
+    expect(component.showError('employeeCode')).toBe(true);
+    expect(component.isSaving()).toBe(false);
+  });
+
+  it('onboards when the biometrics select was cleared to null', () => {
+    component.openCreateDialog();
+    component.onboardEmployeeForm.patchValue({ name: ' Rene ', email: 'rene@example.com', password: '12345678', employeeCode: ' 123 ' });
+    component.onboardEmployeeForm.controls.biometricsId.setValue(null);
+    component.saveUser();
+    expect(users.onboardMember).toHaveBeenCalledWith({
+      name: 'Rene', email: 'rene@example.com', password: '12345678', role: 'member', employeeCode: '123',
+      biometricsId: undefined, teamId: undefined,
+    });
+    expect(component.isSaving()).toBe(false);
+    expect(component.dialogVisible()).toBe(false);
   });
 });

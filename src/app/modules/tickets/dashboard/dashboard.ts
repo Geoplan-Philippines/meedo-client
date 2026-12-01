@@ -89,8 +89,8 @@ export class Dashboard implements OnInit {
     const overdue = stats?.overdue ?? 0;
     return [
       { label: 'Total', value: stats?.total ?? views?.all ?? 0 },
-      { label: 'Active', value: views?.active ?? 0 },
-      { label: 'Backlog', value: views?.backlog ?? 0 },
+      { label: 'Open', value: views?.open ?? 0 },
+      { label: 'Closed', value: views?.closed ?? 0 },
       { label: 'Urgent', value: urgent, tone: urgent > 0 ? 'danger' : undefined },
       { label: 'Overdue', value: overdue, tone: overdue > 0 ? 'danger' : undefined },
     ];
@@ -178,7 +178,7 @@ export class Dashboard implements OnInit {
       attention: this.ticketsService.getAll({
         page: 1,
         limit: 6,
-        view: 'active',
+        view: 'open',
         priority: ['URGENT', 'HIGH'],
         sortField: 'dueDate',
         sortOrder: 'asc',

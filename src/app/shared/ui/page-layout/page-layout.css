@@ -69,16 +69,21 @@
   border-bottom: 1px solid var(--divider);
 }
 
-/* PrimeNG Toolbar: colours, padding and gap come from the preset (app.preset.ts). */
+/* PrimeNG Toolbar: colours, padding and gap come from the preset (app.preset.ts).
+   Groups align to the top so a wrapped second row (filter chips) never pulls
+   the end controls down between rows; each group's first row is control height. */
 .page-toolbar {
   display: flex;
+  align-items: flex-start;
 }
 
 .page-toolbar ::ng-deep .p-toolbar-start,
 .page-toolbar ::ng-deep .p-toolbar-end {
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--toolbar-gap);
   min-width: 0;
+  min-height: var(--control-h);
 }
 
 .page-toolbar ::ng-deep .p-toolbar-start {

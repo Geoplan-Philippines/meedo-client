@@ -79,8 +79,8 @@ export interface TicketSla {
   resolution: SlaTarget;
 }
 
-/** Board views, separated as tabs. `all` applies no status-category filter. */
-export type TicketView = 'backlog' | 'active' | 'closed' | 'all';
+/** High-level ticket states shown as tabs. `all` applies no status-category filter. */
+export type TicketView = 'open' | 'closed' | 'all';
 
 export interface TicketListParams {
   noStatus?: boolean;
