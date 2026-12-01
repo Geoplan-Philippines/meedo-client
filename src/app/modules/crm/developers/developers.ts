@@ -37,9 +37,10 @@ export class Developers {
   readonly prefix = computed(() => this.site()?.prefix || '');
   readonly agentPrompt = computed(() => agentPrompt(this.baseUrl, this.slug(), this.docsUrl));
   readonly leadCurl = computed(() => submitCurl(this.baseUrl, this.slug(), 'leads', {
-    email: 'lead@example.test',
     firstName: 'Ada',
     lastName: 'Lovelace',
+    email: 'ada@example.com',
+    message: 'Hello',
   }));
   readonly subscriberCurl = computed(() => submitCurl(this.baseUrl, this.slug(), 'subscribers', {
     email: 'reader@example.test',
@@ -92,8 +93,9 @@ export function agentPrompt(baseUrl: string, slug: string, docsUrl: string): str
     `Read the integration guide at ${docsUrl}`,
     `Organization slug: ${org}`,
     'Send the website key in the x-integration-key header. Store it as MEEDO_INTEGRATION_KEY. Do not commit the key.',
-    `POST ${baseUrl}/public/${org}/leads and POST ${baseUrl}/public/${org}/subscribers with JSON body { "values": { ... } }. Success is 201 { "id": "..." }.`,
-    'A honeypot field in values is accepted and dropped. The key can only submit leads and subscribers.',
+    `POST ${baseUrl}/public/${org}/leads and POST ${baseUrl}/public/${org}/subscribers with JSON body { "values": { ... } }. Success is HTTP 201 with JSON body { "statusCode": 201, "message": "Success", "data": { "id": "..." } }. The id is at data.id, not at the top level.`,
+    'An optional "honeypot" field goes at the top level of the body, next to "values" and never inside it. A non-empty honeypot returns success and creates no record.',
+    'The key can only submit leads and subscribers.',
     'Webhooks are signed with header X-Meedo-Signature: sha256=<hex HMAC-SHA256 of the raw body>.',
   ].join('\n');
 }
@@ -111,9 +113,10 @@ export function submitCurl(baseUrl: string, slug: string, collection: 'leads' | 
 export function webhookPayloadSample(): string {
   return JSON.stringify(
     {
-      event: 'lead.created',
-      createdAt: '2026-11-26T04:00:00.000Z',
-      data: { id: 'lead_123', values: { email: 'lead@example.test', firstName: 'Ada', lastName: 'Lovelace' } },
+      id: 'evt_123',
+      type: 'lead.created',
+      createdAt: '2026-11-26T00:00:00.000Z',
+      data: { id: 'lead_123', organizationId: 'org_123' },
     },
     null,
     2,

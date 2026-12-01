@@ -115,7 +115,7 @@
             <td [attr.colspan]="columnCount()">
               <app-empty-state
                 heading="No subscribers found"
-                [description]="list.search() ? 'No subscribers match your search. Try different keywords.' : (list.filters().archived ? 'There are no archived subscribers.' : 'Your newsletter has no subscribers yet.')"
+                [description]="list.search() ? 'No subscribers match your search. Try different keywords.' : (list.filters().isArchived ? 'There are no archived subscribers.' : 'Your newsletter has no subscribers yet.')"
               />
             </td>
           </tr>

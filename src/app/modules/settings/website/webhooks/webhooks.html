@@ -4,7 +4,7 @@
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
     <span class="text-heading" aria-current="page">Webhooks</span>
   </nav>
-  @if (canWrite()) {
+  @if (canManage()) {
     <button pageActions pButton type="button" icon="pi pi-plus" label="Add webhook" (click)="openCreate()"></button>
   }
 
@@ -30,6 +30,8 @@
     <app-empty-state role="alert" icon="pi pi-exclamation-circle" [heading]="loadError()">
       <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-refresh" label="Retry" (click)="load()"></button>
     </app-empty-state>
+  } @else if (!canManage()) {
+    <app-empty-state role="status" icon="pi pi-lock" heading="Webhooks can only be managed by an owner or admin." />
   } @else {
     <p-table class="ds-table" [value]="webhooks()" dataKey="id" [rowHover]="true" [tableStyle]="{ width: '100%' }">
       <ng-template pTemplate="header">
@@ -45,7 +47,7 @@
           <td class="url-cell">{{ webhook.url }}</td>
           <td>{{ eventsLabel(webhook) }}</td>
           <td>
-            <p-tag [value]="webhook.enabled ? 'Enabled' : 'Paused'" [severity]="webhook.enabled ? 'success' : 'secondary'" [rounded]="true" />
+            <p-tag [value]="webhook.isEnabled ? 'Enabled' : 'Paused'" [severity]="webhook.isEnabled ? 'success' : 'secondary'" [rounded]="true" />
           </td>
           <td>{{ webhook.createdAt | date: 'mediumDate' }}</td>
         </tr>

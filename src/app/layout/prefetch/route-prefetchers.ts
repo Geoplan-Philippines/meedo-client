@@ -3,6 +3,7 @@ import { UrlTree } from '@angular/router';
 import { Observable, take } from 'rxjs';
 
 import { DataPrefetcher } from '../../core/prefetch/prefetch.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { MemberDirectoryService } from '../../core/members/member-directory.service';
 import { defaultListQuery } from '../../shared/data/url-list-state';
 import { TICKETS_LIST, TicketsService, ticketFacetParams, ticketListParams } from '../../modules/tickets/services/tickets.service';
@@ -27,6 +28,9 @@ function warm(request: Observable<unknown>): void {
 
 const path = (...parts: (string | null)[]) => (segments: readonly string[]) =>
   segments.length === parts.length && parts.every((part, index) => part === null || part === segments[index]);
+
+/** Webhooks routes reject everyone but an owner or admin, so others have nothing to warm. */
+const canWarmWebhooks = (injector: Injector): boolean => injector.get(AuthService).isAdmin();
 
 /** The ticket list's first requests for a scope: the page, its facet counts and the pickers' lookups. */
 function warmTickets(injector: Injector, scope: { assigneeId?: string; projectId?: string }): void {
@@ -136,11 +140,14 @@ export const ROUTE_PREFETCHERS: readonly DataPrefetcher[] = [
   },
   {
     match: path('settings', 'website', 'webhooks'),
-    prefetch: (injector) => warm(injector.get(IntegrationService).listWebhooks()),
+    prefetch: (injector) => {
+      if (canWarmWebhooks(injector)) warm(injector.get(IntegrationService).listWebhooks());
+    },
   },
   {
     match: path('settings', 'website', 'webhooks', null),
     prefetch: (injector, _url, segments) => {
+      if (!canWarmWebhooks(injector)) return;
       const integrations = injector.get(IntegrationService);
       warm(integrations.getWebhook(segments[3]));
       warm(integrations.listDeliveries(segments[3], defaultListQuery(WEBHOOK_DELIVERIES_LIST)));

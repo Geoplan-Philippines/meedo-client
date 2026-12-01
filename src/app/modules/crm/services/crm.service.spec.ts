@@ -17,19 +17,20 @@ describe('CrmService HTTP contract', () => {
   afterEach(() => http.verify());
 
   it('lists leads with status, archive, search and credentials', () => {
-    service.listLeads({ page: 2, limit: 10, search: ' Jane ', status: 'NEW', archived: true, sortField: 'email', sortOrder: 'asc' }).subscribe();
+    service.listLeads({ page: 2, limit: 10, search: ' Jane ', status: 'NEW', isArchived: true, sortField: 'email', sortOrder: 'asc' }).subscribe();
     const req = http.expectOne((request) => request.url === url);
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBe(true);
     expect(req.request.params.get('status')).toBe('NEW');
-    expect(req.request.params.get('archived')).toBe('true');
+    expect(req.request.params.get('isArchived')).toBe('true');
+    expect(req.request.params.has('archived')).toBe(false);
     expect(req.request.params.get('search')).toBe('Jane');
     req.flush({ data: [], meta: { total: 0, page: 2, limit: 10, lastPage: 0 } });
   });
 
-  it('creates a lead through the admin path with a values body', () => {
+  it('creates a lead through the manual path with a values body', () => {
     service.createLead({ email: 'lead@example.test' }).subscribe((lead) => expect(lead.id).toBe('lead-1'));
-    const req = http.expectOne(`${url}/admin`);
+    const req = http.expectOne(`${url}/manual`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ values: { email: 'lead@example.test' } });
     expect(req.request.withCredentials).toBe(true);
@@ -58,13 +59,14 @@ describe('CrmService HTTP contract', () => {
   });
 
   it('exports leads as a CSV blob with the current filters', () => {
-    service.exportLeads({ page: 1, limit: 25, status: 'NEW', archived: false }).subscribe((response) => {
+    service.exportLeads({ page: 1, limit: 25, status: 'NEW', isArchived: false }).subscribe((response) => {
       expect(response.body).toBeTruthy();
     });
     const req = http.expectOne((request) => request.url === `${url}/export`);
     expect(req.request.method).toBe('GET');
     expect(req.request.responseType).toBe('blob');
     expect(req.request.params.get('status')).toBe('NEW');
+    expect(req.request.params.get('isArchived')).toBe('false');
     req.flush(new Blob(['email\n']));
   });
 
@@ -79,12 +81,13 @@ describe('CrmService HTTP contract', () => {
 
   it('lists subscribers with status, archive, search and credentials', () => {
     const subscribersUrl = `${environment.apiBaseUrl}/crm/newsletter/subscribers`;
-    service.listSubscribers({ page: 1, limit: 25, search: ' ada ', status: 'SUBSCRIBED', archived: false, sortField: 'email', sortOrder: 'asc' }).subscribe();
+    service.listSubscribers({ page: 1, limit: 25, search: ' ada ', status: 'SUBSCRIBED', isArchived: false, sortField: 'email', sortOrder: 'asc' }).subscribe();
     const req = http.expectOne((request) => request.url === subscribersUrl);
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBe(true);
     expect(req.request.params.get('status')).toBe('SUBSCRIBED');
-    expect(req.request.params.get('archived')).toBe('false');
+    expect(req.request.params.get('isArchived')).toBe('false');
+    expect(req.request.params.has('archived')).toBe(false);
     expect(req.request.params.get('search')).toBe('ada');
     req.flush({ data: [], meta: { total: 0, page: 1, limit: 25, lastPage: 0 } });
   });
@@ -111,13 +114,14 @@ describe('CrmService HTTP contract', () => {
 
   it('exports subscribers as a CSV blob with the current filters', () => {
     const exportUrl = `${environment.apiBaseUrl}/crm/newsletter/subscribers/export`;
-    service.exportSubscribers({ page: 1, limit: 25, status: 'UNSUBSCRIBED', archived: false }).subscribe((response) => {
+    service.exportSubscribers({ page: 1, limit: 25, status: 'UNSUBSCRIBED', isArchived: false }).subscribe((response) => {
       expect(response.body).toBeTruthy();
     });
     const req = http.expectOne((request) => request.url === exportUrl);
     expect(req.request.method).toBe('GET');
     expect(req.request.responseType).toBe('blob');
     expect(req.request.params.get('status')).toBe('UNSUBSCRIBED');
+    expect(req.request.params.get('isArchived')).toBe('false');
     req.flush(new Blob(['email\n']));
   });
 });

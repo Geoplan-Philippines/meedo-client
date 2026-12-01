@@ -10,23 +10,26 @@ import { ListQuery, ListStateConfig } from '../../../shared/data/url-list-state'
 import { Lead, LeadStatus, LeadsStatsResponse, Subscriber, SubscriberStatsResponse } from '../models/crm.model';
 
 export const LEAD_SORT_FIELDS = ['createdAt', 'receivedAt', 'firstName', 'lastName', 'email', 'company', 'phoneNumber', 'status', 'source'] as const;
-export const LEADS_LIST: ListStateConfig<{ status: string | null; archived: boolean }> = {
+/** Filters of the lead and subscriber lists. `isArchived` lists only archived rows. */
+type RecordListFilters = { status: string | null; isArchived: boolean };
+
+export const LEADS_LIST: ListStateConfig<RecordListFilters> = {
   pageSize: 25,
   sortField: 'createdAt',
   sortOrder: 'desc',
   sortFields: LEAD_SORT_FIELDS,
-  filters: { status: null, archived: false },
+  filters: { status: null, isArchived: false },
 };
-export type LeadsQuery = ListQuery<{ status: string | null; archived: boolean }>;
+export type LeadsQuery = ListQuery<RecordListFilters>;
 
-export const SUBSCRIBERS_LIST: ListStateConfig<{ status: string | null; archived: boolean }> = {
+export const SUBSCRIBERS_LIST: ListStateConfig<RecordListFilters> = {
   pageSize: 25,
   sortField: 'createdAt',
   sortOrder: 'desc',
   sortFields: ['createdAt', 'email', 'name', 'status', 'source'],
-  filters: { status: null, archived: false },
+  filters: { status: null, isArchived: false },
 };
-export type SubscribersQuery = ListQuery<{ status: string | null; archived: boolean }>;
+export type SubscribersQuery = ListQuery<RecordListFilters>;
 
 @Injectable({
   providedIn: 'root',
@@ -60,7 +63,7 @@ export class CrmService {
 
   createLead(values: Record<string, unknown>): Observable<Lead> {
     return this.http
-      .post<ApiResponse<Lead>>(`${this.leadsUrl}/admin`, { values }, { withCredentials: true })
+      .post<ApiResponse<Lead>>(`${this.leadsUrl}/manual`, { values }, { withCredentials: true })
       .pipe(map((response) => response.data));
   }
 

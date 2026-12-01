@@ -9,6 +9,7 @@ export interface WebsiteIntegration {
 export interface IntegrationKeySecret {
   key: string;
   prefix: string;
+  createdAt: string;
 }
 
 export type WebhookEvent = 'lead.created' | 'subscriber.created' | 'subscriber.unsubscribed';
@@ -23,21 +24,34 @@ export interface WebhookEndpoint {
   id: string;
   url: string;
   events: string[];
-  enabled: boolean;
-  prefix?: string;
+  isEnabled: boolean;
+  secretPrefix: string;
   createdAt: string;
-  secret?: string;
 }
+
+/** The full signing secret comes back only from create and rotate. */
+export type WebhookEndpointSecret = WebhookEndpoint & { secret: string };
+
+export type WebhookDeliveryStatus = 'PENDING' | 'DELIVERED' | 'FAILED';
 
 export interface WebhookDelivery {
   id: string;
   event: string;
-  success: boolean;
-  statusCode?: number | null;
-  attempt?: number;
-  error?: string | null;
+  status: WebhookDeliveryStatus;
+  responseStatus: number | null;
+  attemptCount: number;
+  lastError: string | null;
   createdAt: string;
 }
+
+export const WEBHOOK_DELIVERY_RESULTS: Record<
+  WebhookDeliveryStatus,
+  { label: string; severity: 'success' | 'warn' | 'danger' }
+> = {
+  PENDING: { label: 'Pending', severity: 'warn' },
+  DELIVERED: { label: 'Delivered', severity: 'success' },
+  FAILED: { label: 'Failed', severity: 'danger' },
+};
 
 export function webhookEventLabel(event: string): string {
   return WEBHOOK_EVENTS.find((item) => item.value === event)?.label ?? event;

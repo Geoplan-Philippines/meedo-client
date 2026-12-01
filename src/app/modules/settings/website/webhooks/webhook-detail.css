@@ -37,6 +37,11 @@
   margin-top: 2rem;
 }
 
+.error-cell {
+  max-width: 16rem;
+  overflow-wrap: anywhere;
+}
+
 .ds-section-sub code {
   font-size: 0.8125rem;
 }

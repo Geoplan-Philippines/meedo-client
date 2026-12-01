@@ -46,7 +46,7 @@ describe('Leads', () => {
   it('asks the API for one page, newest first, and shows its total', async () => {
     crm.listLeads.mockReturnValue(page([{ id: '1', firstName: 'Example', lastName: 'Lead', email: 'lead@example.test', createdAt: '2026-10-29' }], 60));
     await render();
-    expect(crm.listLeads).toHaveBeenCalledWith({ page: 1, limit: 25, sortField: 'createdAt', sortOrder: 'desc', status: null, archived: false });
+    expect(crm.listLeads).toHaveBeenCalledWith({ page: 1, limit: 25, sortField: 'createdAt', sortOrder: 'desc', status: null, isArchived: false });
     expect(fixture.nativeElement.textContent).toContain('Showing 1 to 25 of 60 leads');
   });
 
@@ -54,7 +54,7 @@ describe('Leads', () => {
     crm.listLeads.mockReturnValue(page([], 100));
     await TestBed.inject(Router).navigateByUrl('/?page=2&size=10&sort=email&dir=asc&q=jane');
     await render();
-    expect(crm.listLeads).toHaveBeenLastCalledWith({ page: 2, limit: 10, search: 'jane', sortField: 'email', sortOrder: 'asc', status: null, archived: false });
+    expect(crm.listLeads).toHaveBeenLastCalledWith({ page: 2, limit: 10, search: 'jane', sortField: 'email', sortOrder: 'asc', status: null, isArchived: false });
     expect(component.list.searchInput()).toBe('jane');
   });
 
@@ -62,17 +62,17 @@ describe('Leads', () => {
     await render();
     component.setTab('NEW');
     await fixture.whenStable();
-    expect(crm.listLeads).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'NEW', archived: false }));
+    expect(crm.listLeads).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'NEW', isArchived: false }));
     component.setTab('ARCHIVED');
     await fixture.whenStable();
-    expect(crm.listLeads).toHaveBeenLastCalledWith(expect.objectContaining({ status: null, archived: true }));
+    expect(crm.listLeads).toHaveBeenLastCalledWith(expect.objectContaining({ status: null, isArchived: true }));
   });
 
   it('exports the current filters as CSV', async () => {
     crm.exportLeads.mockReturnValue(of({ body: null, headers: { get: () => null } }));
     await render();
     component.exportCsv();
-    expect(crm.exportLeads).toHaveBeenCalledWith(expect.objectContaining({ archived: false }));
+    expect(crm.exportLeads).toHaveBeenCalledWith(expect.objectContaining({ isArchived: false }));
   });
 
   it('links Add Lead to the create page', async () => {

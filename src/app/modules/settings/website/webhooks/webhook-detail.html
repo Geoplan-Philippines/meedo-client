@@ -21,17 +21,14 @@
     <app-empty-state role="alert" icon="pi pi-exclamation-circle" [heading]="loadError()">
       <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-refresh" label="Retry" (click)="load()"></button>
     </app-empty-state>
+  } @else if (!canManage()) {
+    <app-empty-state role="status" icon="pi pi-lock" heading="Webhooks can only be managed by an owner or admin." />
   } @else {
-    @if (!isAdmin()) {
-      <p class="ds-readonly-note" role="status">
-        <i class="pi pi-lock" aria-hidden="true"></i>
-        Only admins can change this endpoint.
-      </p>
-    }
-
     @if (revealedSecret()) {
       <app-secret-reveal heading="This is the new signing secret." [value]="revealedSecret()" />
     }
+
+    <p class="ds-section-sub">Signing secret starts with <code>{{ webhook()?.secretPrefix }}</code></p>
 
     <form [formGroup]="form" (ngSubmit)="save()" class="webhook-form">
       <div class="field">
@@ -90,6 +87,7 @@
               <th scope="col">Result</th>
               <th scope="col">Status</th>
               <th scope="col">Attempt</th>
+              <th scope="col">Error</th>
               <th scope="col">When</th>
             </tr>
           </ng-template>
@@ -97,16 +95,18 @@
             <tr>
               <td>{{ eventLabel(row.event) }}</td>
               <td>
-                <p-tag [value]="row.success ? 'Delivered' : 'Failed'" [severity]="row.success ? 'success' : 'danger'" [rounded]="true" />
+                @let result = deliveryResult(row.status);
+                <p-tag [value]="result.label" [severity]="result.severity" [rounded]="true" />
               </td>
-              <td>{{ row.statusCode ?? '—' }}</td>
-              <td>{{ row.attempt ?? 1 }}</td>
+              <td>{{ row.responseStatus ?? '—' }}</td>
+              <td>{{ row.attemptCount }}</td>
+              <td class="error-cell">{{ row.lastError || '—' }}</td>
               <td>{{ row.createdAt | date: 'medium' }}</td>
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="5">
+              <td colspan="6">
                 <app-empty-state heading="No deliveries yet" description="Meedo logs each attempt here after an event is sent." />
               </td>
             </tr>

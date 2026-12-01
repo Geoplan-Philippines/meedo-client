@@ -45,7 +45,7 @@ describe('Subscribers', () => {
   it('asks the API for one page, newest first, and shows its total', async () => {
     crm.listSubscribers.mockReturnValue(page([{ id: 's1', email: 'sub@example.test', name: 'Example', createdAt: '2026-10-01' }], 60));
     await render();
-    expect(crm.listSubscribers).toHaveBeenCalledWith({ page: 1, limit: 25, sortField: 'createdAt', sortOrder: 'desc', status: null, archived: false });
+    expect(crm.listSubscribers).toHaveBeenCalledWith({ page: 1, limit: 25, sortField: 'createdAt', sortOrder: 'desc', status: null, isArchived: false });
     expect(fixture.nativeElement.textContent).toContain('Showing 1 to 25 of 60 subscribers');
   });
 
@@ -61,16 +61,16 @@ describe('Subscribers', () => {
     await render();
     component.setTab('UNSUBSCRIBED');
     await fixture.whenStable();
-    expect(crm.listSubscribers).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'UNSUBSCRIBED', archived: false }));
+    expect(crm.listSubscribers).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'UNSUBSCRIBED', isArchived: false }));
     component.setTab('ARCHIVED');
     await fixture.whenStable();
-    expect(crm.listSubscribers).toHaveBeenLastCalledWith(expect.objectContaining({ status: null, archived: true }));
+    expect(crm.listSubscribers).toHaveBeenLastCalledWith(expect.objectContaining({ status: null, isArchived: true }));
   });
 
   it('exports the current filters as CSV', async () => {
     crm.exportSubscribers.mockReturnValue(of({ body: null, headers: { get: () => null } }));
     await render();
     component.exportCsv();
-    expect(crm.exportSubscribers).toHaveBeenCalledWith(expect.objectContaining({ archived: false }));
+    expect(crm.exportSubscribers).toHaveBeenCalledWith(expect.objectContaining({ isArchived: false }));
   });
 });

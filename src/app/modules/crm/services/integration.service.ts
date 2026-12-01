@@ -13,16 +13,12 @@ import {
   WebsiteIntegration,
   WebhookDelivery,
   WebhookEndpoint,
+  WebhookEndpointSecret,
   readOrganizationSlug,
 } from '../models/integration.model';
 
-export const WEBHOOK_DELIVERIES_LIST: ListStateConfig<{ event: string | null }> = {
-  pageSize: 25,
-  sortField: 'createdAt',
-  sortOrder: 'desc',
-  sortFields: ['createdAt', 'event'],
-  filters: { event: null },
-};
+/** The API always returns deliveries newest first and accepts no sort field or filter. */
+export const WEBHOOK_DELIVERIES_LIST: ListStateConfig = { pageSize: 25 };
 
 const EMPTY_SITE: WebsiteIntegration = {
   slug: '',
@@ -36,18 +32,19 @@ const EMPTY_SITE: WebsiteIntegration = {
 export class IntegrationService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly siteUrl = `${environment.apiBaseUrl}/crm/integrations/website`;
-  private readonly webhooksUrl = `${environment.apiBaseUrl}/crm/webhooks`;
+  private readonly keyUrl = `${environment.apiBaseUrl}/settings/website/integration-key`;
+  private readonly webhooksUrl = `${environment.apiBaseUrl}/settings/website/webhooks`;
   readonly docsUrl = `${environment.apiBaseUrl}/docs/integration.md`;
   readonly apiBaseUrl = environment.apiBaseUrl;
 
+  /** Key state of the active organization; the payload carries no slug or last-used time. */
   getWebsite(): Observable<WebsiteIntegration> {
     return this.http
-      .get<ApiResponse<WebsiteIntegration>>(this.siteUrl, {
+      .get<ApiResponse<Partial<WebsiteIntegration>>>(this.keyUrl, {
         context: cacheContext('crm'),
         withCredentials: true,
       })
-      .pipe(map((response) => response.data ?? EMPTY_SITE));
+      .pipe(map((response) => ({ ...EMPTY_SITE, ...response.data })));
   }
 
   getOrganizationSlug(): Observable<string> {
@@ -60,21 +57,16 @@ export class IntegrationService {
       .pipe(map(readOrganizationSlug));
   }
 
-  createKey(): Observable<IntegrationKeySecret> {
+  /** Creates the key, or replaces the current one. The full key is returned only here. */
+  issueKey(): Observable<IntegrationKeySecret> {
     return this.http
-      .post<ApiResponse<IntegrationKeySecret>>(`${this.siteUrl}/key`, {}, { withCredentials: true })
-      .pipe(map((response) => response.data));
-  }
-
-  rotateKey(): Observable<IntegrationKeySecret> {
-    return this.http
-      .post<ApiResponse<IntegrationKeySecret>>(`${this.siteUrl}/key/rotate`, {}, { withCredentials: true })
+      .post<ApiResponse<IntegrationKeySecret>>(this.keyUrl, {}, { withCredentials: true })
       .pipe(map((response) => response.data));
   }
 
   revokeKey(): Observable<void> {
     return this.http
-      .delete<ApiResponse<unknown>>(`${this.siteUrl}/key`, { withCredentials: true })
+      .delete<ApiResponse<unknown>>(this.keyUrl, { withCredentials: true })
       .pipe(map(() => undefined));
   }
 
@@ -85,7 +77,6 @@ export class IntegrationService {
   listWebhooks(): Observable<WebhookEndpoint[]> {
     return this.http
       .get<ApiResponse<WebhookEndpoint[]>>(this.webhooksUrl, {
-        params: toHttpParams({ page: 1, limit: 100, sortField: 'createdAt', sortOrder: 'desc' as const }),
         context: cacheContext('crm'),
         withCredentials: true,
       })
@@ -101,13 +92,13 @@ export class IntegrationService {
       .pipe(map((response) => response.data));
   }
 
-  createWebhook(payload: { url: string; events: string[] }): Observable<WebhookEndpoint> {
+  createWebhook(payload: { url: string; events: string[] }): Observable<WebhookEndpointSecret> {
     return this.http
-      .post<ApiResponse<WebhookEndpoint>>(this.webhooksUrl, payload, { withCredentials: true })
+      .post<ApiResponse<WebhookEndpointSecret>>(this.webhooksUrl, payload, { withCredentials: true })
       .pipe(map((response) => response.data));
   }
 
-  updateWebhook(id: string, payload: { url?: string; events?: string[]; enabled?: boolean }): Observable<WebhookEndpoint> {
+  updateWebhook(id: string, payload: { url?: string; events?: string[]; isEnabled?: boolean }): Observable<WebhookEndpoint> {
     return this.http
       .patch<ApiResponse<WebhookEndpoint>>(`${this.webhooksUrl}/${id}`, payload, { withCredentials: true })
       .pipe(map((response) => response.data));
@@ -119,15 +110,15 @@ export class IntegrationService {
       .pipe(map(() => undefined));
   }
 
-  rotateWebhookSecret(id: string): Observable<{ secret: string }> {
+  rotateWebhookSecret(id: string): Observable<WebhookEndpointSecret> {
     return this.http
-      .post<ApiResponse<{ secret: string }>>(`${this.webhooksUrl}/${id}/rotate-secret`, {}, { withCredentials: true })
+      .post<ApiResponse<WebhookEndpointSecret>>(`${this.webhooksUrl}/${id}/rotate-secret`, {}, { withCredentials: true })
       .pipe(map((response) => response.data));
   }
 
-  listDeliveries(id: string, query: PageQuery): Observable<PaginatedApiResponse<WebhookDelivery>> {
+  listDeliveries(id: string, { page, limit, search }: PageQuery): Observable<PaginatedApiResponse<WebhookDelivery>> {
     return this.http.get<PaginatedApiResponse<WebhookDelivery>>(`${this.webhooksUrl}/${id}/deliveries`, {
-      params: toHttpParams(query),
+      params: toHttpParams({ page, limit, search }),
       context: cacheContext('crm'),
       withCredentials: true,
     });

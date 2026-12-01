@@ -145,7 +145,7 @@
             <td [attr.colspan]="columnCount()">
               <app-empty-state
                 heading="No leads found"
-                [description]="list.search() ? 'No leads match your search. Try different keywords.' : (list.filters().archived ? 'There are no archived leads.' : 'Get started by adding your first lead.')"
+                [description]="list.search() ? 'No leads match your search. Try different keywords.' : (list.filters().isArchived ? 'There are no archived leads.' : 'Get started by adding your first lead.')"
               />
             </td>
           </tr>

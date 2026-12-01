@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
-import { Developers, agentPrompt, signatureSnippet, submitCurl } from './developers';
+import { Developers, agentPrompt, signatureSnippet, submitCurl, webhookPayloadSample } from './developers';
 import { IntegrationService } from '../services/integration.service';
 
 describe('Developers', () => {
@@ -43,6 +43,32 @@ describe('Developers', () => {
     expect(text).toContain('X-Meedo-Signature');
     expect(text).toContain('Use MEEDO_INTEGRATION_KEY');
   });
+
+  it('shows sample bodies that match the public API', () => {
+    const developers = TestBed.createComponent(Developers).componentInstance;
+    const body = (curl: string) => JSON.parse(curl.match(/-d '(.*)'/)![1]) as unknown;
+
+    expect(body(developers.leadCurl())).toEqual({
+      values: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', message: 'Hello' },
+    });
+    expect(body(developers.subscriberCurl())).toEqual({
+      values: { email: 'reader@example.test', name: 'Ada Lovelace' },
+    });
+    expect(developers.leadCurl()).toContain("'http://localhost:8000/api/v1/public/geoplan/leads'");
+  });
+
+  it('shows the connect state, the slug and the docs when there is no key', async () => {
+    api.getWebsite.mockReturnValue(of({ slug: '', hasKey: false, prefix: null, createdAt: null, lastUsedAt: null }));
+    const fixture = TestBed.createComponent(Developers);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('No key yet.');
+    expect(text).toContain('/public/geoplan/leads');
+    expect(text).toContain('Use MEEDO_INTEGRATION_KEY');
+    expect(text).not.toContain('could not be loaded');
+  });
 });
 
 describe('developer snippets', () => {
@@ -52,6 +78,28 @@ describe('developer snippets', () => {
     expect(prompt).toContain('MEEDO_INTEGRATION_KEY');
     expect(prompt).toContain('x-integration-key');
     expect(prompt).toContain('sha256=');
+  });
+
+  it('puts the honeypot beside values in the agent prompt', () => {
+    const prompt = agentPrompt('http://localhost:8000/api/v1', 'geoplan', 'docs');
+    expect(prompt).toContain('"honeypot" field goes at the top level of the body, next to "values" and never inside it');
+    expect(prompt).not.toContain('honeypot field in values');
+  });
+
+  it('describes the wrapped 201 success body in the agent prompt', () => {
+    const prompt = agentPrompt('http://localhost:8000/api/v1', 'geoplan', 'docs');
+    expect(prompt).toContain('Success is HTTP 201 with JSON body { "statusCode": 201, "message": "Success", "data": { "id": "..." } }.');
+    expect(prompt).toContain('The id is at data.id, not at the top level.');
+    expect(prompt).not.toContain('201 { "id"');
+  });
+
+  it('shows the webhook payload the server sends', () => {
+    expect(JSON.parse(webhookPayloadSample())).toEqual({
+      id: 'evt_123',
+      type: 'lead.created',
+      createdAt: '2026-11-26T00:00:00.000Z',
+      data: { id: 'lead_123', organizationId: 'org_123' },
+    });
   });
 
   it('builds curl examples for public submit', () => {

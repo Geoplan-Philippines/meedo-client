@@ -93,7 +93,7 @@ export class Leads {
   });
 
   readonly activeTab = computed(() => {
-    if (this.list.filters().archived) return 'ARCHIVED';
+    if (this.list.filters().isArchived) return 'ARCHIVED';
     return this.list.filters().status ?? 'ALL';
   });
 
@@ -109,8 +109,8 @@ export class Leads {
   }
 
   setTab(value: string): void {
-    if (value === 'ARCHIVED') this.list.setFilters({ status: null, archived: true });
-    else this.list.setFilters({ status: value === 'ALL' ? null : value, archived: false });
+    if (value === 'ARCHIVED') this.list.setFilters({ status: null, isArchived: true });
+    else this.list.setFilters({ status: value === 'ALL' ? null : value, isArchived: false });
   }
 
   setVisible(ids: string[]): void {

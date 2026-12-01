@@ -56,17 +56,6 @@
             <dd>{{ site()?.createdAt | date: 'medium' }}</dd>
           </div>
         }
-        @if (site()?.lastUsedAt) {
-          <div>
-            <dt>Last used</dt>
-            <dd>{{ site()?.lastUsedAt | date: 'medium' }}</dd>
-          </div>
-        } @else {
-          <div>
-            <dt>Last used</dt>
-            <dd class="ds-muted">Never</dd>
-          </div>
-        }
       </dl>
       <p class="ds-muted">The full key is stored as a SHA-256 hash. Meedo keeps only this prefix after you leave this page.</p>
     } @else {

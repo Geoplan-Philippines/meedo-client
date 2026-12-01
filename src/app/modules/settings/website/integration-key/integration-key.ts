@@ -57,15 +57,12 @@ export class IntegrationKeySettings {
 
   create(): void {
     if (!this.canWrite() || this.busy()) return;
-    this.run('Create a website key for this workspace?', () => this.service.createKey());
+    this.issueKey('Create a website key for this workspace?');
   }
 
   rotate(): void {
     if (!this.canWrite() || this.busy()) return;
-    this.run(
-      'Rotate this key? The current key stops working immediately.',
-      () => this.service.rotateKey(),
-    );
+    this.issueKey('Rotate this key? The current key stops working immediately.');
   }
 
   revoke(): void {
@@ -94,11 +91,11 @@ export class IntegrationKeySettings {
     });
   }
 
-  private run(confirm: string, request: () => ReturnType<IntegrationService['createKey']>): void {
-    if (!window.confirm(confirm)) return;
+  private issueKey(confirmation: string): void {
+    if (!window.confirm(confirmation)) return;
     this.busy.set(true);
     this.error.set('');
-    request().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.service.issueKey().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (secret) => {
         this.busy.set(false);
         this.revealedKey.set(secret.key);

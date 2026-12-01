@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -17,6 +17,7 @@ import { IntegrationService } from '../../../crm/services/integration.service';
 import { WEBHOOK_EVENTS, WebhookEndpoint, webhookEventLabel } from '../../../crm/models/integration.model';
 import { SecretReveal } from '../../../crm/shared/secret-reveal';
 import { apiErrorMessage } from '../../../crm/shared/api-errors';
+import { loadAsWebhookManager } from './webhook-access';
 
 const HTTP_URL = /^https?:\/\//i;
 
@@ -34,10 +35,12 @@ export class WebhooksSettings {
   private readonly service = inject(IntegrationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  readonly isAdmin = inject(AuthService).isAdmin;
+  private readonly auth = inject(AuthService);
 
   readonly events = WEBHOOK_EVENTS;
   readonly webhooks = signal<WebhookEndpoint[]>([]);
+  /** True once the server confirmed an owner or admin. */
+  readonly canManage = signal(false);
   readonly loading = signal(true);
   readonly loadError = signal('');
   readonly error = signal('');
@@ -52,8 +55,6 @@ export class WebhooksSettings {
     subscriberUnsubscribed: new FormControl(true, { nonNullable: true }),
   });
 
-  readonly canWrite = computed(() => this.isAdmin());
-
   constructor() {
     this.load();
   }
@@ -61,9 +62,10 @@ export class WebhooksSettings {
   load(): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.service.listWebhooks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    loadAsWebhookManager(this.auth, () => this.service.listWebhooks()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (webhooks) => {
-        this.webhooks.set(webhooks);
+        this.canManage.set(webhooks !== null);
+        this.webhooks.set(webhooks ?? []);
         this.loading.set(false);
       },
       error: () => {
@@ -78,14 +80,14 @@ export class WebhooksSettings {
   }
 
   openCreate(): void {
-    if (!this.canWrite()) return;
+    if (!this.canManage()) return;
     this.form.reset({ url: '', leadCreated: true, subscriberCreated: true, subscriberUnsubscribed: true });
     this.error.set('');
     this.dialogOpen.set(true);
   }
 
   save(): void {
-    if (!this.canWrite() || this.saving()) return;
+    if (!this.canManage() || this.saving()) return;
     this.form.markAllAsTouched();
     const url = this.form.controls.url.value.trim();
     const events = this.selectedEvents();
@@ -104,7 +106,7 @@ export class WebhooksSettings {
       next: (webhook) => {
         this.saving.set(false);
         this.dialogOpen.set(false);
-        this.revealedSecret.set(webhook.secret ?? '');
+        this.revealedSecret.set(webhook.secret);
         this.load();
       },
       error: (error: unknown) => {
