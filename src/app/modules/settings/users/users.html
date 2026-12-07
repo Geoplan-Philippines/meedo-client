@@ -1,7 +1,7 @@
 <p-toast />
 
-<app-page heading="Users" subtitle="Onboard and view members in your organization.">
-  <p-button pageActions label="Onboard user" icon="pi pi-user-plus" (onClick)="openCreateDialog()" />
+<app-page heading="Users" subtitle="Invite and view members in your organization.">
+  <p-button pageActions label="Invite user" icon="pi pi-user-plus" (onClick)="openInviteDialog()" />
 
   <p-iconfield pageToolbar class="ds-search" role="search" aria-label="Filter users">
     <p-inputicon class="pi pi-search" />
@@ -36,8 +36,8 @@
       }
     </div>
   } @else if (users.loaded() && users.total() === 0 && !list.search()) {
-    <app-empty-state icon="pi pi-users" heading="No users found" description="Onboard your first organization member.">
-      <p-button label="Onboard user" icon="pi pi-user-plus" (onClick)="openCreateDialog()" />
+    <app-empty-state icon="pi pi-users" heading="No users found" description="Invite your first organization member.">
+      <p-button label="Invite user" icon="pi pi-user-plus" (onClick)="openInviteDialog()" />
     </app-empty-state>
   } @else if (users.loaded()) {
     <div>
@@ -60,7 +60,7 @@
               <th scope="col" pSortableColumn="email">Email <p-sortIcon field="email" /></th>
               <th scope="col" pSortableColumn="role">Role <p-sortIcon field="role" /></th>
               <th scope="col" class="hide-md" pSortableColumn="createdAt">Joined <p-sortIcon field="createdAt" /></th>
-              <th scope="col" class="text-right" style="width: 5rem"><span class="ds-sr-only">Actions</span></th>
+              <th scope="col" class="text-right" style="width: 8rem"><span class="ds-sr-only">Actions</span></th>
             </tr>
           </ng-template>
 
@@ -87,9 +87,23 @@
                   rounded
                   size="small"
                   [ariaLabel]="'Edit ' + (member.user.name || member.user.email)"
+                  pTooltip="Edit user"
+                  tooltipPosition="left"
                   [loading]="editingUserId() === member.id"
-                  [disabled]="editingUserId() !== null"
+                  [disabled]="editingUserId() !== null || isDeactivating()"
                   (onClick)="openEditDialog(member)"
+                />
+                <p-button
+                  icon="pi pi-ban"
+                  severity="danger"
+                  text
+                  rounded
+                  size="small"
+                  [ariaLabel]="'Deactivate ' + (member.user.name || member.user.email)"
+                  pTooltip="Deactivate account"
+                  tooltipPosition="left"
+                  [disabled]="editingUserId() !== null || isDeactivating() || isCurrentUser(member)"
+                  (onClick)="openDeactivateDialog(member)"
                 />
               </td>
             </tr>
@@ -111,12 +125,200 @@
       />
     </div>
   }
+
+  <!-- Pending invitations -->
+  @if (invitations().length > 0 || invitationsLoading()) {
+    <section aria-label="Pending invitations" class="mt-6">
+      <h2 class="text-sm font-semibold text-heading mb-3">Pending Invitations</h2>
+
+      @if (invitationsError()) {
+        <p-message severity="error" styleClass="ds-message">
+          <span>{{ invitationsError() }}</span>
+          <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadInvitations()" />
+        </p-message>
+      }
+
+      @if (invitationsLoading()) {
+        <div class="ds-table-skeleton" role="status" aria-label="Loading invitations">
+          @for (row of [1, 2]; track row) {
+            <div class="skeleton-row">
+              <p-skeleton width="14rem" height="0.75rem" />
+              <p-skeleton width="4rem" height="1.25rem" borderRadius="999px" />
+              <p-skeleton width="6rem" height="0.75rem" />
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="ds-table-scroll">
+          <p-table
+            class="ds-table"
+            [value]="invitations()"
+            dataKey="id"
+            [tableStyle]="{ 'min-width': '32rem' }"
+          >
+            <ng-template pTemplate="header">
+              <tr>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Expires</th>
+                <th scope="col" class="text-right" style="width: 5rem"><span class="ds-sr-only">Actions</span></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-inv>
+              <tr>
+                <td class="text-heading">{{ inv.email }}</td>
+                <td>
+                  <p-tag [value]="inv.role | titlecase" [severity]="inv.role === 'member' ? 'secondary' : undefined" [rounded]="true" />
+                </td>
+                <td class="text-muted ds-num">{{ inv.expiresAt | date: 'mediumDate' }}</td>
+                <td class="text-right">
+                  <p-button
+                    icon="pi pi-times"
+                    severity="danger"
+                    text
+                    rounded
+                    size="small"
+                    ariaLabel="Cancel invitation"
+                    pTooltip="Cancel invitation"
+                    tooltipPosition="left"
+                    [loading]="cancelingInviteId() === inv.id"
+                    [disabled]="cancelingInviteId() !== null"
+                    (onClick)="cancelInvitation(inv.id)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    </section>
+  }
 </app-page>
 
+<!-- Invite user dialog -->
 <p-dialog
-  [header]="dialogMode() === 'edit' ? 'Edit user' : 'Onboard user'"
-  [visible]="dialogVisible()"
-  (visibleChange)="$event ? null : closeDialog()"
+  header="Invite user"
+  [visible]="inviteDialogVisible()"
+  (visibleChange)="$event ? null : closeInviteDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSendingInvite()"
+  [closeOnEscape]="!isSendingInvite()"
+  [style]="{ width: '480px', maxWidth: 'calc(100vw - 2rem)' }"
+>
+  @if (inviteLink()) {
+    <div class="flex flex-col gap-3">
+      @if (inviteEmailSent()) {
+        <div class="flex items-center gap-2 text-sm text-success" role="status">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>
+          <span>Invitation email sent to <strong>{{ inviteEmail() }}</strong>.</span>
+        </div>
+      } @else {
+        <div class="flex items-start gap-2 text-sm" role="alert">
+          <i class="pi pi-exclamation-triangle text-amber-500 mt-0.5" aria-hidden="true"></i>
+          <span class="text-body">
+            Email not sent{{ inviteEmailError() ? ': ' + inviteEmailError() : '' }}. Copy the link below and share it manually.
+          </span>
+        </div>
+      }
+      <div class="flex gap-2 items-center rounded-base border border-border bg-muted px-3 py-2">
+        <span class="flex-1 text-xs font-mono break-all text-heading" [attr.aria-label]="'Invite link: ' + inviteLink()">{{ inviteLink() }}</span>
+        <p-button
+          [icon]="inviteLinkCopied() ? 'pi pi-check' : 'pi pi-copy'"
+          severity="secondary"
+          text
+          rounded
+          size="small"
+          [ariaLabel]="inviteLinkCopied() ? 'Link copied' : 'Copy invite link'"
+          (onClick)="copyInviteLink()"
+        />
+      </div>
+    </div>
+  } @else {
+    <form id="invite-form" [formGroup]="inviteForm" (ngSubmit)="sendInvite()" class="flex flex-col gap-4" novalidate>
+      @if (inviteError()) {
+        <p-message severity="error" styleClass="ds-message" role="alert">{{ inviteError() }}</p-message>
+      }
+
+      <div class="flex flex-col gap-1.5">
+        <label for="invite-email" class="text-sm font-medium text-heading">Email <span aria-hidden="true">*</span></label>
+        <input
+          id="invite-email"
+          pInputText
+          formControlName="email"
+          type="email"
+          autocomplete="email"
+          placeholder="invitee@example.com"
+          [invalid]="inviteForm.controls.email.invalid && inviteForm.controls.email.touched"
+        />
+        @if (inviteForm.controls.email.invalid && inviteForm.controls.email.touched) {
+          <small class="text-muted-destructive-foreground" role="alert">Enter a valid email address.</small>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="invite-role" class="text-sm font-medium text-heading">Role <span aria-hidden="true">*</span></label>
+        <p-select
+          inputId="invite-role"
+          formControlName="role"
+          [options]="inviteRoleOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          class="w-full"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="invite-name" class="text-sm font-medium text-heading">Name <span class="text-muted">(optional)</span></label>
+        <input id="invite-name" pInputText formControlName="name" maxlength="100" autocomplete="name" placeholder="Full name" />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="invite-team" class="text-sm font-medium text-heading">Team <span class="text-muted">(optional)</span></label>
+        <p-select
+          inputId="invite-team"
+          formControlName="teamId"
+          [options]="teamOptions()"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Select a team"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="name"
+          [loading]="teamSearch.loading()"
+          (onFilter)="teamSearch.search($event.filter)"
+          appendTo="body"
+          class="w-full"
+        />
+      </div>
+    </form>
+  }
+
+  <ng-template pTemplate="footer">
+    @if (inviteLink()) {
+      <p-button label="Done" (onClick)="closeInviteDialog()" />
+    } @else {
+      <p-button label="Cancel" severity="secondary" text (onClick)="closeInviteDialog()" [disabled]="isSendingInvite()" />
+      <button
+        pButton
+        type="submit"
+        form="invite-form"
+        label="Send invite"
+        icon="pi pi-send"
+        [loading]="isSendingInvite()"
+        [disabled]="isSendingInvite()"
+      ></button>
+    }
+  </ng-template>
+</p-dialog>
+
+<!-- Edit member dialog -->
+<p-dialog
+  header="Edit user"
+  [visible]="editDialogVisible()"
+  (visibleChange)="$event ? null : closeEditDialog()"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
@@ -124,68 +326,40 @@
   [closeOnEscape]="!isSaving()"
   [style]="{ width: '640px', maxWidth: 'calc(100vw - 2rem)' }"
 >
-  <form id="member-form" [formGroup]="onboardEmployeeForm" (ngSubmit)="saveUser()" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
+  <form id="edit-member-form" [formGroup]="editMemberForm" (ngSubmit)="saveMember()" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
     @if (saveError()) {
       <p-message severity="error" styleClass="ds-message" class="sm:col-span-2" role="alert">{{ saveError() }}</p-message>
     }
 
     <div class="flex flex-col gap-1.5 sm:col-span-2">
-      <label for="member-name" class="text-sm font-medium text-heading">Full name</label>
-      <input id="member-name" pInputText formControlName="name" maxlength="100" autocomplete="name" [invalid]="showError('name')" />
-      @if (showError('name')) {
+      <label for="edit-name" class="text-sm font-medium text-heading">Full name</label>
+      <input id="edit-name" pInputText formControlName="name" maxlength="100" autocomplete="name" [invalid]="showEditError('name')" />
+      @if (showEditError('name')) {
         <small class="text-muted-destructive-foreground">Name is required and must be 100 characters or fewer.</small>
       }
     </div>
 
     <div class="flex flex-col gap-1.5 sm:col-span-2">
-      <label for="member-email" class="text-sm font-medium text-heading">Email</label>
-      <input id="member-email" pInputText formControlName="email" type="email" autocomplete="email" [invalid]="showError('email')" />
-      @if (showError('email')) {
+      <label for="edit-email" class="text-sm font-medium text-heading">Email</label>
+      <input id="edit-email" pInputText formControlName="email" type="email" autocomplete="email" [invalid]="showEditError('email')" />
+      @if (showEditError('email')) {
         <small class="text-muted-destructive-foreground">Enter a valid email address.</small>
       }
     </div>
 
-    @if (dialogMode() === 'create') {
-      <div class="flex flex-col gap-1.5 sm:col-span-2">
-        <label for="member-password" class="text-sm font-medium text-heading">Temporary password</label>
-        <p-password
-          inputId="member-password"
-          formControlName="password"
-          [toggleMask]="true"
-          [feedback]="false"
-          autocomplete="new-password"
-          inputStyleClass="w-full"
-          [invalid]="showError('password')"
-        />
-        @if (showError('password')) {
-          <small class="text-muted-destructive-foreground">Password must be between 8 and 128 characters.</small>
-        }
-      </div>
-    }
-
-    <!-- Paired fields share a fixed-height label row so their inputs line up,
-         even though Biometrics ID carries a refresh button beside its label. -->
     <div class="flex flex-col gap-1.5">
       <div class="field-label-row">
-        <label for="member-employee-code" class="text-sm font-medium text-heading">Employee code</label>
+        <label for="edit-employee-code" class="text-sm font-medium text-heading">Employee code</label>
       </div>
-      <input
-        id="member-employee-code"
-        pInputText
-        formControlName="employeeCode"
-        maxlength="50"
-        autocomplete="off"
-        aria-required="true"
-        [invalid]="showError('employeeCode')"
-      />
-      @if (showError('employeeCode')) {
-        <small class="text-muted-destructive-foreground">Employee code is required (50 characters or fewer).</small>
+      <input id="edit-employee-code" pInputText formControlName="employeeCode" maxlength="50" autocomplete="off" [invalid]="showEditError('employeeCode')" />
+      @if (showEditError('employeeCode')) {
+        <small class="text-muted-destructive-foreground">Employee code must be 50 characters or fewer.</small>
       }
     </div>
 
     <div class="flex flex-col gap-1.5">
       <div class="field-label-row">
-        <label for="member-biometrics-id" class="text-sm font-medium text-heading">Biometrics ID</label>
+        <label for="edit-biometrics-id" class="text-sm font-medium text-heading">Biometrics ID</label>
         <p-button
           icon="pi pi-refresh"
           severity="secondary"
@@ -199,7 +373,7 @@
         />
       </div>
       <p-select
-        inputId="member-biometrics-id"
+        inputId="edit-biometrics-id"
         formControlName="biometricsId"
         [options]="biometricUsers()"
         optionLabel="displayName"
@@ -212,9 +386,9 @@
         [loading]="isLoadingBiometricUsers()"
         appendTo="body"
         class="w-full"
-        [invalid]="showError('biometricsId')"
+        [invalid]="showEditError('biometricsId')"
       />
-      @if (showError('biometricsId')) {
+      @if (showEditError('biometricsId')) {
         <small class="text-muted-destructive-foreground">Biometrics ID must be 50 characters or fewer.</small>
       }
       @if (biometricUsersError()) {
@@ -223,9 +397,9 @@
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <label for="member-team" class="text-sm font-medium text-heading">Team</label>
+      <label for="edit-team" class="text-sm font-medium text-heading">Team</label>
       <p-select
-        inputId="member-team"
+        inputId="edit-team"
         formControlName="teamId"
         [options]="teamOptions()"
         optionLabel="name"
@@ -242,32 +416,70 @@
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <label for="member-role" class="text-sm font-medium text-heading">Role</label>
+      <label for="edit-role" class="text-sm font-medium text-heading">Role</label>
       <p-select
-        inputId="member-role"
-        formControlName="role"
-        [options]="roleOptions()"
+        inputId="edit-role"
+        [options]="editRoleOptions()"
         optionLabel="label"
         optionValue="value"
         appendTo="body"
         class="w-full"
+        [disabled]="true"
       />
-      @if (dialogMode() === 'edit') {
-        <small class="text-muted">Role changes are managed separately.</small>
-      }
+      <small class="text-muted">Role changes are managed separately.</small>
     </div>
   </form>
 
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
+    <p-button label="Cancel" severity="secondary" text (onClick)="closeEditDialog()" [disabled]="isSaving()" />
     <button
       pButton
       type="submit"
-      form="member-form"
-      [label]="dialogMode() === 'edit' ? 'Save changes' : 'Onboard user'"
-      [icon]="dialogMode() === 'edit' ? 'pi pi-check' : 'pi pi-user-plus'"
+      form="edit-member-form"
+      label="Save changes"
+      icon="pi pi-check"
       [loading]="isSaving()"
       [disabled]="isSaving()"
     ></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Deactivate member confirmation dialog -->
+<p-dialog
+  header="Deactivate account"
+  [visible]="deactivateDialogVisible()"
+  (visibleChange)="$event ? null : closeDeactivateDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isDeactivating()"
+  [closeOnEscape]="!isDeactivating()"
+  [style]="{ width: '440px', maxWidth: 'calc(100vw - 2rem)' }"
+>
+  @if (deactivateError()) {
+    <p-message severity="error" styleClass="ds-message mb-4" role="alert">{{ deactivateError() }}</p-message>
+  }
+  <div class="flex items-start gap-3">
+    <i class="pi pi-exclamation-triangle text-amber-500 text-xl mt-0.5" aria-hidden="true"></i>
+    <div class="flex flex-col gap-1">
+      <p class="text-sm text-heading font-medium m-0">
+        Deactivate <strong>{{ userToDeactivate()?.displayName }}</strong>?
+      </p>
+      <p class="text-sm text-body m-0">
+        They will lose access to the organization but their data will be preserved.
+      </p>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="closeDeactivateDialog()" [disabled]="isDeactivating()" />
+    <p-button
+      label="Deactivate"
+      severity="danger"
+      icon="pi pi-ban"
+      [loading]="isDeactivating()"
+      [disabled]="isDeactivating()"
+      (onClick)="confirmDeactivate()"
+    />
   </ng-template>
 </p-dialog>

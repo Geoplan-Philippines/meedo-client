@@ -75,7 +75,8 @@
               "buildTarget": "meedo-v3:build:production"
             },
             "development": {
-              "buildTarget": "meedo-v3:build:development"
+              "buildTarget": "meedo-v3:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

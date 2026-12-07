@@ -58,6 +58,11 @@ export const routes: Routes = [
   },
 
   {
+    path: 'invite/:id',
+    loadComponent: () =>
+      import('./modules/auth/accept-invitation/accept-invitation').then((m) => m.AcceptInvitation),
+  },
+  {
     path: 'unsubscribe/:token',
     loadComponent: () =>
       import('./modules/public/unsubscribe/unsubscribe').then((m) => m.UnsubscribePage),

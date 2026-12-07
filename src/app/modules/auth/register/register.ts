@@ -1,11 +1,16 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-register',
   imports: [],
-  templateUrl: './register.html',
-  styleUrl: './register.css',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Register {
+export class Register implements OnInit {
+  private readonly router = inject(Router);
 
+  ngOnInit(): void {
+    this.router.navigate(['/auth/login'], { replaceUrl: true });
+  }
 }

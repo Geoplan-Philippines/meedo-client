@@ -1,4 +1,5 @@
 export type OrganizationMemberRole = 'member' | 'admin' | 'owner';
+export type InviteMemberRole = 'member' | 'admin';
 export type OnboardMemberRole = 'member';
 
 export interface OrganizationMember {
@@ -75,4 +76,35 @@ export interface OnboardMemberResponse {
     organizationId: string;
     role: string;
   };
+}
+
+export interface InviteMemberPayload {
+  email: string;
+  role: InviteMemberRole;
+  name?: string;
+  teamId?: string;
+}
+
+export interface InviteMemberResponse {
+  id: string;
+  email: string;
+  role: InviteMemberRole;
+  status: 'pending' | 'accepted' | 'canceled' | 'expired';
+  expiresAt: string;
+  acceptUrl: string | null;
+  emailSent: boolean;
+  emailError?: string;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: InviteMemberRole;
+  status: 'pending' | 'accepted' | 'canceled' | 'expired';
+  expiresAt: string;
+  createdAt: string;
+  inviterId: string;
+  organizationId: string;
+  teamId: string | null;
+  user?: { id: string; name: string; email: string } | null;
 }

@@ -75,6 +75,15 @@
     />
     <span class="hidden lg:inline max-w-40 truncate text-sm text-heading">{{ currentUser()?.name }}</span>
     <p-button
+      icon="pi pi-key"
+      [text]="true"
+      severity="secondary"
+      class="header-icon-btn"
+      (onClick)="openSetPassword()"
+      ariaLabel="Set password"
+      title="Set password"
+    />
+    <p-button
       icon="pi pi-sign-out"
       [text]="true"
       severity="secondary"
@@ -84,6 +93,65 @@
     />
   </div>
 </header>
+
+<p-dialog
+  header="Set password"
+  [visible]="isSetPasswordOpen()"
+  (visibleChange)="$event ? null : closeSetPassword()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSavingPassword()"
+  [closeOnEscape]="!isSavingPassword()"
+  [style]="{ width: '420px', maxWidth: 'calc(100vw - 2rem)' }"
+>
+  @if (setPasswordSuccess()) {
+    <p class="text-sm text-body">Password set successfully. You can now sign in with your email and password.</p>
+    <ng-template pTemplate="footer">
+      <p-button label="Done" (onClick)="closeSetPassword()" />
+    </ng-template>
+  } @else {
+    <form id="set-password-form" [formGroup]="setPasswordForm" (ngSubmit)="savePassword()" class="flex flex-col gap-4" novalidate>
+      @if (setPasswordError()) {
+        <p-message severity="error" styleClass="ds-message" role="alert">{{ setPasswordError() }}</p-message>
+      }
+      <div class="flex flex-col gap-1.5">
+        <label for="new-password" class="text-sm font-medium text-heading">New password</label>
+        <p-password
+          inputId="new-password"
+          formControlName="newPassword"
+          [toggleMask]="true"
+          [feedback]="true"
+          autocomplete="new-password"
+          inputStyleClass="w-full"
+          [invalid]="setPasswordForm.controls.newPassword.invalid && setPasswordForm.controls.newPassword.touched"
+        />
+        @if (setPasswordForm.controls.newPassword.invalid && setPasswordForm.controls.newPassword.touched) {
+          <small class="text-muted-destructive-foreground" role="alert">Password must be 8–128 characters.</small>
+        }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="confirm-password" class="text-sm font-medium text-heading">Confirm password</label>
+        <p-password
+          inputId="confirm-password"
+          formControlName="confirmPassword"
+          [toggleMask]="true"
+          [feedback]="false"
+          autocomplete="new-password"
+          inputStyleClass="w-full"
+          [invalid]="setPasswordForm.controls.confirmPassword.invalid && setPasswordForm.controls.confirmPassword.touched"
+        />
+        @if (setPasswordForm.controls.confirmPassword.invalid && setPasswordForm.controls.confirmPassword.touched) {
+          <small class="text-muted-destructive-foreground" role="alert">Please confirm your password.</small>
+        }
+      </div>
+    </form>
+    <ng-template pTemplate="footer">
+      <p-button label="Cancel" severity="secondary" text (onClick)="closeSetPassword()" [disabled]="isSavingPassword()" />
+      <button pButton type="submit" form="set-password-form" label="Set password" [loading]="isSavingPassword()" [disabled]="isSavingPassword()"></button>
+    </ng-template>
+  }
+</p-dialog>
 
 <p-dialog
   [visible]="isLogoutDialogOpen()"

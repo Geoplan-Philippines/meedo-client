@@ -6,6 +6,9 @@ import { environment } from '../../../../../environments/environment.dev';
 import { ApiResponse } from '../../../../shared/interface/api-response.interface';
 import {
   HikvisionDirectoryUser,
+  Invitation,
+  InviteMemberPayload,
+  InviteMemberResponse,
   MemberDetails,
   OnboardMemberPayload,
   OnboardMemberResponse,
@@ -69,6 +72,27 @@ export class UserService {
       .pipe(map((response) => response.data));
   }
 
+  inviteMember(payload: InviteMemberPayload): Observable<InviteMemberResponse> {
+    return this.http
+      .post<ApiResponse<InviteMemberResponse>>(
+        `${this.adminUrl}/invite-member`,
+        payload,
+        { withCredentials: true },
+      )
+      .pipe(map((response) => response.data));
+  }
+
+  listInvitations(): Observable<Invitation[]> {
+    return this.http
+      .get<ApiResponse<Invitation[]>>(`${this.adminUrl}/invitations`, { withCredentials: true })
+      .pipe(map((response) => response.data));
+  }
+
+  cancelInvitation(invitationId: string): Observable<void> {
+    return this.http
+      .delete<void>(`${this.adminUrl}/invitations/${invitationId}`, { withCredentials: true });
+  }
+
   updateMember(memberId: string, payload: UpdateMemberPayload): Observable<MemberDetails> {
     return this.http
       .patch<ApiResponse<MemberDetails>>(
@@ -77,5 +101,9 @@ export class UserService {
         { withCredentials: true },
       )
       .pipe(map((response) => response.data));
+  }
+
+  deactivateMember(memberId: string): Observable<void> {
+    return this.http.patch<void>(`${this.adminUrl}/members/${memberId}/deactivate`, {}, { withCredentials: true });
   }
 }

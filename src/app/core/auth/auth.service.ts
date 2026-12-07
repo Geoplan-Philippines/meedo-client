@@ -1,10 +1,19 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { map, Observable, take, catchError, of } from 'rxjs';
+import { ApiResponse } from '../../shared/interface/api-response.interface';
 import { createAuthClient } from 'better-auth/client';
 import { environment } from '../../../environments/environment.dev';
 import { AuthUser } from './auth.types';
 import { isOrganizationAdmin } from './org-admin.guard';
+
+export interface InvitationPreview {
+  email: string;
+  role: string;
+  expiresAt: string;
+  inviterName: string;
+  organizationName: string;
+}
 
 /**
  * What a fresh session check found. `unknown` means the check itself failed
@@ -26,7 +35,9 @@ type SessionData = {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly client = createAuthClient({
-    baseURL: `${environment.apiBaseUrl}/auth`,
+    baseURL: environment.apiBaseUrl.startsWith('http')
+      ? `${environment.apiBaseUrl}/auth`
+      : `${window.location.origin}${environment.apiBaseUrl}/auth`,
   });
 
   private readonly _session = signal<SessionData>(null);
@@ -93,17 +104,53 @@ export class AuthService {
     return { data, error };
   }
 
-  async signUp(email: string, password: string, name: string) {
-    const { data, error } = await this.client.signUp.email({
-      email,
-      password,
-      name,
+  async loginWithGoogle(callbackURL?: string) {
+    const resolved = callbackURL?.startsWith('/')
+      ? `${window.location.origin}${callbackURL}`
+      : (callbackURL ?? window.location.origin);
+    return this.client.signIn.social({
+      provider: 'google',
+      callbackURL: resolved,
+      errorCallbackURL: `${window.location.origin}/auth/login`,
     });
+  }
 
-    if (data) {
-      await this.loadSession();
-    }
-    return { data, error };
+  async acceptInvitation(invitationId: string): Promise<void> {
+    await this.http
+      .post(
+        `${environment.apiBaseUrl}/auth/organization/accept-invitation`,
+        { invitationId },
+        { withCredentials: true },
+      )
+      .toPromise();
+    await this.loadSession();
+  }
+
+  async setActiveOrganization(organizationId: string): Promise<void> {
+    await this.http
+      .post(
+        `${environment.apiBaseUrl}/auth/organization/set-active`,
+        { organizationId },
+        { withCredentials: true },
+      )
+      .toPromise();
+    await this.loadSession();
+  }
+
+  setPassword(newPassword: string): Observable<{ message: string }> {
+    return this.http.patch<{ message: string }>(
+      `${environment.apiBaseUrl}/admin/account/password`,
+      { newPassword },
+      { withCredentials: true },
+    );
+  }
+
+  getInvitationPreview(invitationId: string): Observable<InvitationPreview> {
+    return this.http
+      .get<ApiResponse<InvitationPreview>>(
+        `${environment.apiBaseUrl}/admin/invitations/${invitationId}/preview`,
+      )
+      .pipe(map((res) => res.data));
   }
 
   /**

@@ -138,22 +138,20 @@
 
       <!-- Social Login Buttons -->
       <button
-        class="w-full flex items-center justify-center gap-2 rounded-base border border-border-strong bg-surface py-2.5 px-4 text-sm font-medium text-heading transition-all duration-200 ease-in-out cursor-pointer hover:bg-secondary hover:border-primary"
+        type="button"
+        class="w-full flex items-center justify-center gap-2 rounded-base border border-border-strong bg-surface py-2.5 px-4 text-sm font-medium text-heading transition-all duration-200 ease-in-out cursor-pointer hover:bg-secondary hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Sign in with Google"
+        [disabled]="isGoogleLoading()"
+        (click)="loginWithGoogle()"
       >
-        <i class="pi pi-google" aria-hidden="true"></i>
-        <span>Google</span>
+        @if (isGoogleLoading()) {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        } @else {
+          <i class="pi pi-google" aria-hidden="true"></i>
+        }
+        <span>Continue with Google</span>
       </button>
 
-      <p class="text-center text-sm">
-        Don't have an account?
-        <a
-          routerLink="/auth/register"
-          class="font-semibold text-primary hover:text-primary-hover transition-colors"
-        >
-          Create an account
-        </a>
-      </p>
     </div>
   </section>
 </main>

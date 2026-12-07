@@ -1,13 +1,12 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -15,13 +14,18 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
+import { MessageModule } from 'primeng/message';
+import { PasswordModule } from 'primeng/password';
+import { TooltipModule } from 'primeng/tooltip';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { MemberDirectoryService, OrgMember } from '../../../core/members/member-directory.service';
 import { Team } from '../teams/models/teams.model';
 import { TeamsService } from '../teams/services/teams.service';
 import {
   HikvisionDirectoryUser,
-  OnboardMemberPayload,
+  Invitation,
+  InviteMemberRole,
   OrganizationMemberRole,
   UpdateMemberPayload,
 } from './models/users.model';
@@ -33,11 +37,6 @@ import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { pagedSearch } from '../../../shared/data/paged-search';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
-import { trimmedRequired } from '../../tickets/utils/ticket-validation';
-
-import { MessageModule } from 'primeng/message';
-
-type DialogMode = 'create' | 'edit';
 
 /** Must match the server's MEMBER_CODE_MAX_LENGTH. */
 const MEMBER_CODE_MAX_LENGTH = 50;
@@ -64,6 +63,7 @@ const trimmed = (value: string | null | undefined): string => (value ?? '').trim
     ToastModule,
     IconFieldModule,
     InputIconModule,
+    TooltipModule,
     DatePipe,
     ReactiveFormsModule,
   ],
@@ -78,6 +78,8 @@ export class Users {
   private readonly messageService = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly directory = inject(MemberDirectoryService);
+  private readonly clipboard = inject(Clipboard);
+  private readonly auth = inject(AuthService);
 
   readonly list = injectListState(USERS_LIST);
   readonly users = pagedList({
@@ -86,32 +88,89 @@ export class Users {
     refreshOn: ['members'],
   });
 
-  /** Team picker in the dialog: searched on the server. */
+  // ---------------------------------------------------------------------------
+  // Team search (shared by invite + edit dialogs)
+  // ---------------------------------------------------------------------------
+
   readonly teamSearch = pagedSearch<Team>({
     fetch: (query) => this.teamsService.list({ ...query, sortField: 'name', sortOrder: 'asc' }),
   });
-  /** The edited member's current team, kept in the options even when it is not on the first page. */
   private readonly currentTeam = signal<Pick<Team, 'id' | 'name'> | null>(null);
   readonly teamOptions = computed(() => {
     const current = this.currentTeam();
     const found = this.teamSearch.items();
-    return current && !found.some((team) => team.id === current.id) ? [current, ...found] : found;
+    return current && !found.some((t) => t.id === current.id) ? [current, ...found] : found;
   });
+
+  // ---------------------------------------------------------------------------
+  // Biometrics (edit dialog only)
+  // ---------------------------------------------------------------------------
 
   readonly biometricUsers = signal<HikvisionDirectoryUser[]>([]);
   readonly isLoadingBiometricUsers = signal(false);
   readonly biometricUsersError = signal<string | null>(null);
-  readonly dialogVisible = signal(false);
-  readonly dialogMode = signal<DialogMode>('create');
+
+  // ---------------------------------------------------------------------------
+  // Invite dialog
+  // ---------------------------------------------------------------------------
+
+  readonly inviteDialogVisible = signal(false);
+  readonly isSendingInvite = signal(false);
+  readonly inviteError = signal<string | null>(null);
+  readonly inviteLink = signal<string | null>(null);
+  readonly inviteLinkCopied = signal(false);
+  readonly inviteEmail = signal<string | null>(null);
+  readonly inviteEmailSent = signal(false);
+  readonly inviteEmailError = signal<string | null>(null);
+
+  readonly inviteRoleOptions: { label: string; value: InviteMemberRole }[] = [
+    { label: 'Member', value: 'member' },
+    { label: 'Admin', value: 'admin' },
+  ];
+
+  readonly inviteForm = new FormGroup({
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
+    role: new FormControl<InviteMemberRole>('member', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    name: new FormControl('', { nonNullable: true }),
+    teamId: new FormControl<string | null>(null),
+  });
+
+  // ---------------------------------------------------------------------------
+  // Invitations list
+  // ---------------------------------------------------------------------------
+
+  readonly invitations = signal<Invitation[]>([]);
+  readonly invitationsLoading = signal(false);
+  readonly invitationsError = signal<string | null>(null);
+  readonly cancelingInviteId = signal<string | null>(null);
+
+  // ---------------------------------------------------------------------------
+  // Edit member dialog
+  // ---------------------------------------------------------------------------
+
+  readonly editDialogVisible = signal(false);
   readonly selectedUser = signal<OrgMember | null>(null);
   readonly editingUserId = signal<string | null>(null);
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
-  readonly roleOptions = signal<{ label: string; value: OrganizationMemberRole }[]>([
-    { label: 'Member', value: 'member' },
-  ]);
+  readonly editRoleOptions = signal<{ label: string; value: OrganizationMemberRole }[]>([]);
 
-  readonly onboardEmployeeForm = new FormGroup({
+  // ---------------------------------------------------------------------------
+  // Deactivate member dialog
+  // ---------------------------------------------------------------------------
+
+  readonly deactivateDialogVisible = signal(false);
+  readonly userToDeactivate = signal<OrgMember | null>(null);
+  readonly isDeactivating = signal(false);
+  readonly deactivateError = signal<string | null>(null);
+
+  readonly editMemberForm = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(100)],
@@ -120,27 +179,19 @@ export class Users {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
-    }),
     employeeCode: new FormControl('', {
       nonNullable: true,
-      validators: [trimmedRequired, Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
+      validators: [Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
     }),
-    // Not nonNullable: the editable select writes null when it is cleared.
     biometricsId: new FormControl<string | null>(null, {
       validators: [Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
     }),
     teamId: new FormControl<string | null>(null),
-    role: new FormControl<OrganizationMemberRole>('member', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
   });
 
   constructor() {
     this.list.clampToTotal(this.users);
+    this.loadInvitations();
   }
 
   loadUsers(): void {
@@ -151,68 +202,118 @@ export class Users {
     this.list.setSearch((event.target as HTMLInputElement).value);
   }
 
-  /** Shows a field's error once the user has left it or tried to submit. */
-  showError(field: keyof typeof this.onboardEmployeeForm.controls): boolean {
-    const control = this.onboardEmployeeForm.controls[field];
+  showEditError(field: keyof typeof this.editMemberForm.controls): boolean {
+    const control = this.editMemberForm.controls[field];
     return control.invalid && control.touched;
   }
 
-  /**
-   * The Hikvision device can take up to 20 s to answer, so its user list is
-   * fetched when the dialog first opens rather than on every Users page visit.
-   */
-  private ensureBiometricUsers(): void {
-    if (this.biometricUsers().length === 0 && !this.biometricUsersError()) this.loadBiometricUsers();
+  // ---------------------------------------------------------------------------
+  // Invite dialog
+  // ---------------------------------------------------------------------------
+
+  openInviteDialog(): void {
+    this.inviteForm.reset({ email: '', role: 'member', name: '', teamId: null });
+    this.inviteError.set(null);
+    this.inviteLink.set(null);
+    this.inviteLinkCopied.set(false);
+    this.inviteEmail.set(null);
+    this.inviteEmailSent.set(false);
+    this.inviteEmailError.set(null);
+    this.currentTeam.set(null);
+    this.teamSearch.open();
+    this.inviteDialogVisible.set(true);
   }
 
-  loadBiometricUsers(): void {
-    if (this.isLoadingBiometricUsers()) return;
+  closeInviteDialog(): void {
+    if (this.isSendingInvite()) return;
+    this.inviteDialogVisible.set(false);
+  }
 
-    this.isLoadingBiometricUsers.set(true);
-    this.biometricUsersError.set(null);
+  sendInvite(): void {
+    if (this.isSendingInvite()) return;
+    this.inviteForm.markAllAsTouched();
+    if (this.inviteForm.invalid) return;
+
+    const { email, role, name, teamId } = this.inviteForm.getRawValue();
+    this.isSendingInvite.set(true);
+    this.inviteError.set(null);
+
     this.userService
-      .getHikvisionUsers()
+      .inviteMember({
+        email: email.trim().toLowerCase(),
+        role,
+        name: trimmed(name) || undefined,
+        teamId: teamId ?? undefined,
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (users) => {
-          this.biometricUsers.set(users);
-          this.isLoadingBiometricUsers.set(false);
+        next: (res) => {
+          this.isSendingInvite.set(false);
+          this.inviteLink.set(res.acceptUrl);
+          this.inviteEmail.set(res.email);
+          this.inviteEmailSent.set(res.emailSent);
+          this.inviteEmailError.set(res.emailError ?? null);
+          this.loadInvitations();
         },
-        error: () => {
-          this.biometricUsersError.set(
-            'Hikvision users are unavailable. You can enter the ID manually.',
-          );
-          this.isLoadingBiometricUsers.set(false);
+        error: (error: unknown) => {
+          this.isSendingInvite.set(false);
+          this.inviteError.set(apiErrorMessage(error, 'Failed to send invitation. Please try again.'));
         },
       });
   }
 
-  openCreateDialog(): void {
-    this.dialogMode.set('create');
-    this.selectedUser.set(null);
-    this.roleOptions.set([{ label: 'Member', value: 'member' }]);
-    this.onboardEmployeeForm.controls.role.enable({ emitEvent: false });
-    this.onboardEmployeeForm.controls.password.setValidators([
-      Validators.required,
-      Validators.minLength(8),
-      Validators.maxLength(128),
-    ]);
-    this.onboardEmployeeForm.reset({
-      name: '',
-      email: '',
-      password: '',
-      employeeCode: '',
-      biometricsId: null,
-      teamId: null,
-      role: 'member',
-    });
-    this.onboardEmployeeForm.controls.password.updateValueAndValidity({ emitEvent: false });
-    this.currentTeam.set(null);
-    this.teamSearch.open();
-    this.saveError.set(null);
-    this.dialogVisible.set(true);
-    this.ensureBiometricUsers();
+  copyInviteLink(): void {
+    const link = this.inviteLink();
+    if (!link) return;
+    this.clipboard.copy(link);
+    this.inviteLinkCopied.set(true);
+    setTimeout(() => this.inviteLinkCopied.set(false), 2000);
   }
+
+  // ---------------------------------------------------------------------------
+  // Invitations list
+  // ---------------------------------------------------------------------------
+
+  loadInvitations(): void {
+    this.invitationsLoading.set(true);
+    this.invitationsError.set(null);
+    this.userService
+      .listInvitations()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (invitations) => {
+          this.invitations.set(invitations);
+          this.invitationsLoading.set(false);
+        },
+        error: () => {
+          this.invitationsError.set('Failed to load invitations.');
+          this.invitationsLoading.set(false);
+        },
+      });
+  }
+
+  cancelInvitation(invitationId: string): void {
+    if (this.cancelingInviteId()) return;
+    this.cancelingInviteId.set(invitationId);
+    this.userService
+      .cancelInvitation(invitationId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.cancelingInviteId.set(null);
+          this.invitations.update((list) => list.filter((inv) => inv.id !== invitationId));
+          this.messageService.add({ severity: 'success', summary: 'Invitation canceled' });
+        },
+        error: () => {
+          this.cancelingInviteId.set(null);
+          this.messageService.add({ severity: 'error', summary: 'Failed to cancel invitation' });
+        },
+      });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Edit member dialog
+  // ---------------------------------------------------------------------------
 
   openEditDialog(member: OrgMember): void {
     if (this.editingUserId()) return;
@@ -225,28 +326,19 @@ export class Users {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (details) => {
-          this.dialogMode.set('edit');
           this.selectedUser.set(member);
           this.currentTeam.set(details.team ?? null);
           this.teamSearch.open();
-          this.roleOptions.set([
-            { label: this.formatRole(details.role), value: details.role },
-          ]);
-          this.onboardEmployeeForm.controls.password.clearValidators();
-          this.onboardEmployeeForm.reset({
+          this.editRoleOptions.set([{ label: this.formatRole(details.role), value: details.role }]);
+          this.editMemberForm.reset({
             name: details.user.name ?? '',
             email: details.user.email,
-            password: '',
             employeeCode: details.user.employeeCode ?? '',
             biometricsId: details.user.biometricsId,
             teamId: details.teamId,
-            role: details.role,
           });
-          this.onboardEmployeeForm.controls.password.updateValueAndValidity({ emitEvent: false });
-          // Role is not editable here; show it as a disabled, informational field.
-          this.onboardEmployeeForm.controls.role.disable({ emitEvent: false });
           this.editingUserId.set(null);
-          this.dialogVisible.set(true);
+          this.editDialogVisible.set(true);
           this.ensureBiometricUsers();
         },
         error: (error: unknown) => {
@@ -254,83 +346,119 @@ export class Users {
           this.messageService.add({
             severity: 'error',
             summary: 'Unable to edit user',
-            detail: this.getErrorMessage(error),
+            detail: apiErrorMessage(error, 'Failed to load member details.'),
           });
         },
       });
   }
 
-  closeDialog(): void {
+  closeEditDialog(): void {
     if (this.isSaving()) return;
-    this.dialogVisible.set(false);
+    this.editDialogVisible.set(false);
     this.saveError.set(null);
   }
 
-  saveUser(): void {
+  // ---------------------------------------------------------------------------
+  // Deactivate member dialog
+  // ---------------------------------------------------------------------------
+
+  isCurrentUser(member: OrgMember): boolean {
+    return member.userId === this.auth.currentUser()?.id;
+  }
+
+  openDeactivateDialog(member: OrgMember): void {
+    this.userToDeactivate.set(member);
+    this.deactivateError.set(null);
+    this.deactivateDialogVisible.set(true);
+  }
+
+  closeDeactivateDialog(): void {
+    if (this.isDeactivating()) return;
+    this.deactivateDialogVisible.set(false);
+    this.userToDeactivate.set(null);
+  }
+
+  confirmDeactivate(): void {
+    const member = this.userToDeactivate();
+    if (!member || this.isDeactivating()) return;
+
+    this.isDeactivating.set(true);
+    this.deactivateError.set(null);
+    this.userService
+      .deactivateMember(member.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isDeactivating.set(false);
+          this.deactivateDialogVisible.set(false);
+          this.userToDeactivate.set(null);
+          this.messageService.add({ severity: 'success', summary: 'Account deactivated', detail: `${member.displayName}'s account has been deactivated.` });
+          this.loadUsers();
+        },
+        error: (error: unknown) => {
+          this.isDeactivating.set(false);
+          this.deactivateError.set(apiErrorMessage(error, 'Failed to deactivate the account. Please try again.'));
+        },
+      });
+  }
+
+  saveMember(): void {
     if (this.isSaving()) return;
-    const form = this.onboardEmployeeForm;
-    const value = form.getRawValue();
-    const name = trimmed(value.name);
-    if (!name) form.controls.name.setErrors({ required: true });
-    form.markAllAsTouched();
-    if (form.invalid) return;
+    this.editMemberForm.markAllAsTouched();
+    if (this.editMemberForm.invalid) return;
 
-    const fields = {
-      name,
-      email: trimmed(value.email),
-      employeeCode: trimmed(value.employeeCode),
-      biometricsId: trimmed(value.biometricsId),
+    const member = this.selectedUser();
+    if (!member) return;
+
+    const { name, email, employeeCode, biometricsId, teamId } = this.editMemberForm.getRawValue();
+    const payload: UpdateMemberPayload = {
+      name: trimmed(name),
+      email: trimmed(email),
+      employeeCode: trimmed(employeeCode),
+      biometricsId: trimmed(biometricsId) || null,
+      teamId,
     };
-    const selectedUser = this.selectedUser();
-    const isEditing = this.dialogMode() === 'edit';
-    if (isEditing && !selectedUser) return;
-
-    const request: Observable<unknown> = isEditing && selectedUser
-      ? this.userService.updateMember(selectedUser.id, {
-          ...fields,
-          biometricsId: fields.biometricsId || null,
-          teamId: value.teamId,
-        } satisfies UpdateMemberPayload)
-      : this.userService.onboardMember({
-          ...fields,
-          password: value.password,
-          role: 'member',
-          biometricsId: fields.biometricsId || undefined,
-          teamId: value.teamId || undefined,
-        } satisfies OnboardMemberPayload);
 
     this.isSaving.set(true);
     this.saveError.set(null);
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.handleSaveSuccess(isEditing ? `${name} was updated.` : `${name} can now sign in.`),
-      error: (error: unknown) => this.handleSaveError(error),
-    });
+    this.userService
+      .updateMember(member.id, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.editDialogVisible.set(false);
+          this.messageService.add({ severity: 'success', summary: 'User updated', detail: `${trimmed(name)} was updated.` });
+          this.loadUsers();
+        },
+        error: (error: unknown) => {
+          this.isSaving.set(false);
+          this.saveError.set(apiErrorMessage(error, 'Failed to update the user. Please try again.'));
+        },
+      });
   }
 
-  private handleSaveSuccess(detail: string): void {
-    const isEditing = this.dialogMode() === 'edit';
-    this.isSaving.set(false);
-    this.dialogVisible.set(false);
-    this.messageService.add({
-      severity: 'success',
-      summary: isEditing ? 'User updated' : 'User onboarded',
-      detail,
-    });
-    this.loadUsers();
+  loadBiometricUsers(): void {
+    if (this.isLoadingBiometricUsers()) return;
+    this.isLoadingBiometricUsers.set(true);
+    this.biometricUsersError.set(null);
+    this.userService
+      .getHikvisionUsers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (users) => {
+          this.biometricUsers.set(users);
+          this.isLoadingBiometricUsers.set(false);
+        },
+        error: () => {
+          this.biometricUsersError.set('Hikvision users are unavailable. You can enter the ID manually.');
+          this.isLoadingBiometricUsers.set(false);
+        },
+      });
   }
 
-  private handleSaveError(error: unknown): void {
-    this.isSaving.set(false);
-    this.saveError.set(this.getErrorMessage(error));
-  }
-
-  private getErrorMessage(error: unknown): string {
-    return apiErrorMessage(
-      error,
-      this.dialogMode() === 'edit'
-        ? 'Failed to update the user. Please try again.'
-        : 'Failed to onboard the user. Please try again.',
-    );
+  private ensureBiometricUsers(): void {
+    if (this.biometricUsers().length === 0 && !this.biometricUsersError()) this.loadBiometricUsers();
   }
 
   private formatRole(role: OrganizationMemberRole): string {
