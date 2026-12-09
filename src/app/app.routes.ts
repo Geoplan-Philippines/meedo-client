@@ -68,6 +68,16 @@ export const routes: Routes = [
       import('./modules/public/unsubscribe/unsubscribe').then((m) => m.UnsubscribePage),
   },
   {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./modules/public/privacy/privacy').then((m) => m.PrivacyPage),
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./modules/public/terms/terms').then((m) => m.TermsPage),
+  },
+  {
     path: '404',
     loadComponent: () =>
       import('./modules/not-found/not-found').then((m) => m.NotFound),

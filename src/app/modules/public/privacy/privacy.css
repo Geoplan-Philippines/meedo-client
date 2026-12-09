@@ -1,0 +1,52 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text-body);
+}
+
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+.brand {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.meta {
+  margin: 0.5rem 0 2.5rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--text-heading);
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.125rem;
+  color: var(--text-heading);
+}
+
+p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+section {
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+}
