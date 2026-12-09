@@ -500,7 +500,7 @@
     <i class="pi pi-shield text-primary text-xl mt-0.5" aria-hidden="true"></i>
     <div class="flex flex-col gap-1">
       <p class="text-sm text-heading font-medium m-0">
-        Promote <strong>{{ selectedUser()?.user.name || selectedUser()?.user.email }}</strong> to Admin?
+        Promote <strong>{{ selectedUser()?.user?.name || selectedUser()?.user?.email }}</strong> to Admin?
       </p>
       <p class="text-sm text-body m-0">
         Admins can invite and manage members, change settings, and manage organization data.
