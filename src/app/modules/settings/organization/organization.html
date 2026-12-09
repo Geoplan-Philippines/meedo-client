@@ -37,46 +37,52 @@
               </div>
             }
           </div>
-          <div class="flex flex-col gap-1.5">
-            <input
-              #logoInput
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              class="sr-only"
-              aria-label="Upload organization logo"
-              (change)="onLogoSelect($event)"
-            />
-            <p-button
-              label="Change logo"
-              icon="pi pi-upload"
-              severity="secondary"
-              [loading]="isUploadingLogo()"
-              [disabled]="isUploadingLogo()"
-              (onClick)="logoInput.click()"
-            />
-            @if (uploadError()) {
-              <small class="text-muted-destructive-foreground" role="alert">{{ uploadError() }}</small>
-            } @else {
-              <small class="text-muted">JPEG, PNG, or WebP · Max 5 MB</small>
-            }
-          </div>
+          @if (canEdit()) {
+            <div class="flex flex-col gap-1.5">
+              <input
+                #logoInput
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="sr-only"
+                aria-label="Upload organization logo"
+                (change)="onLogoSelect($event)"
+              />
+              <p-button
+                label="Change logo"
+                icon="pi pi-upload"
+                severity="secondary"
+                [loading]="isUploadingLogo()"
+                [disabled]="isUploadingLogo()"
+                (onClick)="logoInput.click()"
+              />
+              @if (uploadError()) {
+                <small class="text-muted-destructive-foreground" role="alert">{{ uploadError() }}</small>
+              } @else {
+                <small class="text-muted">JPEG, PNG, or WebP · Max 5 MB</small>
+              }
+            </div>
+          }
         </div>
 
         <!-- Name -->
         <div class="flex flex-col gap-1.5">
-          <label for="org-name" class="text-sm font-medium text-heading">
-            Name <span aria-hidden="true">*</span>
+          <label [for]="canEdit() ? 'org-name' : null" class="text-sm font-medium text-heading">
+            Name @if (canEdit()) { <span aria-hidden="true">*</span> }
           </label>
-          <input
-            id="org-name"
-            pInputText
-            formControlName="name"
-            maxlength="100"
-            autocomplete="organization"
-            [invalid]="showError('name')"
-          />
-          @if (showError('name')) {
-            <small class="text-muted-destructive-foreground" role="alert">Name is required and must be 100 characters or fewer.</small>
+          @if (canEdit()) {
+            <input
+              id="org-name"
+              pInputText
+              formControlName="name"
+              maxlength="100"
+              autocomplete="organization"
+              [invalid]="showError('name')"
+            />
+            @if (showError('name')) {
+              <small class="text-muted-destructive-foreground" role="alert">Name is required and must be 100 characters or fewer.</small>
+            }
+          } @else {
+            <p class="text-sm text-body m-0">{{ org()?.name }}</p>
           }
         </div>
 
@@ -94,24 +100,26 @@
         </div>
       </form>
 
-      <div class="org-actions">
-        <p-button
-          label="Reset"
-          severity="secondary"
-          text
-          [disabled]="!isDirty || isSaving()"
-          (onClick)="reset()"
-        />
-        <button
-          pButton
-          type="submit"
-          form="org-form"
-          label="Save changes"
-          icon="pi pi-check"
-          [loading]="isSaving()"
-          [disabled]="isSaving()"
-        ></button>
-      </div>
+      @if (canEdit()) {
+        <div class="org-actions">
+          <p-button
+            label="Reset"
+            severity="secondary"
+            text
+            [disabled]="!isDirty || isSaving()"
+            (onClick)="reset()"
+          />
+          <button
+            pButton
+            type="submit"
+            form="org-form"
+            label="Save changes"
+            icon="pi pi-check"
+            [loading]="isSaving()"
+            [disabled]="isSaving()"
+          ></button>
+        </div>
+      }
     </div>
   }
 </app-page>

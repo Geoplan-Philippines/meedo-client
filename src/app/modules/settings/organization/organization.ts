@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 import { OrganizationInfo } from './models/organization.model';
@@ -42,7 +44,9 @@ export class OrganizationSettings implements OnInit {
   private readonly service = inject(OrganizationSettingsService);
   private readonly messageService = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
 
+  readonly canEdit = computed(() => this.auth.isAdmin());
   readonly org = signal<OrganizationInfo | null>(null);
   readonly isLoading = signal(true);
   readonly loadError = signal<string | null>(null);

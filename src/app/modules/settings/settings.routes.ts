@@ -32,7 +32,6 @@ export const settingsRoutes: Routes = [
     path: 'organization',
     loadComponent: () =>
       import('./organization/organization').then((m) => m.OrganizationSettings),
-    canActivate: [orgAdminGuard],
   },
   {
     path: 'users',
