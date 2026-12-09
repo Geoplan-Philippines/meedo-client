@@ -222,18 +222,20 @@
           </span>
         </div>
       }
-      <div class="flex gap-2 items-center rounded-base border border-border bg-muted px-3 py-2">
-        <span class="flex-1 text-xs font-mono break-all text-heading" [attr.aria-label]="'Invite link: ' + inviteLink()">{{ inviteLink() }}</span>
-        <p-button
-          [icon]="inviteLinkCopied() ? 'pi pi-check' : 'pi pi-copy'"
-          severity="secondary"
-          text
-          rounded
-          size="small"
-          [ariaLabel]="inviteLinkCopied() ? 'Link copied' : 'Copy invite link'"
-          (onClick)="copyInviteLink()"
-        />
-      </div>
+      @if (!inviteEmailSent()) {
+        <div class="flex gap-2 items-center rounded-base border border-border bg-muted px-3 py-2">
+          <span class="flex-1 text-xs font-mono break-all text-heading" [attr.aria-label]="'Invite link: ' + inviteLink()">{{ inviteLink() }}</span>
+          <p-button
+            [icon]="inviteLinkCopied() ? 'pi pi-check' : 'pi pi-copy'"
+            severity="secondary"
+            text
+            rounded
+            size="small"
+            [ariaLabel]="inviteLinkCopied() ? 'Link copied' : 'Copy invite link'"
+            (onClick)="copyInviteLink()"
+          />
+        </div>
+      }
     </div>
   } @else {
     <form id="invite-form" [formGroup]="inviteForm" (ngSubmit)="sendInvite()" class="flex flex-col gap-4" novalidate>
