@@ -160,6 +160,10 @@ export class Users {
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
   readonly editRoleOptions = signal<{ label: string; value: OrganizationMemberRole }[]>([]);
+  readonly isRoleEditable = signal(false);
+  readonly originalRole = signal<OrganizationMemberRole>('member');
+  readonly rolePromoteConfirmVisible = signal(false);
+  private rolePromoteConfirmed = false;
 
   // ---------------------------------------------------------------------------
   // Deactivate member dialog
@@ -187,6 +191,7 @@ export class Users {
       validators: [Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
     }),
     teamId: new FormControl<string | null>(null),
+    role: new FormControl<OrganizationMemberRole>('member', { nonNullable: true }),
   });
 
   constructor() {
@@ -329,13 +334,30 @@ export class Users {
           this.selectedUser.set(member);
           this.currentTeam.set(details.team ?? null);
           this.teamSearch.open();
-          this.editRoleOptions.set([{ label: this.formatRole(details.role), value: details.role }]);
+
+          const isCurrentUser = member.userId === this.auth.currentUser()?.id;
+          const isOwner = details.role === 'owner';
+          const canEditRole = !isCurrentUser && !isOwner;
+
+          this.isRoleEditable.set(canEditRole);
+          this.originalRole.set(details.role as OrganizationMemberRole);
+
+          if (canEditRole) {
+            this.editRoleOptions.set([
+              { label: 'Admin', value: 'admin' },
+              { label: 'Member', value: 'member' },
+            ]);
+          } else {
+            this.editRoleOptions.set([{ label: this.formatRole(details.role), value: details.role as OrganizationMemberRole }]);
+          }
+
           this.editMemberForm.reset({
             name: details.user.name ?? '',
             email: details.user.email,
             employeeCode: details.user.employeeCode ?? '',
             biometricsId: details.user.biometricsId,
             teamId: details.teamId,
+            role: details.role as OrganizationMemberRole,
           });
           this.editingUserId.set(null);
           this.editDialogVisible.set(true);
@@ -356,6 +378,7 @@ export class Users {
     if (this.isSaving()) return;
     this.editDialogVisible.set(false);
     this.saveError.set(null);
+    this.rolePromoteConfirmed = false;
   }
 
   // ---------------------------------------------------------------------------
@@ -410,13 +433,27 @@ export class Users {
     const member = this.selectedUser();
     if (!member) return;
 
-    const { name, email, employeeCode, biometricsId, teamId } = this.editMemberForm.getRawValue();
+    const { name, email, employeeCode, biometricsId, teamId, role } = this.editMemberForm.getRawValue();
+
+    const isPromotingToAdmin =
+      this.isRoleEditable() &&
+      role === 'admin' &&
+      this.originalRole() !== 'admin';
+
+    if (isPromotingToAdmin && !this.rolePromoteConfirmed) {
+      this.rolePromoteConfirmVisible.set(true);
+      return;
+    }
+
+    this.rolePromoteConfirmed = false;
+
     const payload: UpdateMemberPayload = {
       name: trimmed(name),
       email: trimmed(email),
       employeeCode: trimmed(employeeCode),
       biometricsId: trimmed(biometricsId) || null,
       teamId,
+      ...(this.isRoleEditable() ? { role: role as 'admin' | 'member' } : {}),
     };
 
     this.isSaving.set(true);
@@ -436,6 +473,16 @@ export class Users {
           this.saveError.set(apiErrorMessage(error, 'Failed to update the user. Please try again.'));
         },
       });
+  }
+
+  confirmRolePromotion(): void {
+    this.rolePromoteConfirmed = true;
+    this.rolePromoteConfirmVisible.set(false);
+    this.saveMember();
+  }
+
+  cancelRolePromotion(): void {
+    this.rolePromoteConfirmVisible.set(false);
   }
 
   loadBiometricUsers(): void {

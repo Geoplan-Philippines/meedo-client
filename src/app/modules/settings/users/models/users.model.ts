@@ -60,6 +60,7 @@ export interface UpdateMemberPayload {
   employeeCode: string;
   biometricsId: string | null;
   teamId: string | null;
+  role?: 'admin' | 'member';
 }
 
 export interface OnboardMemberResponse {

@@ -29,6 +29,12 @@ export const settingsRoutes: Routes = [
       import('./attendance/attendance.routes').then((m) => m.attendanceRoutes),
   },
   {
+    path: 'organization',
+    loadComponent: () =>
+      import('./organization/organization').then((m) => m.OrganizationSettings),
+    canActivate: [orgAdminGuard],
+  },
+  {
     path: 'users',
     component: Users,
     canActivate: [orgAdminGuard],

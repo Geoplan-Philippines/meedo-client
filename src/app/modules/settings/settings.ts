@@ -38,7 +38,7 @@ export class Settings implements OnInit {
     {
       label: 'General',
       cards: [
-        { label: 'Organization', description: 'Company info and branding', icon: 'pi-globe' },
+        { label: 'Organization', description: 'Company info and branding', route: 'organization', icon: 'pi-globe' },
       ],
     },
     {

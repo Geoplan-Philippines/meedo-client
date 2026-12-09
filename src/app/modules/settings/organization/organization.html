@@ -1,0 +1,117 @@
+<p-toast />
+
+<app-page heading="Organization" subtitle="Company info and branding.">
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Organization</span>
+  </nav>
+
+  @if (loadError()) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>{{ loadError() }}</span>
+      <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="load()" [disabled]="isLoading()" />
+    </p-message>
+  } @else if (isLoading()) {
+    <div class="org-form-skeleton" role="status" aria-label="Loading organization">
+      <p-skeleton width="5rem" height="5rem" borderRadius="var(--radius)" />
+      <p-skeleton width="8rem" height="2rem" borderRadius="var(--radius)" />
+      <p-skeleton height="2.5rem" borderRadius="var(--radius)" />
+      <p-skeleton height="2.5rem" borderRadius="var(--radius)" />
+    </div>
+  } @else {
+    <div class="org-form-container">
+      @if (saveError()) {
+        <p-message severity="error" styleClass="ds-message" role="alert">{{ saveError() }}</p-message>
+      }
+
+      <form id="org-form" [formGroup]="form" (ngSubmit)="save()" class="org-form" novalidate>
+        <!-- Logo -->
+        <div class="org-logo-section">
+          <div class="org-logo-wrap">
+            @if (pendingLogoUrl()) {
+              <img [src]="pendingLogoUrl()" alt="Organization logo" class="org-logo-img" />
+            } @else {
+              <div class="org-logo-placeholder" aria-hidden="true">
+                {{ org()?.name?.charAt(0)?.toUpperCase() }}
+              </div>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <input
+              #logoInput
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="sr-only"
+              aria-label="Upload organization logo"
+              (change)="onLogoSelect($event)"
+            />
+            <p-button
+              label="Change logo"
+              icon="pi pi-upload"
+              severity="secondary"
+              [loading]="isUploadingLogo()"
+              [disabled]="isUploadingLogo()"
+              (onClick)="logoInput.click()"
+            />
+            @if (uploadError()) {
+              <small class="text-muted-destructive-foreground" role="alert">{{ uploadError() }}</small>
+            } @else {
+              <small class="text-muted">JPEG, PNG, or WebP · Max 5 MB</small>
+            }
+          </div>
+        </div>
+
+        <!-- Name -->
+        <div class="flex flex-col gap-1.5">
+          <label for="org-name" class="text-sm font-medium text-heading">
+            Name <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="org-name"
+            pInputText
+            formControlName="name"
+            maxlength="100"
+            autocomplete="organization"
+            [invalid]="showError('name')"
+          />
+          @if (showError('name')) {
+            <small class="text-muted-destructive-foreground" role="alert">Name is required and must be 100 characters or fewer.</small>
+          }
+        </div>
+
+        <!-- Slug (read-only) -->
+        <div class="flex flex-col gap-1.5">
+          <label for="org-slug" class="text-sm font-medium text-heading">Slug</label>
+          <input
+            id="org-slug"
+            pInputText
+            [value]="org()?.slug || ''"
+            [disabled]="true"
+            aria-readonly="true"
+          />
+          <small class="text-muted">The URL identifier for your organization. Contact support to change it.</small>
+        </div>
+      </form>
+
+      <div class="org-actions">
+        <p-button
+          label="Reset"
+          severity="secondary"
+          text
+          [disabled]="!isDirty || isSaving()"
+          (onClick)="reset()"
+        />
+        <button
+          pButton
+          type="submit"
+          form="org-form"
+          label="Save changes"
+          icon="pi pi-check"
+          [loading]="isSaving()"
+          [disabled]="isSaving()"
+        ></button>
+      </div>
+    </div>
+  }
+</app-page>
