@@ -77,6 +77,9 @@ export class Sidebar {
           ? [{ label: 'Users', route: '/settings/users', icon: 'pi-users' }]
           : []),
         { label: 'Teams', route: '/settings/teams', icon: 'pi-sitemap' },
+        ...(this.isAdmin()
+          ? [{ label: 'Audit log', route: '/settings/audit-log', icon: 'pi-history' }]
+          : []),
       ],
     },
     {

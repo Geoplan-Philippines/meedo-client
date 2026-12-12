@@ -22,7 +22,8 @@ export type CacheTag =
   | 'crm'
   | 'timesheet'
   | 'attendance'
-  | 'notifications';
+  | 'notifications'
+  | 'audit-log';
 
 /** Within this window a repeat request is answered from memory without a network call. */
 export const CACHE_FRESH_MS = 10_000;

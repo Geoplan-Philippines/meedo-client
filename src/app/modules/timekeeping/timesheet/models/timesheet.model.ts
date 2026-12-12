@@ -1,14 +1,14 @@
 export type TimesheetEntryStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
 
 export type TimesheetAuditAction =
-  | 'CREATED'
-  | 'UPDATED'
-  | 'DELETED'
+  | 'ENTRY_CREATED'
+  | 'ENTRY_UPDATED'
+  | 'ENTRY_DELETED'
   | 'SUBMITTED'
   | 'APPROVED'
   | 'REJECTED'
-  | 'LOCKED_PERIOD'
-  | 'UNLOCKED_PERIOD'
+  | 'WEEK_LOCKED'
+  | 'WEEK_UNLOCKED'
   | 'EXPORTED';
 
 export type TimesheetWorkType =
@@ -122,14 +122,16 @@ export interface TimesheetPeriodLock {
 export interface TimesheetAuditLog {
   id: string;
   organizationId: string;
-  actorMemberId?: string | null;
-  actor?: (TimesheetPerson & { role?: string }) | null;
-  targetUserId?: string | null;
-  targetUser?: TimesheetUser | null;
-  timesheetEntryId?: string | null;
+  module: string;
   action: TimesheetAuditAction;
-  before?: unknown;
-  after?: unknown;
+  description: string;
+  actorMemberId?: string | null;
+  actor?: { id: string; role: string; user: { id: string; name?: string | null; email: string } } | null;
+  employeeId?: string | null;
+  employee?: TimesheetUser | null;
+  entityType?: string | null;
+  entityId?: string | null;
+  changes?: unknown;
   createdAt: string;
 }
 

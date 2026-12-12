@@ -1,0 +1,315 @@
+<p-toast />
+
+<app-page
+  heading="Audit log"
+  subtitle="A timestamped record of attendance and timesheet activity."
+>
+  <p-button
+    pageActions
+    label="Export to Excel"
+    icon="pi pi-download"
+    severity="secondary"
+    [loading]="isExporting()"
+    [disabled]="isExporting() || !entries.loaded()"
+    (onClick)="exportLog()"
+  />
+
+  <!-- Filters -->
+  <div class="audit-filter-bar" role="search" aria-label="Filter audit log">
+    <!-- Module -->
+    <p-select
+      [ngModel]="list.filters().module"
+      (ngModelChange)="onModuleChange($event)"
+      [options]="MODULE_OPTIONS"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="All"
+      [showClear]="true"
+      class="audit-filter-select"
+      aria-label="Filter by module"
+    />
+
+    <!-- Department (always required, no showClear) -->
+    <p-select
+      [ngModel]="list.filters().teamId"
+      (ngModelChange)="onTeamChange($event)"
+      [options]="availableTeamOptions()"
+      optionLabel="label"
+      optionValue="value"
+      class="audit-filter-select"
+      aria-label="Filter by department"
+    />
+
+    <!-- Person -->
+    <p-select
+      [ngModel]="list.filters().employeeId"
+      (ngModelChange)="onPersonChange($event)"
+      [options]="personOptions()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="All people"
+      [showClear]="true"
+      [filter]="true"
+      filterBy="label"
+      [resetFilterOnHide]="true"
+      (onFilter)="onPersonFilter($event)"
+      (onShow)="onPersonShow()"
+      class="audit-filter-select"
+      aria-label="Filter by person"
+    />
+
+    <!-- From -->
+    <p-datepicker
+      [ngModel]="fromDate()"
+      (ngModelChange)="onFromChange($event)"
+      placeholder="From"
+      [showClear]="true"
+      [maxDate]="toDate() ?? undefined"
+      dateFormat="M d, yy"
+      class="audit-filter-date"
+      aria-label="Filter from date"
+    />
+
+    <!-- To -->
+    <p-datepicker
+      [ngModel]="toDate()"
+      (ngModelChange)="onToChange($event)"
+      placeholder="To"
+      [showClear]="true"
+      [minDate]="fromDate() ?? undefined"
+      dateFormat="M d, yy"
+      class="audit-filter-date"
+      aria-label="Filter to date"
+    />
+
+    @if (hasActiveFilters()) {
+      <p-button
+        label="Clear filters"
+        icon="pi pi-times"
+        severity="secondary"
+        [text]="true"
+        (onClick)="clearFilters()"
+        aria-label="Clear all filters"
+      />
+    }
+  </div>
+
+  <!-- Error -->
+  @if (entries.error()) {
+    <div class="audit-error" role="alert">
+      <span>Failed to load audit log. Please try again.</span>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        size="small"
+        severity="danger"
+        [text]="true"
+        (onClick)="reloadEntries()"
+        [disabled]="entries.loading()"
+      />
+    </div>
+  }
+
+  <!-- Skeleton (first load) -->
+  @if (!entries.loaded() && !entries.error()) {
+    <div class="ds-table-skeleton" role="status" aria-label="Loading audit log">
+      @for (row of [1, 2, 3, 4, 5, 6, 7, 8]; track row) {
+        <div class="audit-skeleton-row">
+          <p-skeleton width="8rem" height="0.75rem" />
+          <p-skeleton width="7rem" height="0.75rem" />
+          <p-skeleton width="7rem" height="0.75rem" />
+          <p-skeleton width="5rem" height="1.25rem" borderRadius="999px" />
+          <p-skeleton width="14rem" height="0.75rem" />
+          <p-skeleton width="6rem" height="0.75rem" />
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty state (no entries, no active filters) -->
+  @else if (entries.loaded() && entries.total() === 0 && !hasActiveFilters()) {
+    <app-empty-state
+      icon="pi pi-history"
+      heading="No activity yet"
+      description="Attendance and timesheet entries will appear here."
+    />
+  }
+
+  <!-- Empty search result -->
+  @else if (entries.loaded() && entries.total() === 0 && hasActiveFilters()) {
+    <app-empty-state
+      icon="pi pi-filter-slash"
+      heading="No matching entries"
+      description="Try adjusting your filters."
+    >
+      <p-button
+        label="Clear filters"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="clearFilters()"
+      />
+    </app-empty-state>
+  }
+
+  <!-- Table -->
+  @else if (entries.loaded()) {
+    <div class="ds-table-scroll">
+      <p-table
+        class="ds-table"
+        [value]="entries.rows()"
+        [loading]="entries.loading()"
+        [rowHover]="true"
+        dataKey="id"
+        [tableStyle]="{ 'min-width': '56rem' }"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th scope="col" style="width: 11rem">When</th>
+            <th scope="col" style="width: 10rem">Person</th>
+            <th scope="col" style="width: 10rem">Changed by</th>
+            <th scope="col" style="width: 9rem">Module</th>
+            <th scope="col">Action</th>
+            <th scope="col" style="width: 10rem">Department</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-entry>
+          <tr
+            class="audit-row"
+            [attr.aria-label]="entry.description"
+            tabindex="0"
+            (click)="openPanel(entry)"
+            (keydown.enter)="openPanel(entry)"
+            (keydown.space)="$event.preventDefault(); openPanel(entry)"
+            style="cursor: pointer"
+          >
+            <td class="text-sm text-muted whitespace-nowrap">
+              {{ entry.createdAt | date:'MMM d, y, h:mm a' : '+0800' }}
+            </td>
+
+            <td class="text-sm">
+              @if (entry.employee) {
+                {{ entry.employee.name ?? entry.employee.email }}
+              } @else {
+                <span class="text-muted">—</span>
+              }
+            </td>
+
+            <td class="text-sm">
+              @if (entry.actor) {
+                {{ entry.actor.user.name ?? entry.actor.user.email }}
+              } @else {
+                <span class="text-muted italic">System</span>
+              }
+            </td>
+
+            <td>
+              <p-tag
+                [value]="getModuleLabel(entry.module)"
+                [severity]="moduleSeverity(entry.module)"
+                [rounded]="true"
+              />
+            </td>
+
+            <td class="text-sm">{{ entry.description }}</td>
+
+            <td class="text-sm">
+              @if (entry.departments.length) {
+                <span>{{ entry.departments[0].name }}</span>
+                @if (entry.departments.length > 1) {
+                  <span class="text-muted"> +{{ entry.departments.length - 1 }}</span>
+                }
+              } @else {
+                <span class="text-muted">—</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <app-list-paginator
+      [total]="entries.total()"
+      [page]="list.page()"
+      [pageSize]="list.pageSize()"
+      (pageChange)="list.onPage($event)"
+    />
+  }
+</app-page>
+
+<!-- Detail drawer -->
+<p-drawer
+  [visible]="panelVisible()"
+  (visibleChange)="panelVisible.set($event)"
+  position="right"
+  [style]="{ width: '28rem' }"
+>
+  <ng-template pTemplate="header">
+    @if (selectedEntry()) {
+      <div class="audit-panel-header">
+        <p-tag
+          [value]="getModuleLabel(selectedEntry()!.module)"
+          [severity]="moduleSeverity(selectedEntry()!.module)"
+          [rounded]="true"
+        />
+        <span class="font-medium text-heading">{{ getActionLabel(selectedEntry()!.action) }}</span>
+      </div>
+    }
+  </ng-template>
+
+  @if (selectedEntry(); as entry) {
+    <div class="audit-panel-body">
+      <p class="audit-panel-desc">{{ entry.description }}</p>
+
+      <dl class="audit-panel-meta">
+        <div class="audit-panel-meta-row">
+          <dt>When</dt>
+          <dd>{{ entry.createdAt | date:'MMMM d, y, h:mm:ss a' : '+0800' }} (PHT)</dd>
+        </div>
+
+        @if (entry.employee) {
+          <div class="audit-panel-meta-row">
+            <dt>Person</dt>
+            <dd>{{ entry.employee.name ?? entry.employee.email }}</dd>
+          </div>
+        }
+
+        <div class="audit-panel-meta-row">
+          <dt>Changed by</dt>
+          <dd>
+            @if (entry.actor) {
+              {{ entry.actor.user.name ?? entry.actor.user.email }}
+            } @else {
+              <em>System</em>
+            }
+          </dd>
+        </div>
+
+        @if (entry.departments.length) {
+          <div class="audit-panel-meta-row">
+            <dt>Department</dt>
+            <dd>{{ deptNames(entry) }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (selectedEntryChanges().length > 0) {
+        <section aria-label="Changes">
+          <h3 class="audit-panel-section-title">Changes</h3>
+          <div class="audit-changes">
+            @for (change of selectedEntryChanges(); track change.field) {
+              <div class="audit-change-row">
+                <span class="audit-change-field">{{ change.field }}</span>
+                <div class="audit-change-values">
+                  <span class="audit-change-from">{{ change.from }}</span>
+                  <span class="pi pi-arrow-right audit-change-arrow" aria-hidden="true"></span>
+                  <span class="audit-change-to">{{ change.to }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</p-drawer>

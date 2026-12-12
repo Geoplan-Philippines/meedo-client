@@ -39,6 +39,11 @@ export const settingsRoutes: Routes = [
     canActivate: [orgAdminGuard],
   },
   {
+    path: 'audit-log',
+    canActivate: [orgAdminGuard],
+    loadComponent: () => import('./audit-log/audit-log').then((m) => m.AuditLog),
+  },
+  {
     path: 'website/lead-fields',
     data: {
       collection: 'lead',

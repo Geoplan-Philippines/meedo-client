@@ -7,7 +7,6 @@ import { cacheContext } from '../http/api-cache';
 import { PaginatedApiResponse } from '../../shared/interface/paginated-response.interface';
 import { PageQuery, toHttpParams } from '../../shared/data/page-query';
 
-/** An organization member as the member list returns it, plus the name to show. */
 export interface OrgMember {
   id: string;
   userId: string;
@@ -21,6 +20,8 @@ export interface OrgMember {
     email: string;
     image: string | null;
   };
+  /** Teams this member belongs to, alphabetically sorted. Present when fetched from the member listing. */
+  teams?: { id: string; name: string }[];
 }
 
 export type MemberSortField = 'name' | 'email' | 'role' | 'createdAt';
@@ -39,11 +40,22 @@ export interface ActiveMember {
   role: string;
 }
 
-/**
- * The organization's member directory, one page at a time: the users list,
- * assignee pickers and the employee pickers all search it on the server
- * instead of loading every member.
- */
+/** Raw shape returned by the server (user has teamMembers before we transform it). */
+interface RawMember {
+  id: string;
+  userId: string;
+  organizationId: string;
+  role: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    image: string | null;
+    teamMembers?: { team: { id: string; name: string } }[];
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class MemberDirectoryService {
   private readonly http = inject(HttpClient);
@@ -52,12 +64,12 @@ export class MemberDirectoryService {
 
   list(query: MemberListQuery): Observable<PaginatedApiResponse<OrgMember>> {
     return this.http
-      .get<PaginatedApiResponse<Omit<OrgMember, 'displayName'>>>(this.membersUrl, {
+      .get<PaginatedApiResponse<RawMember>>(this.membersUrl, {
         params: toHttpParams(query),
         context: cacheContext('members'),
         withCredentials: true,
       })
-      .pipe(map((response) => ({ ...response, data: response.data.map(withDisplayName) })));
+      .pipe(map((response) => ({ ...response, data: response.data.map(toOrgMember) })));
   }
 
   /** The caller's own member row (its id is what tickets store as an assignee). */
@@ -69,6 +81,16 @@ export class MemberDirectoryService {
       })
       .pipe(catchError(() => of(null)));
   }
+}
+
+function toOrgMember(raw: RawMember): OrgMember {
+  const { teamMembers, ...restUser } = raw.user;
+  return {
+    ...raw,
+    user: restUser,
+    teams: (teamMembers ?? []).map((tm) => tm.team),
+    displayName: raw.user?.name || raw.user?.email || raw.id,
+  };
 }
 
 export function withDisplayName(member: Omit<OrgMember, 'displayName'>): OrgMember {
