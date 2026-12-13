@@ -158,7 +158,7 @@ export class Categories {
           },
           error: () => {
             this.isSaving.set(false);
-            this.error.set('Failed to create ticket category. Please try again.');
+            this.error.set('Couldn\'t create the category. Try again.');
           },
         });
       return;
@@ -184,7 +184,7 @@ export class Categories {
         },
         error: () => {
           this.isSaving.set(false);
-          this.error.set('Failed to update ticket category. Please try again.');
+          this.error.set('Couldn\'t update the category. Try again.');
         },
       });
   }
@@ -214,7 +214,7 @@ export class Categories {
         },
         error: () => {
           this.isDeleting.set(false);
-          this.error.set('Failed to delete ticket category. Please try again.');
+          this.error.set('Couldn\'t delete the category. Try again.');
         },
       });
   }

@@ -106,7 +106,7 @@ describe('Tickets', { timeout: 15_000 }, () => {
     expect(component).toBeTruthy();
     expect(component.currentMemberId()).toBe(member.id);
     const button = fixture.nativeElement.querySelector('.my-issues-toggle') as HTMLButtonElement;
-    expect(button.textContent).toContain('My issues');
+    expect(button.textContent).toContain('My tickets');
     expect(button.getAttribute('aria-pressed')).toBe('false');
   });
 
@@ -269,7 +269,7 @@ describe('Tickets', { timeout: 15_000 }, () => {
     expect(fixture.nativeElement.querySelector('app-tickets-board')).toBeTruthy();
   });
 
-  it('toggles My issues for both requests, keeps filters and goes back to page 1', async () => {
+  it('toggles My tickets for both requests, keeps filters and goes back to page 1', async () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/?tab=open&status=status-id&priority=HIGH&team=team-1&team=team-2&q=inspection&page=3');
     await settle();

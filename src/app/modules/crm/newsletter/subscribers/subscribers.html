@@ -1,4 +1,4 @@
-<app-page heading="Subscribers" subtitle="Manage your newsletter audience">
+<app-page heading="Subscribers" subtitle="People subscribed to the newsletter.">
   <app-stat-strip pageSummary label="Subscriber statistics" [items]="statItems()" />
 
   <p-tabs pageTabs [value]="activeTab()" (valueChange)="setTab($any($event))" [scrollable]="true" [showNavigators]="false">
@@ -114,8 +114,8 @@
           <tr>
             <td [attr.colspan]="columnCount()">
               <app-empty-state
-                heading="No subscribers found"
-                [description]="list.search() ? 'No subscribers match your search. Try different keywords.' : (list.filters().isArchived ? 'There are no archived subscribers.' : 'Your newsletter has no subscribers yet.')"
+                [heading]="list.search() ? 'No subscribers found' : (list.filters().isArchived ? 'No archived subscribers' : 'No subscribers yet')"
+                [description]="list.search() ? 'No subscribers match your search. Try a different name or email.' : (list.filters().isArchived ? 'There are no archived subscribers.' : 'Subscribers appear here after someone signs up on the website.')"
               />
             </td>
           </tr>

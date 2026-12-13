@@ -240,7 +240,7 @@ export class TimesheetApproval {
       },
       error: (err: unknown) => {
         console.error('Error loading timesheet approval:', err);
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to load approval summary') });
+        this.messageService.add({ severity: 'error', summary: 'Approvals not loaded', detail: apiErrorMessage(err, 'Try again.') });
       },
     });
   }
@@ -330,12 +330,12 @@ export class TimesheetApproval {
       .pipe(finalize(() => this.isApproving.set(false)))
       .subscribe({
         next: result => {
-          this.messageService.add({ severity: 'success', summary: 'Approved', detail: `${result.approvedCount} row(s) approved` });
+          this.messageService.add({ severity: 'success', summary: 'Approved', detail: `${result.approvedCount} ${result.approvedCount === 1 ? 'row' : 'rows'} approved` });
           this.loadData();
         },
         error: (err: unknown) => {
           console.error('Error approving entries:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to approve selected rows') });
+          this.messageService.add({ severity: 'error', summary: 'Rows not approved', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -376,7 +376,7 @@ export class TimesheetApproval {
     if (this.isPeriodLocked()) return;
     const reason = this.rejectReason().trim();
     if (!reason) {
-      this.messageService.add({ severity: 'warn', summary: 'Reason required', detail: 'Please enter a rejection reason.' });
+      this.messageService.add({ severity: 'warn', summary: 'Reason required', detail: 'Enter a rejection reason.' });
       return;
     }
 
@@ -386,13 +386,13 @@ export class TimesheetApproval {
       .pipe(finalize(() => this.isRejecting.set(false)))
       .subscribe({
         next: result => {
-          this.messageService.add({ severity: 'success', summary: 'Rejected', detail: `${result.rejectedCount} row(s) rejected` });
+          this.messageService.add({ severity: 'success', summary: 'Rejected', detail: `${result.rejectedCount} ${result.rejectedCount === 1 ? 'row' : 'rows'} rejected` });
           this.cancelReject();
           this.loadData();
         },
         error: (err: unknown) => {
           console.error('Error rejecting entries:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to reject selected rows') });
+          this.messageService.add({ severity: 'error', summary: 'Rows not rejected', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -412,7 +412,7 @@ export class TimesheetApproval {
         },
         error: (err: unknown) => {
           console.error('Error exporting timesheet:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to export workbook') });
+          this.messageService.add({ severity: 'error', summary: 'Workbook not downloaded', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -420,7 +420,7 @@ export class TimesheetApproval {
   lockPeriod(): void {
     if (this.isPeriodLocked()) return;
     const pendingCount = (this.summary()?.totalsByStatus?.['SUBMITTED'] ?? 0) + (this.summary()?.totalsByStatus?.['REJECTED'] ?? 0);
-    const confirmed = pendingCount === 0 || window.confirm(`This week still has ${pendingCount} submitted/rejected row(s). Lock it anyway?`);
+    const confirmed = pendingCount === 0 || window.confirm(`This week still has ${pendingCount} ${pendingCount === 1 ? 'row that is' : 'rows that are'} submitted or rejected. Lock it anyway?`);
     if (!confirmed) return;
 
     this.isLocking.set(true);
@@ -429,12 +429,12 @@ export class TimesheetApproval {
       .subscribe({
         next: lock => {
           this.periodLock.set(lock);
-          this.messageService.add({ severity: 'success', summary: 'Week locked', detail: 'No further changes allowed for this week.' });
+          this.messageService.add({ severity: 'success', summary: 'Week locked', detail: 'This week can no longer be edited.' });
           this.loadData();
         },
         error: (err: unknown) => {
           console.error('Error locking period:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to lock week') });
+          this.messageService.add({ severity: 'error', summary: 'Week not locked', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -453,7 +453,7 @@ export class TimesheetApproval {
   unlockPeriod(): void {
     const reason = this.unlockReason().trim();
     if (!reason) {
-      this.messageService.add({ severity: 'warn', summary: 'Reason required', detail: 'Please enter an unlock reason.' });
+      this.messageService.add({ severity: 'warn', summary: 'Reason required', detail: 'Enter an unlock reason.' });
       return;
     }
 
@@ -469,7 +469,7 @@ export class TimesheetApproval {
         },
         error: (err: unknown) => {
           console.error('Error unlocking period:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to unlock week') });
+          this.messageService.add({ severity: 'error', summary: 'Week not unlocked', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }

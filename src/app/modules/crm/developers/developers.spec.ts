@@ -36,7 +36,7 @@ describe('Developers', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('geoplan');
     expect(text).toContain('mdo_pk_abcd');
-    expect(text).toContain('Paste this to your AI agent');
+    expect(text).toContain('Prompt for an AI agent');
     expect(text).toContain('MEEDO_INTEGRATION_KEY');
     expect(text).toContain('/public/geoplan/leads');
     expect(text).toContain('/public/geoplan/subscribers');

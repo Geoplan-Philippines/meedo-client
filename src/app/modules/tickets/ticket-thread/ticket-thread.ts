@@ -135,7 +135,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error loading ticket thread:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load comments and activity' });
+          this.messageService.add({ severity: 'error', summary: 'Comments not loaded', detail: 'Try again.' });
         },
       });
   }
@@ -152,7 +152,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error loading more comments:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load more comments' });
+          this.messageService.add({ severity: 'error', summary: 'More comments not loaded', detail: 'Try again.' });
         },
       });
   }
@@ -169,7 +169,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error loading more activity:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load more activity' });
+          this.messageService.add({ severity: 'error', summary: 'More activity not loaded', detail: 'Try again.' });
         },
       });
   }
@@ -231,7 +231,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error posting comment:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to post comment' });
+          this.messageService.add({ severity: 'error', summary: 'Comment not posted', detail: 'Try again.' });
         },
       });
   }
@@ -268,7 +268,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error posting reply:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to post reply' });
+          this.messageService.add({ severity: 'error', summary: 'Reply not posted', detail: 'Try again.' });
         },
       });
   }
@@ -304,7 +304,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error updating comment:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update comment' });
+          this.messageService.add({ severity: 'error', summary: 'Comment not updated', detail: 'Try again.' });
         },
       });
   }
@@ -345,7 +345,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error deleting comment:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete comment' });
+          this.messageService.add({ severity: 'error', summary: 'Comment not deleted', detail: 'Try again.' });
         },
       });
   }

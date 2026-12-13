@@ -141,7 +141,7 @@ export class ScheduleEditor implements OnInit {
         this.loadError.set(
           err?.status === 404
             ? 'This schedule no longer exists.'
-            : 'Failed to load the schedule. Please try again.',
+            : 'Couldn\'t load the schedule. Try again.',
         );
       },
     });
@@ -225,7 +225,7 @@ export class ScheduleEditor implements OnInit {
       error: (err) => {
         this.isSaving.set(false);
         this.saveError.set(
-          this.extractMessage(err) ?? 'Failed to save the week. Please try again.',
+          this.extractMessage(err) ?? 'Couldn\'t save the week. Try again.',
         );
       },
     });

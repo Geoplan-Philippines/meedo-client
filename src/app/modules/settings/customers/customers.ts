@@ -155,7 +155,7 @@ export class Customers {
           this.saveError.set(
             err instanceof HttpErrorResponse && err.status === 403
               ? 'Only organization owners and admins can rename customers.'
-              : 'Could not save the name. Please try again.',
+              : 'Couldn\'t save the name. Try again.',
           );
         },
       });

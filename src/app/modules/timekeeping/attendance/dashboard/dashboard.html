@@ -1,4 +1,4 @@
-<app-page heading="Time overview" subtitle="Who's in, who's late, who's out, graded against each schedule.">
+<app-page heading="Time overview" subtitle="Who is in, late, or out, compared with each schedule.">
     <div pageActions class="day-nav">
       @if (summary(); as s) {
         <span class="as-of" [class.as-of--live]="isToday()">
@@ -49,7 +49,7 @@
       <div class="table-panel">
         <div class="table-toolbar">
           <div class="toolbar-lead">
-            <h2 class="panel-title">Employee Status</h2>
+            <h2 class="panel-title">Employee status</h2>
           </div>
 
           <div class="toolbar-controls">

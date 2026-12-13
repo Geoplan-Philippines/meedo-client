@@ -75,10 +75,10 @@ describe('Leads', () => {
     expect(crm.exportLeads).toHaveBeenCalledWith(expect.objectContaining({ isArchived: false }));
   });
 
-  it('links Add Lead to the create page', async () => {
+  it('links Add lead to the create page', async () => {
     await render();
     const add = (fixture.nativeElement as HTMLElement).querySelector('a[href]');
-    expect(add?.textContent).toContain('Add Lead');
+    expect(add?.textContent).toContain('Add lead');
   });
 
   it('applies the themed badge class for uppercase API statuses', async () => {

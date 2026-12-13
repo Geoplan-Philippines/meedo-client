@@ -173,7 +173,7 @@ export class Statuses {
             }),
             catchError(() => {
               const action = status.isArchived ? 'restore' : 'archive';
-              this.error.set(`Failed to ${action} "${status.name}". Please try again.`);
+              this.error.set(`Couldn't ${action} "${status.name}". Try again.`);
               return EMPTY;
             }),
             finalize(() => this.archivingId.set(null)),
@@ -238,7 +238,7 @@ export class Statuses {
         },
         error: () => {
           this.isSaving.set(false);
-          this.error.set('Failed to create status. Please try again.');
+          this.error.set('Couldn\'t create the status. Try again.');
         },
       });
       return;
@@ -261,7 +261,7 @@ export class Statuses {
       },
       error: () => {
         this.isSaving.set(false);
-        this.error.set('Failed to update status. Please try again.');
+        this.error.set('Couldn\'t update the status. Try again.');
       },
     });
   }

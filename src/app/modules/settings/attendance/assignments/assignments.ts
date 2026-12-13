@@ -171,7 +171,7 @@ export class Assignments {
         this.setSaving(row.id, false);
       },
       error: () => {
-        this.error.set(`Failed to update the schedule for "${row.name}". Please try again.`);
+        this.error.set(`Couldn't update the schedule for "${row.name}". Try again.`);
         this.setSaving(row.id, false);
         // Force the select back to the persisted value.
         this.teams.updateRows((rows) => [...rows]);
@@ -194,7 +194,7 @@ export class Assignments {
         this.setSaving(row.userId, false);
       },
       error: () => {
-        this.error.set(`Failed to update the schedule for "${row.name}". Please try again.`);
+        this.error.set(`Couldn't update the schedule for "${row.name}". Try again.`);
         this.setSaving(row.userId, false);
         this.employees.updateRows((rows) => [...rows]);
       },
@@ -216,7 +216,7 @@ export class Assignments {
       },
       error: () => {
         this.previewLoading.set(false);
-        this.previewError.set('Could not resolve the schedule. Please try again.');
+        this.previewError.set('Couldn\'t load this person\'s schedule. Try again.');
       },
     });
   }

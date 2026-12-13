@@ -16,7 +16,7 @@
     }
   </div>
 } @else if (failed()) {
-  <app-empty-state icon="pi pi-exclamation-circle" heading="Unable to load the board">
+  <app-empty-state icon="pi pi-exclamation-circle" heading="Couldn't load the board">
     <button pButton type="button" severity="secondary" [outlined]="true" size="small" label="Try again" (click)="reload()"></button>
   </app-empty-state>
 } @else {
@@ -97,7 +97,7 @@
         </div>
       </section>
     } @empty {
-      <app-empty-state icon="pi pi-th-large" heading="No statuses configured" description="Add a status in Settings to start organizing tickets." />
+      <app-empty-state icon="pi pi-th-large" heading="No statuses yet" description="Add a status in Settings. The board uses one column per status." />
     }
   </div>
 }

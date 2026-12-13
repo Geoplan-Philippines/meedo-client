@@ -47,7 +47,7 @@ export class Attendance {
   readonly areas: AttendanceArea[] = [
     {
       label: 'Shifts',
-      description: 'Working hours, breaks, and grace: the building blocks of a schedule.',
+      description: 'Working hours, breaks, and grace used by a weekly schedule.',
       route: 'shifts',
       icon: 'pi-clock',
     },

@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="Approvals" subtitle="Review and manage your team's timesheet submissions.">
+<app-page heading="Approvals" subtitle="Review submitted timesheets and lock the week.">
   <button
     pageActions
     pButton
@@ -74,7 +74,7 @@
   <!-- Bulk action bar (appears when rows are selected) -->
   @if (selectedCount() > 0) {
     <div class="bulk-bar" role="status" aria-live="polite">
-      <span class="bulk-count">{{ selectedCount() }} row(s) selected</span>
+      <span class="bulk-count">{{ selectedCount() }} {{ selectedCount() === 1 ? 'row' : 'rows' }} selected</span>
       <div class="bulk-actions">
         <button pButton type="button" size="small" icon="pi pi-check" label="Approve" (click)="approveSelected()" [loading]="isApproving()" [disabled]="isPeriodLocked()"></button>
         <button pButton type="button" size="small" severity="danger" [outlined]="true" icon="pi pi-times" label="Reject" (click)="openRejectDialog()" [disabled]="isApproving() || isPeriodLocked()"></button>
@@ -410,7 +410,7 @@
     <div class="dialog-backdrop" role="presentation">
       <div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="reject-title">
         <h3 id="reject-title" class="dialog-title">Reject selected rows</h3>
-        <p class="dialog-body">Enter the reason employees will see for {{ selectedCount() }} rejected row(s).</p>
+        <p class="dialog-body">Enter the reason employees will see for {{ selectedCount() }} {{ selectedCount() === 1 ? 'row' : 'rows' }}.</p>
         <textarea pTextarea rows="4" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event)" placeholder="Reason for rejection…" class="dialog-textarea"></textarea>
         <div class="dialog-actions">
           <button pButton type="button" severity="secondary" [outlined]="true" label="Cancel" (click)="cancelReject()" [disabled]="isRejecting()"></button>

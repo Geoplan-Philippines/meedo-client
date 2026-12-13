@@ -329,7 +329,7 @@ export class TicketDetail {
         error: (err: unknown) => {
           console.error('Error updating ticket:', err);
           this.ticket.set(previous);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to save change' });
+          this.messageService.add({ severity: 'error', summary: 'Change not saved', detail: 'Try again.' });
         },
       });
   }
@@ -473,7 +473,7 @@ export class TicketDetail {
         error: (err: unknown) => {
           console.error('Error saving title:', err);
           this.ticket.set(previous);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to save title' });
+          this.messageService.add({ severity: 'error', summary: 'Title not saved', detail: 'Try again.' });
         },
       });
   }
@@ -496,7 +496,7 @@ export class TicketDetail {
         error: (err: unknown) => {
           console.error('Error saving description:', err);
           this.ticket.set(previous);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to save description' });
+          this.messageService.add({ severity: 'error', summary: 'Description not saved', detail: 'Try again.' });
         },
       });
   }

@@ -59,7 +59,7 @@ export class ApptivoSyncPanel {
           this.workspace.invalidate();
           this.projects.invalidate();
         },
-        error: () => { this.busy.set(false); this.error.set('The Apptivo import failed. No changes were saved. Please try again.'); },
+        error: () => { this.busy.set(false); this.error.set('The Apptivo import failed. No changes were saved. Try again.'); },
       });
   }
 }

@@ -62,7 +62,7 @@ describe('Categories', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(component.categories.error()).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Failed to load ticket categories. Please try again.');
+    expect(fixture.nativeElement.textContent).toContain('Couldn\'t load ticket categories. Try again.');
     expect(component.categories.loading()).toBe(false);
   });
 
@@ -96,7 +96,7 @@ describe('Categories', () => {
     component.form.setValue({ name: 'Software', description: '' });
     component.save();
 
-    expect(component.error()).toBe('Failed to create ticket category. Please try again.');
+    expect(component.error()).toBe('Couldn\'t create the category. Try again.');
     expect(component.isDialogOpen()).toBe(true);
     expect(component.isSaving()).toBe(false);
   });
@@ -124,7 +124,7 @@ describe('Categories', () => {
     component.form.controls.name.setValue('Hardware (updated)');
     component.save();
 
-    expect(component.error()).toBe('Failed to update ticket category. Please try again.');
+    expect(component.error()).toBe('Couldn\'t update the category. Try again.');
     expect(component.isDialogOpen()).toBe(true);
   });
 
@@ -158,7 +158,7 @@ describe('Categories', () => {
     component.askDelete(mockCategory);
     component.confirmDelete();
 
-    expect(component.error()).toBe('Failed to delete ticket category. Please try again.');
+    expect(component.error()).toBe('Couldn\'t delete the category. Try again.');
     expect(component.categories.rows()).toEqual([mockCategory]);
     expect(component.isDeleting()).toBe(false);
   });

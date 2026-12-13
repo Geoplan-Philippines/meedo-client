@@ -55,8 +55,8 @@ export class Settings implements OnInit {
     {
       label: 'Tickets',
       cards: [
-        { label: 'Categories', description: 'Ticket categories and tags', route: 'categories', icon: 'pi-tags' },
-        { label: 'Statuses', description: 'Lifecycle statuses for tickets', route: 'statuses', icon: 'pi-flag' },
+        { label: 'Categories', description: 'Groups used to classify tickets', route: 'categories', icon: 'pi-tags' },
+        { label: 'Statuses', description: 'Stages a ticket moves through', route: 'statuses', icon: 'pi-flag' },
       ],
     },
     {

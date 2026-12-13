@@ -27,7 +27,7 @@
 
   @if (clients.error()) {
     <p-message severity="error" styleClass="ds-message">
-      <span>Failed to load customers. Please try again.</span>
+      <span>Couldn't load customers. Try again.</span>
       <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="reload()" [disabled]="clients.loading()" />
     </p-message>
   }

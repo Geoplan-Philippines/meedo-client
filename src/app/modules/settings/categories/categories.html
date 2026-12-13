@@ -1,8 +1,8 @@
-<app-page heading="Ticket Categories" subtitle="Manage the categories used to classify tickets.">
+<app-page heading="Ticket categories" subtitle="Groups used to classify tickets.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
-    <span class="text-heading" aria-current="page">Ticket Categories</span>
+    <span class="text-heading" aria-current="page">Ticket categories</span>
   </nav>
   <p-button pageActions label="New category" icon="pi pi-plus" (onClick)="openCreate()" />
 
@@ -22,7 +22,7 @@
 
   @if (categories.error() && !error()) {
     <p-message severity="error" styleClass="ds-message">
-      <span>Failed to load ticket categories. Please try again.</span>
+      <span>Couldn't load ticket categories. Try again.</span>
       <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="load()" [disabled]="categories.loading()" />
     </p-message>
   }
@@ -50,7 +50,7 @@
       }
     </div>
   } @else if (categories.loaded() && categories.total() === 0 && !list.search()) {
-    <app-empty-state icon="pi pi-tags" heading="No ticket categories yet" description="Create your first category to get started.">
+    <app-empty-state icon="pi pi-tags" heading="No ticket categories yet" description="Add a category to group tickets.">
       <p-button label="New category" icon="pi pi-plus" (onClick)="openCreate()" />
     </app-empty-state>
   } @else {

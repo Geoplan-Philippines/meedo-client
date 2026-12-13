@@ -273,7 +273,7 @@ export class Holidays {
       },
       error: () => {
         this.isDeleting.set(false);
-        this.error.set(`Failed to delete "${target.name}". Please try again.`);
+        this.error.set(`Couldn't delete "${target.name}". Try again.`);
       },
     });
   }
@@ -302,7 +302,7 @@ export class Holidays {
       },
       error: () => {
         this.isClearing.set(false);
-        this.error.set(`Failed to clear ${this.year()} holidays. Please try again.`);
+        this.error.set(`Couldn't clear ${this.year()} holidays. Try again.`);
       },
     });
   }
@@ -344,7 +344,7 @@ export class Holidays {
         error: (err) => {
           this.isImporting.set(false);
           this.error.set(
-            this.extractMessage(err) ?? 'Could not import holidays. Please try again.',
+            this.extractMessage(err) ?? 'Couldn\'t import holidays. Try again.',
           );
           this.isImportOpen.set(false);
         },
@@ -358,7 +358,7 @@ export class Holidays {
 
   private handleSaveError(err: unknown, action: 'create' | 'update'): void {
     this.isSaving.set(false);
-    this.error.set(this.extractMessage(err) ?? `Failed to ${action} holiday. Please try again.`);
+    this.error.set(this.extractMessage(err) ?? `Couldn't ${action} the holiday. Try again.`);
   }
 
   private extractMessage(err: unknown): string | null {

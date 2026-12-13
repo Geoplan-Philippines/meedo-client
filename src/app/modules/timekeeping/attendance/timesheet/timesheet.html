@@ -121,8 +121,7 @@
     <div class="quick-tip" role="note">
       <i class="pi pi-info-circle"></i>
       <p>
-        <strong>Quick tip.</strong> Your selected work type helps track where your
-        work was done today.
+        <strong>Work type.</strong> This records whether the punch is office, field, or home.
       </p>
     </div>
   }
@@ -134,7 +133,7 @@
         <span class="worktype-icon worktype-icon--lg"><i [class]="option.icon"></i></span>
         <div>
           <p class="confirm-action">
-            {{ dialogMode() === 'in' ? 'Clock In' : 'Clock Out' }} — {{ option.label }}
+            {{ dialogMode() === 'in' ? 'Clock in' : 'Clock out' }}: {{ option.label }}
           </p>
           <p class="confirm-time">{{ now() | date: 'EEEE, MMM d • h:mm a' }}</p>
         </div>

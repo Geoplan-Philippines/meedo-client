@@ -1,11 +1,11 @@
 <p-toast />
 
-<app-page heading="Tickets" subtitle="Manage and track your support tickets">
+<app-page heading="Tickets" subtitle="Open, assign, and follow tickets.">
   @if (scopeProjectId()) {
     <app-workspace-breadcrumb pageBreadcrumb [clientId]="scopeClientId()" [projectId]="scopeProjectId()" [tickets]="true" />
   }
 
-  <button pageActions pButton type="button" class="add-btn" icon="pi pi-plus" label="Create Ticket" (click)="openCreateDialog()" [disabled]="!departmentLoaded()"></button>
+  <button pageActions pButton type="button" class="add-btn" icon="pi pi-plus" label="Create ticket" (click)="openCreateDialog()" [disabled]="!departmentLoaded()"></button>
 
   <p-tabs pageTabs #viewTabs [value]="view()" (valueChange)="setView($any($event))" [scrollable]="true" [showNavigators]="false">
     <p-tablist aria-label="Ticket views">
@@ -68,7 +68,7 @@
       (click)="toggleMyIssues()"
     >
       <i pButtonIcon class="pi pi-user" aria-hidden="true"></i>
-      <span pButtonLabel>My issues</span>
+      <span pButtonLabel>My tickets</span>
     </button>
   }
   @if (activeFilterCount() > 0) {
@@ -468,7 +468,7 @@
           </button>
         </li>
       } @empty {
-        <li class="filter-empty">No statuses configured</li>
+        <li class="filter-empty">No statuses yet</li>
       }
     </ul>
   </div>
@@ -640,7 +640,7 @@
           </button>
         </li>
       } @empty {
-        <li class="filter-empty">No categories configured</li>
+        <li class="filter-empty">No categories yet</li>
       }
     </ul>
   </div>
@@ -666,7 +666,7 @@
           </button>
         </li>
       } @empty {
-        <li class="filter-empty">No teams available</li>
+        <li class="filter-empty">No teams yet</li>
       }
     </ul>
   </div>
@@ -702,7 +702,7 @@
 
     <div class="form-field">
       <label class="form-label" for="edit-ticket-title">Title <span class="required" aria-hidden="true">*</span></label>
-      <input id="edit-ticket-title" pInputText formControlName="title" placeholder="Enter ticket title" class="w-full" aria-required="true"
+      <input id="edit-ticket-title" pInputText formControlName="title" placeholder="Ticket title" class="w-full" aria-required="true"
         [maxLength]="titleMaxLength" aria-describedby="edit-title-feedback" [attr.aria-invalid]="editTicketForm.controls.title.invalid && (editTicketForm.controls.title.dirty || editTicketForm.controls.title.touched)" />
       <app-input-feedback feedbackId="edit-title-feedback" label="Title" [required]="true"
         [value]="editTicketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="editTicketForm.controls.title.touched" />
@@ -710,7 +710,7 @@
 
     <div class="form-field">
       <label class="form-label" for="edit-ticket-description">Description</label>
-      <textarea id="edit-ticket-description" pTextarea formControlName="description" placeholder="Enter ticket description" rows="3" class="w-full"
+      <textarea id="edit-ticket-description" pTextarea formControlName="description" placeholder="Ticket description" rows="3" class="w-full"
         [maxLength]="descriptionMaxLength" aria-describedby="edit-description-feedback"></textarea>
       <app-input-feedback feedbackId="edit-description-feedback" label="Description"
         [value]="editTicketForm.controls.description.value" [maxLength]="descriptionMaxLength" />
@@ -774,7 +774,7 @@
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="edit-ticket-assignee">Assigned To</label>
+      <label class="form-label" for="edit-ticket-assignee">Assigned to</label>
       <p-multiSelect inputId="edit-ticket-assignee" formControlName="assigneeIds" [options]="editAssigneeOptions()" optionLabel="displayName" optionValue="id" placeholder="Select members" display="chip" class="w-full" [loading]="editAssignees.loading()" [filter]="true" filterBy="displayName" (onFilter)="editAssignees.search($event.filter)" (onPanelShow)="editAssignees.open()" appendTo="body" />
     </div>
 
@@ -788,7 +788,7 @@
       (onClick)="closeEditDialog()"
       [disabled]="isUpdating()"
     />
-    <button pButton type="submit" form="edit-ticket-form" label="Save Changes" icon="pi pi-check" [loading]="isUpdating()" [disabled]="isUpdating()"></button>
+    <button pButton type="submit" form="edit-ticket-form" label="Save changes" icon="pi pi-check" [loading]="isUpdating()" [disabled]="isUpdating()"></button>
   </ng-template>
 </p-dialog>
 
@@ -823,7 +823,7 @@
               </button>
             </li>
           } @empty {
-            <li class="filter-empty">No statuses configured</li>
+            <li class="filter-empty">No statuses yet</li>
           }
         </ul>
       }
@@ -884,7 +884,7 @@
               </button>
             </li>
           } @empty {
-            <li class="filter-empty">No teams configured</li>
+            <li class="filter-empty">No teams yet</li>
           }
         </ul>
       }

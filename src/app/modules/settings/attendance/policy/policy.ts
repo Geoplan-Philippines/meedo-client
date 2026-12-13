@@ -107,7 +107,7 @@ export class Policy implements OnInit {
       },
       error: () => {
         this.isLoading.set(false);
-        this.loadError.set('Failed to load the attendance policy. Please try again.');
+        this.loadError.set('Couldn\'t load the attendance policy. Try again.');
       },
     });
   }
@@ -156,7 +156,7 @@ export class Policy implements OnInit {
       },
       error: (err) => {
         this.isSaving.set(false);
-        this.saveError.set(this.extractMessage(err) ?? 'Failed to save the policy. Please try again.');
+        this.saveError.set(this.extractMessage(err) ?? 'Couldn\'t save the policy. Try again.');
       },
     });
   }

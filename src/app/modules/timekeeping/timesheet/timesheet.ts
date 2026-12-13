@@ -298,7 +298,7 @@ export class Timesheet implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error loading timesheet:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load timesheet data' });
+          this.messageService.add({ severity: 'error', summary: 'Timesheet not loaded', detail: 'Try again.' });
         },
       });
   }
@@ -445,7 +445,7 @@ export class Timesheet implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error removing project:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to remove project') });
+          this.messageService.add({ severity: 'error', summary: 'Project not removed', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -458,7 +458,7 @@ export class Timesheet implements OnInit {
 
     if (existing.length === 0 && locked) {
       if (isFuture && !this.isLocked()) {
-        this.messageService.add({ severity: 'info', summary: 'Future Date', detail: 'You cannot log hours for future dates.' });
+        this.messageService.add({ severity: 'info', summary: 'Future date', detail: 'Hours can only be logged for today or earlier.' });
       }
       return;
     }
@@ -564,7 +564,7 @@ export class Timesheet implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error saving entries:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to save entries') });
+          this.messageService.add({ severity: 'error', summary: 'Entries not saved', detail: apiErrorMessage(err, 'Try again.') });
           this.loadWeek();
         },
       });
@@ -584,7 +584,7 @@ export class Timesheet implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error submitting week:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to submit week for approval.') });
+          this.messageService.add({ severity: 'error', summary: 'Week not submitted', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }

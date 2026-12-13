@@ -115,8 +115,8 @@ export class Teams {
     if (!organizationId) {
       this.messageService.add({
         severity: 'error',
-        summary: 'Error',
-        detail: 'No organization selected',
+        summary: 'No organization selected',
+        detail: 'Select an organization before saving a team.',
       });
       this.isSaving.set(false);
       return;
@@ -137,8 +137,7 @@ export class Teams {
       next: () => {
         this.messageService.add({
           severity: 'success',
-          summary: 'Success',
-          detail: this.isEditing() ? 'Team updated' : 'Team created',
+          summary: this.isEditing() ? 'Team updated' : 'Team created',
         });
         this.dialogVisible.set(false);
         this.isSaving.set(false);
@@ -148,8 +147,8 @@ export class Teams {
         console.error('Error saving team:', err);
         this.messageService.add({
           severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to save team',
+          summary: 'Team not saved',
+          detail: 'Try again.',
         });
         this.isSaving.set(false);
       },
@@ -158,8 +157,8 @@ export class Teams {
 
   confirmDelete(team: Team): void {
     this.confirmationService.confirm({
-      message: `Are you sure you want to delete "${team.name}"?`,
-      header: 'Delete Team',
+      message: `Delete "${team.name}"?`,
+      header: 'Delete team',
       icon: 'pi pi-exclamation-triangle',
       accept: () => this.deleteTeam(team),
     });
@@ -174,8 +173,7 @@ export class Teams {
         next: () => {
           this.messageService.add({
             severity: 'success',
-            summary: 'Success',
-            detail: 'Team deleted',
+            summary: 'Team deleted',
           });
           this.isDeleting.set(false);
           this.loadTeams();
@@ -184,8 +182,8 @@ export class Teams {
           console.error('Error deleting team:', err);
           this.messageService.add({
             severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to delete team',
+            summary: 'Team not deleted',
+            detail: 'Try again.',
           });
           this.isDeleting.set(false);
         },

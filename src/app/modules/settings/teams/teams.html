@@ -1,9 +1,9 @@
 <p-toast />
 <p-confirmDialog />
 
-<app-page heading="Teams" subtitle="Add, edit, and manage teams.">
+<app-page heading="Teams" subtitle="Groups that share a ticket queue.">
   @if (isAdmin()) {
-    <p-button pageActions label="New Team" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+    <p-button pageActions label="New team" icon="pi pi-plus" (onClick)="openCreateDialog()" />
   }
 
   <p-iconfield pageToolbar class="ds-search" role="search" aria-label="Filter teams">
@@ -22,7 +22,7 @@
 
   @if (teams.error()) {
     <p-message severity="error" styleClass="ds-message">
-      <span>Failed to load teams. Please try again.</span>
+      <span>Couldn't load teams. Try again.</span>
       <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadTeams()" [disabled]="teams.loading()" />
     </p-message>
   }
@@ -96,7 +96,7 @@
 </app-page>
 
 <p-dialog
-  [header]="isEditing() ? 'Edit Team' : 'New Team'"
+  [header]="isEditing() ? 'Edit team' : 'New team'"
   [visible]="dialogVisible()"
   (visibleChange)="dialogVisible.set($event)"
   [modal]="true"

@@ -154,7 +154,7 @@ export class Tickets implements OnInit {
   readonly selectedPriorities = computed(() => [...this.list.filters().priority]);
   readonly selectedTeamIds = computed(() => [...this.list.filters().team]);
 
-  /** "My issues" lives in the URL (?assignee=me) so the sidebar's "My tickets" can open it. */
+  /** "My tickets" lives in the URL (?assignee=me) so the sidebar link can open it. */
   readonly myIssues = toSignal(this.route.queryParamMap.pipe(map(isMyTickets)), {
     initialValue: isMyTickets(this.route.snapshot.queryParamMap),
   });
@@ -165,7 +165,7 @@ export class Tickets implements OnInit {
   readonly awaitingMember = computed(() => this.myIssues() && this.activeMember.isLoading());
   readonly assigneeFilter = computed(() => (this.myIssues() ? this.currentMemberId() ?? undefined : undefined));
 
-  /** The list request; undefined holds it back until "My issues" knows who "me" is. */
+  /** The list request; undefined holds it back until "My tickets" knows who "me" is. */
   private readonly listParams = computed(() =>
     this.awaitingMember()
       ? undefined
@@ -605,7 +605,7 @@ export class Tickets implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error loading dropdowns:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load form data' });
+          this.messageService.add({ severity: 'error', summary: 'Form not loaded', detail: 'Try again.' });
           this.isLoadingDropdowns.set(false);
         },
       });
@@ -826,14 +826,14 @@ export class Tickets implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Ticket updated' });
+          this.messageService.add({ severity: 'success', summary: 'Ticket updated' });
           this.editDialogVisible.set(false);
           this.isUpdating.set(false);
           this.refreshList(false);
         },
         error: (err: unknown) => {
           console.error('Error updating ticket:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update ticket' });
+          this.messageService.add({ severity: 'error', summary: 'Ticket not updated', detail: 'Try again.' });
           this.isUpdating.set(false);
         },
       });
@@ -866,14 +866,14 @@ export class Tickets implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Ticket created' });
+          this.messageService.add({ severity: 'success', summary: 'Ticket created' });
           this.createDialogVisible.set(false);
           this.isSaving.set(false);
           this.refreshList(true);
         },
         error: (err: unknown) => {
           console.error('Error creating ticket:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create ticket' });
+          this.messageService.add({ severity: 'error', summary: 'Ticket not created', detail: 'Try again.' });
           this.isSaving.set(false);
         },
       });

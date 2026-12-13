@@ -1,5 +1,5 @@
-<app-page heading="Leads" subtitle="Track and manage your sales pipeline">
-  <a pageActions pButton routerLink="new" icon="pi pi-plus" label="Add Lead"></a>
+<app-page heading="Leads" subtitle="Inquiries from the website, and leads you add here.">
+  <a pageActions pButton routerLink="new" icon="pi pi-plus" label="Add lead"></a>
 
   <app-stat-strip pageSummary label="Lead statistics" [items]="statItems()" />
 
@@ -144,8 +144,8 @@
           <tr>
             <td [attr.colspan]="columnCount()">
               <app-empty-state
-                heading="No leads found"
-                [description]="list.search() ? 'No leads match your search. Try different keywords.' : (list.filters().isArchived ? 'There are no archived leads.' : 'Get started by adding your first lead.')"
+                [heading]="list.search() ? 'No leads found' : (list.filters().isArchived ? 'No archived leads' : 'No leads yet')"
+                [description]="list.search() ? 'No leads match your search. Try a different name, email, or company.' : (list.filters().isArchived ? 'There are no archived leads.' : 'Add a lead, or wait for one from the website.')"
               />
             </td>
           </tr>

@@ -92,7 +92,7 @@ export class Login implements OnInit {
       }
       await this.router.navigate(['/timekeeping/attendance']);
     } catch {
-      this.errorMessage.set('An unexpected error occurred. Please try again.');
+      this.errorMessage.set('Sign-in failed. Try again.');
     } finally {
       this.isSubmitting.set(false);
     }

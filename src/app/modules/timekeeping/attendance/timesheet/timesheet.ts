@@ -325,8 +325,8 @@ export class Timesheet implements OnInit {
           console.error('Error recording attendance event:', err);
           this.messageService.add({
             severity: 'error',
-            summary: 'Failed',
-            detail: 'Could not record attendance. Try again.',
+            summary: 'Attendance not saved',
+            detail: 'Try again.',
           });
         },
       });
@@ -350,8 +350,8 @@ export class Timesheet implements OnInit {
           if (!silent) {
             this.messageService.add({
               severity: 'error',
-              summary: 'Error',
-              detail: "Failed to load today's attendance.",
+              summary: 'Attendance not loaded',
+              detail: 'Try again.',
             });
           }
         },
@@ -366,13 +366,13 @@ export class Timesheet implements OnInit {
 
   private eventTypeLabel(eventType: AttendanceEventType): string {
     const labels: Record<AttendanceEventType, string> = {
-      OFFICE_ACCESS: 'Office Access',
-      OFFICE_IN: 'Office In',
-      OFFICE_OUT: 'Office Out',
-      FIELD_IN: 'Field In',
-      FIELD_OUT: 'Field Out',
-      WFH_IN: 'WFH In',
-      WFH_OUT: 'WFH Out',
+      OFFICE_ACCESS: 'Office access',
+      OFFICE_IN: 'Office in',
+      OFFICE_OUT: 'Office out',
+      FIELD_IN: 'Field in',
+      FIELD_OUT: 'Field out',
+      WFH_IN: 'Home in',
+      WFH_OUT: 'Home out',
     };
     return labels[eventType] ?? eventType;
   }

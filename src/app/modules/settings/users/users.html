@@ -19,7 +19,7 @@
 
   @if (users.error()) {
     <p-message severity="error" styleClass="ds-message">
-      <span>Failed to load users. Please try again.</span>
+      <span>Couldn't load users. Try again.</span>
       <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadUsers()" [disabled]="users.loading()" />
     </p-message>
   }

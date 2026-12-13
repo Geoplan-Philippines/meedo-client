@@ -169,7 +169,7 @@ export class Schedules {
         },
         error: (err) => {
           this.isSaving.set(false);
-          this.error.set(this.extractMessage(err) ?? 'Failed to rename schedule. Please try again.');
+          this.error.set(this.extractMessage(err) ?? 'Couldn\'t rename the schedule. Try again.');
         },
       });
       return;
@@ -185,7 +185,7 @@ export class Schedules {
       },
       error: (err) => {
         this.isSaving.set(false);
-        this.error.set(this.extractMessage(err) ?? 'Failed to create schedule. Please try again.');
+        this.error.set(this.extractMessage(err) ?? 'Couldn\'t create the schedule. Try again.');
       },
     });
   }
@@ -214,7 +214,7 @@ export class Schedules {
       error: (err) => {
         this.isDeleting.set(false);
         this.deleteError.set(
-          this.extractMessage(err) ?? 'Failed to delete schedule. Please try again.',
+          this.extractMessage(err) ?? 'Couldn\'t delete the schedule. Try again.',
         );
       },
     });
@@ -232,7 +232,7 @@ export class Schedules {
         this.settingDefaultId.set(null);
       },
       error: () => {
-        this.error.set(`Failed to set "${schedule.name}" as default. Please try again.`);
+        this.error.set(`Couldn't set "${schedule.name}" as the default. Try again.`);
         this.settingDefaultId.set(null);
       },
     });

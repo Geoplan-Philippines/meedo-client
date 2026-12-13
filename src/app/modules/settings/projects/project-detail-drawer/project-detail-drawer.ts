@@ -247,5 +247,5 @@ function saveErrorMessage(error: unknown): string {
     const message: unknown = (error.error as { message?: unknown } | null)?.message;
     if (typeof message === 'string' && message) return message;
   }
-  return 'Could not save the change. Please try again.';
+  return 'Couldn\'t save the change. Try again.';
 }

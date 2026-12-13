@@ -147,7 +147,7 @@ export class TimesheetReview implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error loading review:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to load timesheet review') });
+          this.messageService.add({ severity: 'error', summary: 'Review not loaded', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -189,12 +189,12 @@ export class TimesheetReview implements OnInit {
       .pipe(finalize(() => this.isApproving.set(false)))
       .subscribe({
         next: result => {
-          this.messageService.add({ severity: 'success', summary: 'Approved', detail: `${result.approvedCount} entry/entries approved` });
+          this.messageService.add({ severity: 'success', summary: 'Approved', detail: `${result.approvedCount} ${result.approvedCount === 1 ? 'entry' : 'entries'} approved` });
           this.loadData();
         },
         error: (err: unknown) => {
           console.error('Error approving:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to approve timesheet') });
+          this.messageService.add({ severity: 'error', summary: 'Timesheet not approved', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -224,7 +224,7 @@ export class TimesheetReview implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error approving entry:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to approve entry') });
+          this.messageService.add({ severity: 'error', summary: 'Entry not approved', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -249,7 +249,7 @@ export class TimesheetReview implements OnInit {
   confirmReject(): void {
     const reason = this.rejectReason().trim();
     if (!reason) {
-      this.messageService.add({ severity: 'warn', summary: 'Required', detail: 'Please enter a reason.' });
+      this.messageService.add({ severity: 'warn', summary: 'Reason required', detail: 'Enter a reason.' });
       return;
     }
 
@@ -259,13 +259,13 @@ export class TimesheetReview implements OnInit {
       .pipe(finalize(() => this.isRejecting.set(false)))
       .subscribe({
         next: result => {
-          this.messageService.add({ severity: 'success', summary: 'Done', detail: `${result.rejectedCount} entry/entries returned` });
+          this.messageService.add({ severity: 'success', summary: 'Returned', detail: `${result.rejectedCount} ${result.rejectedCount === 1 ? 'entry' : 'entries'} returned` });
           this.cancelReject();
           this.loadData();
         },
         error: (err: unknown) => {
           console.error('Error rejecting:', err);
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: apiErrorMessage(err, 'Failed to process request') });
+          this.messageService.add({ severity: 'error', summary: 'Entries not returned', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }

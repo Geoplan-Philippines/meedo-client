@@ -176,7 +176,7 @@ export class Shifts {
             }),
             catchError(() => {
               const action = shift.isArchived ? 'restore' : 'archive';
-              this.error.set(`Failed to ${action} "${shift.name}". Please try again.`);
+              this.error.set(`Couldn't ${action} "${shift.name}". Try again.`);
               return EMPTY;
             }),
             finalize(() => this.archivingId.set(null)),
@@ -299,7 +299,7 @@ export class Shifts {
   private handleSaveError(err: unknown, action: 'create' | 'update'): void {
     this.isSaving.set(false);
     const message = this.extractMessage(err);
-    this.error.set(message ?? `Failed to ${action} shift. Please try again.`);
+    this.error.set(message ?? `Couldn't ${action} the shift. Try again.`);
   }
 
   /** Surface the server's validation message (e.g. duplicate name) when present. */

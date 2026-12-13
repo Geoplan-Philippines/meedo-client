@@ -25,7 +25,7 @@
 
   @if (error() || shifts.error()) {
     <p-message severity="error" styleClass="ds-message">
-      <span>{{ error() || 'Failed to load shifts. Please try again.' }}</span>
+      <span>{{ error() || 'Couldn\'t load shifts. Try again.' }}</span>
       <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="load()" [disabled]="shifts.loading()" />
     </p-message>
   }

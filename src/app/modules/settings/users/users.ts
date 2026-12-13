@@ -367,7 +367,7 @@ export class Users {
           this.editingUserId.set(null);
           this.messageService.add({
             severity: 'error',
-            summary: 'Unable to edit user',
+            summary: 'Couldn\'t open this user',
             detail: apiErrorMessage(error, 'Failed to load member details.'),
           });
         },
@@ -470,7 +470,7 @@ export class Users {
         },
         error: (error: unknown) => {
           this.isSaving.set(false);
-          this.saveError.set(apiErrorMessage(error, 'Failed to update the user. Please try again.'));
+          this.saveError.set(apiErrorMessage(error, 'Couldn\'t update the user. Try again.'));
         },
       });
   }
