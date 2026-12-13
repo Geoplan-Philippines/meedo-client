@@ -38,7 +38,7 @@ describe('Sidebar', () => {
       .toEqual(['Workspace', 'Tickets', 'Timekeeping', 'Website']);
     expect(labels()).toEqual([
       'My tickets',
-      'Clients', 'Users', 'Teams',
+      'Clients', 'Users', 'Teams', 'Audit log',
       'Ticket overview', 'Tickets',
       'Time overview', 'Attendance', 'Timesheet', 'Approvals',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
@@ -82,7 +82,7 @@ describe('Sidebar', () => {
     expect(new Set(icons).size).toBe(icons.length);
   });
 
-  it('keeps the admin-only Users, Time overview and Approvals hidden from members, as before', () => {
+  it('keeps the admin-only Users, Audit log, Time overview and Approvals hidden from members', () => {
     isAdmin.set(false);
     fixture.detectChanges();
     expect(labels()).toEqual([

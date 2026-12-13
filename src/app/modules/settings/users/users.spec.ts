@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { MemberDirectoryService, OrgMember } from '../../../core/members/member-directory.service';
 import { TeamsService } from '../teams/services/teams.service';
+import { MemberDetails } from './models/users.model';
 import { UserService } from './services/user.service';
 
 import { Users } from './users';
@@ -14,24 +15,44 @@ const member: OrgMember = {
   user: { id: 'user-1', name: 'Ada', email: 'ada@example.com', image: null },
 };
 
+const memberDetails: MemberDetails = {
+  id: 'member-1', organizationId: 'org-1', userId: 'user-1', role: 'member', createdAt: '2026-01-01', teamId: null, team: null,
+  user: { id: 'user-1', name: 'Ada', email: 'ada@example.com', employeeCode: 'E-1', biometricsId: '42' },
+};
+
 describe('Users', () => {
   let component: Users;
   let fixture: ComponentFixture<Users>;
   const directory = { list: vi.fn() };
   const teams = { list: vi.fn() };
-  const users = { getHikvisionUsers: vi.fn(), onboardMember: vi.fn(), updateMember: vi.fn(), getMember: vi.fn() };
+  const users = {
+    getHikvisionUsers: vi.fn(),
+    getMember: vi.fn(),
+    updateMember: vi.fn(),
+    inviteMember: vi.fn(),
+    listInvitations: vi.fn(),
+    cancelInvitation: vi.fn(),
+    deactivateMember: vi.fn(),
+  };
 
   beforeEach(async () => {
     directory.list.mockReset().mockReturnValue(of({ data: [member], meta: { total: 40, page: 1, limit: 25, lastPage: 2 } }));
     teams.list.mockReset().mockReturnValue(of({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 0 } }));
     users.getHikvisionUsers.mockReset().mockReturnValue(of([]));
-    users.onboardMember.mockReset().mockReturnValue(of({}));
+    users.getMember.mockReset().mockReturnValue(of(memberDetails));
+    users.updateMember.mockReset().mockReturnValue(of(memberDetails));
+    users.inviteMember.mockReset().mockReturnValue(of({
+      id: 'invite-1', email: 'rene@example.com', role: 'member', status: 'pending', expiresAt: '2026-12-20',
+      acceptUrl: 'https://meedo.test/accept/invite-1', emailSent: true,
+    }));
+    users.listInvitations.mockReset().mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [Users],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: {
           organizationId: () => 'org-1',
+          currentUser: () => ({ id: 'owner-user' }),
           getActiveMemberRole: () => of('owner'),
         } },
         { provide: UserService, useValue: users },
@@ -62,31 +83,52 @@ describe('Users', () => {
     expect(component.list.searchInput()).toBe('ada');
   });
 
-  it('does not call the slow Hikvision device until the dialog opens', () => {
+  it('does not call the slow Hikvision device until the edit dialog opens', () => {
     expect(users.getHikvisionUsers).not.toHaveBeenCalled();
-    component.openCreateDialog();
+    component.openEditDialog(member);
     expect(users.getHikvisionUsers).toHaveBeenCalledTimes(1);
+    expect(component.editDialogVisible()).toBe(true);
   });
 
-  it('requires an employee code before onboarding', () => {
-    component.openCreateDialog();
-    component.onboardEmployeeForm.patchValue({ name: 'Rene', email: 'rene@example.com', password: '12345678', employeeCode: '   ' });
-    component.saveUser();
-    expect(users.onboardMember).not.toHaveBeenCalled();
-    expect(component.showError('employeeCode')).toBe(true);
-    expect(component.isSaving()).toBe(false);
+  it('does not send an invite without a valid email', () => {
+    component.openInviteDialog();
+    component.inviteForm.patchValue({ email: 'not-an-email' });
+    component.sendInvite();
+    expect(users.inviteMember).not.toHaveBeenCalled();
+    expect(component.isSendingInvite()).toBe(false);
   });
 
-  it('onboards when the biometrics select was cleared to null', () => {
-    component.openCreateDialog();
-    component.onboardEmployeeForm.patchValue({ name: ' Rene ', email: 'rene@example.com', password: '12345678', employeeCode: ' 123 ' });
-    component.onboardEmployeeForm.controls.biometricsId.setValue(null);
-    component.saveUser();
-    expect(users.onboardMember).toHaveBeenCalledWith({
-      name: 'Rene', email: 'rene@example.com', password: '12345678', role: 'member', employeeCode: '123',
-      biometricsId: undefined, teamId: undefined,
+  it('sends an invite with a lowercase email and trimmed name, then shows the result', () => {
+    component.openInviteDialog();
+    component.inviteForm.patchValue({ email: 'Rene@Example.com', name: ' Rene ' });
+    component.sendInvite();
+    expect(users.inviteMember).toHaveBeenCalledWith({ email: 'rene@example.com', role: 'member', name: 'Rene', teamId: undefined });
+    expect(component.inviteLink()).toBe('https://meedo.test/accept/invite-1');
+    expect(component.inviteEmailSent()).toBe(true);
+    expect(component.isSendingInvite()).toBe(false);
+  });
+
+  it('saves an edit when the biometrics select was cleared to null', () => {
+    component.openEditDialog(member);
+    component.editMemberForm.patchValue({ name: ' Ada ', employeeCode: ' E-2 ' });
+    component.editMemberForm.controls.biometricsId.setValue(null);
+    component.saveMember();
+    expect(users.updateMember).toHaveBeenCalledWith('member-1', {
+      name: 'Ada', email: 'ada@example.com', employeeCode: 'E-2', biometricsId: null, teamId: null, role: 'member',
     });
     expect(component.isSaving()).toBe(false);
-    expect(component.dialogVisible()).toBe(false);
+    expect(component.editDialogVisible()).toBe(false);
+  });
+
+  it('asks for confirmation before promoting a member to admin', () => {
+    component.openEditDialog(member);
+    component.editMemberForm.controls.role.setValue('admin');
+    component.saveMember();
+    expect(users.updateMember).not.toHaveBeenCalled();
+    expect(component.rolePromoteConfirmVisible()).toBe(true);
+
+    component.confirmRolePromotion();
+    expect(users.updateMember).toHaveBeenCalledWith('member-1', expect.objectContaining({ role: 'admin' }));
+    expect(component.rolePromoteConfirmVisible()).toBe(false);
   });
 });
