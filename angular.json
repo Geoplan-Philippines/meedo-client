@@ -64,6 +64,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "verify": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.dev.ts",
+                  "with": "src/environments/environment.verify.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -77,6 +88,10 @@
             "development": {
               "buildTarget": "meedo-v3:build:development",
               "proxyConfig": "proxy.conf.json"
+            },
+            "verify": {
+              "buildTarget": "meedo-v3:build:verify",
+              "proxyConfig": "proxy.verify.cjs"
             }
           },
           "defaultConfiguration": "development"
