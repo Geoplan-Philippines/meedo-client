@@ -61,8 +61,6 @@ export class Policy implements OnInit {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    autoClockOutEnabled: new FormControl(true, { nonNullable: true }),
-    autoClockOutTime: new FormControl('18:00', { nonNullable: true, validators: this.time }),
     standardHoursPerDay: this.num(8, 0, 24),
     standardHoursPerWeek: this.num(40, 0, 168),
     maxHoursPerDay: this.num(24, 0, 24),
@@ -115,8 +113,6 @@ export class Policy implements OnInit {
   private applyToForm(policy: AttendancePolicy): void {
     this.form.reset({
       timezone: policy.timezone,
-      autoClockOutEnabled: policy.autoClockOutEnabled,
-      autoClockOutTime: policy.autoClockOutTime,
       standardHoursPerDay: policy.standardHoursPerDay,
       standardHoursPerWeek: policy.standardHoursPerWeek,
       maxHoursPerDay: policy.maxHoursPerDay,

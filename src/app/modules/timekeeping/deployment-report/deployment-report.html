@@ -1,0 +1,255 @@
+<p-toast />
+
+<app-page heading="Deployment report" subtitle="Days and approved timesheet hours of the people deployed to a client.">
+  <div pageActions class="export-actions">
+    <p-button
+      label="Export PDF"
+      icon="pi pi-file-pdf"
+      severity="secondary"
+      [outlined]="true"
+      [loading]="exporting() === 'pdf'"
+      [disabled]="!report() || exporting() !== null"
+      (onClick)="download('pdf')"
+    />
+    <p-button
+      label="Export Excel"
+      icon="pi pi-file-excel"
+      [loading]="exporting() === 'xlsx'"
+      [disabled]="!report() || exporting() !== null"
+      (onClick)="download('xlsx')"
+    />
+  </div>
+
+  @if (report(); as data) {
+    <p pageMeta class="report-meta">
+      {{ data.client.name }} · {{ data.from | date: 'MMM d, y' : 'UTC' }} to {{ data.to | date: 'MMM d, y' : 'UTC' }}
+      @if (deploymentsCovered()) {
+        <span class="report-meta-sub">Deployments: {{ deploymentsCovered() }}</span>
+      }
+    </p>
+  }
+
+  <div pageToolbar class="filters" role="group" aria-label="Report filters">
+    <div class="filter">
+      <label class="filter-label" for="report-client">Client</label>
+      <p-select
+        inputId="report-client"
+        [ngModel]="list.filters().clientId || null"
+        (ngModelChange)="setClient($event)"
+        [options]="clientOptions()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Choose a client"
+        [filter]="clientOptions().length > 8"
+        filterBy="name"
+        [loading]="isLoadingClients()"
+        appendTo="body"
+        styleClass="filter-select"
+      />
+    </div>
+    <div class="filter">
+      <label class="filter-label" for="report-deployment">Deployment</label>
+      <p-select
+        inputId="report-deployment"
+        [ngModel]="list.filters().deploymentId"
+        (ngModelChange)="setDeployment($event)"
+        [options]="deploymentOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [disabled]="!list.filters().clientId"
+        appendTo="body"
+        styleClass="filter-select"
+      />
+    </div>
+    <div class="filter">
+      <label class="filter-label" for="report-employee">Employee</label>
+      <p-select
+        inputId="report-employee"
+        [ngModel]="list.filters().employeeId"
+        (ngModelChange)="setEmployee($event)"
+        [options]="employeeOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="employeeOptions().length > 8"
+        filterBy="label"
+        [disabled]="!report()"
+        appendTo="body"
+        styleClass="filter-select"
+      />
+    </div>
+    <div class="filter">
+      <label class="filter-label" for="report-from">From</label>
+      <p-datepicker
+        inputId="report-from"
+        [ngModel]="fromDate()"
+        (ngModelChange)="setFrom($event)"
+        [maxDate]="toDate() ?? undefined"
+        dateFormat="M d, yy"
+        appendTo="body"
+        styleClass="filter-date"
+      />
+    </div>
+    <div class="filter">
+      <label class="filter-label" for="report-to">To</label>
+      <p-datepicker
+        inputId="report-to"
+        [ngModel]="toDate()"
+        (ngModelChange)="setTo($event)"
+        [minDate]="fromDate() ?? undefined"
+        dateFormat="M d, yy"
+        appendTo="body"
+        styleClass="filter-date"
+      />
+    </div>
+  </div>
+
+  @if (rangeError(); as error) {
+    <p-message severity="warn" styleClass="report-message">{{ error }}</p-message>
+  }
+  @if (loadError(); as error) {
+    <p-message severity="error" styleClass="report-message">{{ error }}</p-message>
+  }
+
+  @if (!list.filters().clientId) {
+    <app-empty-state
+      icon="pi pi-briefcase"
+      heading="Choose a client"
+      [description]="
+        !isLoadingClients() && clientOptions().length === 0
+          ? 'No client has a deployment yet. Add one from the client\'s Deployments tab.'
+          : 'The report lists the days and approved hours of everyone deployed to that client.'
+      "
+    />
+  } @else if (!rangeError()) {
+    @if (stats().length) {
+      <app-stat-strip class="report-stats" [items]="stats()" />
+    }
+
+    <p class="report-note">
+      Hours count only on Verified days: a closed attendance day for this client with approved timesheet entries.
+      Leave and offset are listed in the downloads but not counted.
+    </p>
+
+    <p-table
+      class="ds-table"
+      [value]="people()"
+      [loading]="isLoading()"
+      dataKey="employee.id"
+      [tableStyle]="{ width: '100%' }"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col" class="toggle-col"><span class="sr-only">Show days</span></th>
+          <th scope="col">Employee</th>
+          <th scope="col" class="num">Verified days</th>
+          <th scope="col" class="num">Days to review</th>
+          <th scope="col" class="num hide-md">Regular</th>
+          <th scope="col" class="num hide-md">Overtime</th>
+          <th scope="col" class="num hide-md">Night diff.</th>
+          <th scope="col" class="num hide-md">Rest day</th>
+          <th scope="col" class="num">Counted hours</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-person let-expanded="expanded">
+        <tr>
+          <td class="toggle-col">
+            <p-button
+              [pRowToggler]="person"
+              [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+              severity="secondary"
+              [text]="true"
+              [rounded]="true"
+              size="small"
+              [ariaLabel]="(expanded ? 'Hide days for ' : 'Show days for ') + person.employee.name"
+              [attr.aria-expanded]="expanded"
+            />
+          </td>
+          <td>
+            <span class="cell-strong">{{ person.employee.name }}</span>
+            <span class="cell-sub">{{ person.employee.employeeCode || person.employee.email }}</span>
+          </td>
+          <td class="num">{{ person.summary.verifiedDays }}</td>
+          <td class="num">
+            @if (person.summary.reviewDays > 0) {
+              <span class="review-count">{{ person.summary.reviewDays }}</span>
+            } @else {
+              0
+            }
+          </td>
+          <td class="num hide-md">{{ hours(person.summary.hours.regular) }}</td>
+          <td class="num hide-md">{{ hours(person.summary.hours.overtime) }}</td>
+          <td class="num hide-md">{{ hours(person.summary.hours.nightDifferential) }}</td>
+          <td class="num hide-md">{{ hours(person.summary.hours.restDay) }}</td>
+          <td class="num cell-strong">{{ hours(person.summary.hours.total) }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template #expandedrow let-person>
+        <tr class="days-row">
+          <td colspan="9">
+            <table class="days-table">
+              <caption class="sr-only">Days for {{ personLabel(person) }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="hide-md">Deployment</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Time in</th>
+                  <th scope="col">Time out</th>
+                  <th scope="col" class="num hide-md">Clocked</th>
+                  <th scope="col" class="num">Timesheet</th>
+                  <th scope="col" class="num">Counted</th>
+                  <th scope="col" class="hide-md">Projects</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (day of person.days; track day.date) {
+                  <tr>
+                    <td class="nowrap">{{ day.weekday }}, {{ day.date | date: 'MMM d' : 'UTC' }}</td>
+                    <td class="hide-md">{{ day.deploymentName ?? '—' }}</td>
+                    <td>
+                      <span class="mark-chip" [class]="markClass(day.mark)">{{ markLabel(day.mark) }}</span>
+                    </td>
+                    <td class="nowrap">
+                      @if (day.timeIn) {
+                        {{ day.timeIn.at | date: 'h:mm a' : '+0800' }}
+                        <span class="cell-sub">{{ day.timeIn.mode }}</span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="nowrap">
+                      @if (day.timeOut) {
+                        {{ day.timeOut.at | date: 'MMM d, h:mm a' : '+0800' }}
+                        <span class="cell-sub">{{ day.timeOut.mode }}</span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="num hide-md">{{ hours(day.clockedHours) }}</td>
+                    <td class="num">{{ hours(day.timesheetHours) }}</td>
+                    <td class="num cell-strong">{{ hours(day.counted.total) }}</td>
+                    <td class="hide-md projects-cell">{{ day.projects.join('; ') || '—' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="9" class="cell-sub">No client days in this range.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="9">
+            <app-empty-state icon="pi pi-briefcase" heading="No client days" [description]="emptyDescription()" />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</app-page>

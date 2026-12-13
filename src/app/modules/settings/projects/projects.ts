@@ -22,6 +22,7 @@ import { ProjectRecord, ProjectSortField } from './models/project-admin.model';
 import { ProjectDetailDrawer } from './project-detail-drawer/project-detail-drawer';
 import { WorkspaceService } from '../../clients/services/workspace.service';
 import { WorkspaceBreadcrumb } from '../../clients/workspace-breadcrumb/workspace-breadcrumb';
+import { ClientTabs } from '../../clients/client-tabs/client-tabs';
 import { UNASSIGNED_CLIENT_ID, workspaceLinks } from '../../clients/models/workspace.model';
 import { NewInternalRecordDialog } from '../shared/new-internal-record-dialog';
 import { ClientOption } from '../customers/models/client.model';
@@ -73,6 +74,7 @@ const SORT_OPTIONS: { label: string; field: ProjectSortField; order: 'asc' | 'de
     ArchivedTag,
     ProjectDetailDrawer,
     WorkspaceBreadcrumb,
+    ClientTabs,
     RouterLink,
     NewInternalRecordDialog,
     ClientTypeahead,
@@ -118,6 +120,11 @@ export class Projects {
     if (!clientId || clientId === UNASSIGNED_CLIENT_ID) return null;
     const loaded = this.routeClientName();
     return loaded?.id === clientId ? loaded : { id: clientId, name: 'This client', customerName: null, isArchived: false };
+  });
+  /** A real client's page (not "Unassigned"), for the Projects | Deployments tabs. */
+  readonly tabsClientId = computed(() => {
+    const clientId = this.routeClientId();
+    return clientId && clientId !== UNASSIGNED_CLIENT_ID && !this.routeProjectId() && this.isAdmin() ? clientId : null;
   });
   readonly subtitle = computed(() => this.routeClientId() ? 'Projects for this client.' : 'Internal projects and Apptivo work orders, grouped by customer.');
 

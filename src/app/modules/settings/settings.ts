@@ -84,24 +84,20 @@ export class Settings implements OnInit {
         const isAdmin = isOrganizationAdmin(role);
         this.canManageUsers.set(isAdmin);
         if (isAdmin) {
-          this.groups.update((groups) =>
-            groups.map((g) =>
-              g.label === 'General'
-                ? {
-                    ...g,
-                    cards: [
-                      ...g.cards,
-                      {
-                        label: 'Audit log',
-                        description: 'A timestamped record of all activity in your organization',
-                        route: 'audit-log',
-                        icon: 'pi-history',
-                      },
-                    ],
-                  }
-                : g,
-            ),
-          );
+          this.groups.update((groups) => [
+            ...groups,
+            {
+              label: 'Administration',
+              cards: [
+                {
+                  label: 'Audit log',
+                  description: 'A timestamped record of all activity in your organization',
+                  route: 'audit-log',
+                  icon: 'pi-history',
+                },
+              ],
+            },
+          ]);
         }
       });
   }

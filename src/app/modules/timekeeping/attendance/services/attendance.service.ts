@@ -5,6 +5,12 @@ import { Observable, share } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment.dev';
 import {
+  ActiveDeploymentsResponse,
+  AdminCorrectionPayload,
+  AttendanceCorrection,
+  AttendanceCorrectionParams,
+  AttendanceCorrectionResponse,
+  AttendanceCorrectionsResponse,
   AttendanceHistoryParams,
   AttendanceHistoryResponse,
   AttendanceRealtimeUpdate,
@@ -17,10 +23,12 @@ import {
   RecognizeResponse,
   RecordAttendanceEventPayload,
   RecordEventResponse,
+  RequestCorrectionPayload,
   RosterParams,
   RosterResponse,
   TardinessParams,
   TardinessResponse,
+  WorkingFor,
 } from '../models/attendance.model';
 
 /** Builds page/limit/date-range query params shared by history endpoints. */
@@ -85,6 +93,19 @@ export class AttendanceService {
     return this.http.post<RecognizeResponse>(`${this.faceUrl}/face/recognize`, formData);
   }
 
+  /**
+   * Client deployments a person is on for a day (the caller, today, by default),
+   * offered as "Working for". Owners and admins may pass another employee.
+   */
+  getActiveDeployments(options: { date?: string; employeeId?: string } = {}): Observable<WorkingFor[]> {
+    let params = new HttpParams();
+    if (options.date) params = params.set('date', options.date);
+    if (options.employeeId) params = params.set('employeeId', options.employeeId);
+    return this.http
+      .get<ActiveDeploymentsResponse>(`${this.baseUrl}/deployments/active`, { params, withCredentials: true })
+      .pipe(map((res) => res.data));
+  }
+
   /** Punch a field/WFH event for the current employee. */
   recordEvent(payload: RecordAttendanceEventPayload) {
     return this.http
@@ -110,6 +131,14 @@ export class AttendanceService {
     });
   }
 
+  /** One employee's paginated daily history, newest first (owners/admins). */
+  getEmployeeHistory(employeeId: string, params: AttendanceHistoryParams) {
+    return this.http.get<AttendanceHistoryResponse>(`${this.baseUrl}/roster/${employeeId}/history`, {
+      params: buildHistoryParams(params),
+      withCredentials: true,
+    });
+  }
+
   /** Org-wide roster of every employee's attendance for a day (owners/admins). */
   getRoster(params: RosterParams) {
     let httpParams = new HttpParams()
@@ -118,6 +147,7 @@ export class AttendanceService {
 
     if (params.date) httpParams = httpParams.set('date', params.date);
     if (params.search) httpParams = httpParams.set('search', params.search);
+    if (params.workingFor) httpParams = httpParams.set('workingFor', params.workingFor);
 
     return this.http.get<RosterResponse>(`${this.baseUrl}/roster`, {
       params: httpParams,
@@ -176,5 +206,45 @@ export class AttendanceService {
         withCredentials: true,
       })
       .pipe(map((res): DailyAttendanceSummary => res.data));
+  }
+
+  /* ─── Corrections ──────────────────────────────────────── */
+
+  /** Owners and admins see every request; everyone else sees their own. */
+  getCorrections(params: AttendanceCorrectionParams) {
+    let httpParams = new HttpParams().set('page', params.page).set('limit', params.limit);
+    if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.employeeId) httpParams = httpParams.set('employeeId', params.employeeId);
+    return this.http.get<AttendanceCorrectionsResponse>(`${this.baseUrl}/corrections`, {
+      params: httpParams,
+      withCredentials: true,
+    });
+  }
+
+  requestCorrection(payload: RequestCorrectionPayload): Observable<AttendanceCorrection> {
+    return this.postCorrection('corrections', payload);
+  }
+
+  approveCorrection(id: string): Observable<AttendanceCorrection> {
+    return this.postCorrection(`corrections/${id}/approve`, {});
+  }
+
+  rejectCorrection(id: string, note: string): Observable<AttendanceCorrection> {
+    return this.postCorrection(`corrections/${id}/reject`, { note });
+  }
+
+  cancelCorrection(id: string): Observable<AttendanceCorrection> {
+    return this.postCorrection(`corrections/${id}/cancel`, {});
+  }
+
+  /** Owners and admins: add or void a punch, or change "Working for", at once. */
+  createAdminCorrection(payload: AdminCorrectionPayload): Observable<AttendanceCorrection> {
+    return this.postCorrection('admin-corrections', payload);
+  }
+
+  private postCorrection(path: string, body: object): Observable<AttendanceCorrection> {
+    return this.http
+      .post<AttendanceCorrectionResponse>(`${this.baseUrl}/${path}`, body, { withCredentials: true })
+      .pipe(map((res) => res.data));
   }
 }

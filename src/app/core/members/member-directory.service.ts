@@ -22,7 +22,21 @@ export interface OrgMember {
   };
   /** Teams this member belongs to, alphabetically sorted. Present when fetched from the member listing. */
   teams?: { id: string; name: string }[];
+  /** Client deployments the person is on today. Present when fetched from the member listing. */
+  deployments?: MemberDeployment[];
 }
+
+/** A client deployment a member is on today. `endDate` is `YYYY-MM-DD`, inclusive. */
+export interface MemberDeployment {
+  deploymentId: string;
+  deploymentName: string;
+  clientId: string;
+  clientName: string;
+  endDate: string;
+}
+
+/** Member list `deployment` filter: on no deployment today, on any, or a client id. */
+export const MEMBER_DEPLOYMENT_FILTERS = { internal: 'internal', deployed: 'deployed' } as const;
 
 export type MemberSortField = 'name' | 'email' | 'role' | 'createdAt';
 
@@ -30,6 +44,8 @@ export interface MemberListQuery extends PageQuery {
   /** Only members assigned to this team. */
   teamId?: string | null;
   role?: 'member' | 'admin' | 'owner' | null;
+  /** `internal`, `deployed`, or a client id (deployed to that client today). */
+  deployment?: string | null;
 }
 
 /** The signed-in user's membership in the active organization. */
@@ -47,6 +63,7 @@ interface RawMember {
   organizationId: string;
   role: string;
   createdAt: string;
+  deployments?: MemberDeployment[];
   user: {
     id: string;
     name: string | null;

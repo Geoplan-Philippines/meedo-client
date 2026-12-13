@@ -38,13 +38,13 @@ describe('Sidebar', () => {
       .toEqual(['Workspace', 'Tickets', 'Timekeeping', 'Website']);
     expect(labels()).toEqual([
       'My tickets',
-      'Clients', 'Users', 'Teams', 'Audit log',
+      'Clients', 'Users', 'Teams',
       'Ticket overview', 'Tickets',
-      'Time overview', 'Attendance', 'Timesheet', 'Approvals',
+      'Time overview', 'Attendance', 'Corrections', 'Timesheet', 'Approvals', 'Deployment report',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
     ]);
     const text = element().textContent ?? '';
-    expect(text).not.toMatch(/Dashboard|CRM|See all|Projects|New project/);
+    expect(text).not.toMatch(/Dashboard|CRM|See all|Projects|New project|Audit log/);
   });
 
   it('has no user row', () => {
@@ -67,6 +67,8 @@ describe('Sidebar', () => {
     expect(link('Tickets').getAttribute('href')).toBe('/tickets');
     expect(link('Ticket overview').getAttribute('href')).toBe('/tickets/dashboard');
     expect(link('Time overview').getAttribute('href')).toBe('/timekeeping/dashboard');
+    expect(link('Corrections').getAttribute('href')).toBe('/timekeeping/attendance/corrections');
+    expect(link('Deployment report').getAttribute('href')).toBe('/timekeeping/deployment-report');
     expect(link('Clients').getAttribute('href')).toBe('/clients');
     expect(link('Users').getAttribute('href')).toBe('/settings/users');
     expect(link('Teams').getAttribute('href')).toBe('/settings/teams');
@@ -82,14 +84,14 @@ describe('Sidebar', () => {
     expect(new Set(icons).size).toBe(icons.length);
   });
 
-  it('keeps the admin-only Users, Audit log, Time overview and Approvals hidden from members', () => {
+  it('keeps the admin-only Users, Time overview, Approvals and Deployment report hidden from members', () => {
     isAdmin.set(false);
     fixture.detectChanges();
     expect(labels()).toEqual([
       'My tickets',
       'Clients', 'Teams',
       'Ticket overview', 'Tickets',
-      'Attendance', 'Timesheet',
+      'Attendance', 'Corrections', 'Timesheet',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
     ]);
   });
@@ -112,6 +114,9 @@ describe('Sidebar', () => {
     ['/timekeeping/dashboard', 'Time overview'],
     ['/timekeeping/timesheet', 'Timesheet'],
     ['/timekeeping/timesheet/approval', 'Approvals'],
+    ['/timekeeping/attendance', 'Attendance'],
+    ['/timekeeping/attendance/corrections', 'Corrections'],
+    ['/timekeeping/deployment-report', 'Deployment report'],
     ['/crm/leads', 'Leads'],
     ['/crm/newsletter/subscribers', 'Subscribers'],
     ['/crm/newsletter/campaigns/new', 'Campaigns'],

@@ -55,3 +55,7 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 .env.test
+
+# pnpm (local only; team uses bun)
+pnpm-lock.yaml
+pnpm-workspace.yaml

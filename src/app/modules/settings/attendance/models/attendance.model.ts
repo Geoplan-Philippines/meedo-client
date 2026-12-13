@@ -154,8 +154,6 @@ export interface AttendancePolicy {
   id: string;
   organizationId: string;
   timezone: string;
-  autoClockOutEnabled: boolean;
-  autoClockOutTime: string;
   standardHoursPerDay: number;
   standardHoursPerWeek: number;
   maxHoursPerDay: number;

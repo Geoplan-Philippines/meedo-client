@@ -19,6 +19,8 @@ import { auditTime, finalize, fromEvent } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 import {
   LngLatBounds,
@@ -29,13 +31,22 @@ import {
 } from 'maplibre-gl';
 
 import { AttendanceService } from '../services/attendance.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
 import {
+  AttendanceCorrection,
+  AttendanceCorrectionKind,
   AttendanceEvent,
+  AttendanceRecord,
   AttendanceEventType,
   DailyAttendanceSummary,
   RosterEntry,
 } from '../models/attendance.model';
+import { CorrectionDialog } from '../corrections/correction-dialog/correction-dialog';
+import { MissingTimeOutFlag } from '../shared/missing-time-out-flag';
+import { RecentDays } from '../shared/recent-days';
+import { WorkingForBadge } from '../shared/working-for-badge';
+import { EVENT_TYPE_LABELS, ORIGIN_LABELS, isVoided, manilaDateKey } from '../shared/attendance-punch.util';
 
 /**
  * Marker colors by punch context (field=blue, wfh=yellow, manual office=green,
@@ -80,10 +91,23 @@ const GROUP_PRECISION = 3;
 const FAN_SPACING = 46;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Days listed under "Recent days". */
+const RECENT_DAYS = 14;
 
 @Component({
   selector: 'app-attendance-employee-detail',
-  imports: [ButtonModule, DatePickerModule, ReactiveFormsModule, DatePipe],
+  imports: [
+    ButtonModule,
+    DatePickerModule,
+    ToastModule,
+    ReactiveFormsModule,
+    DatePipe,
+    CorrectionDialog,
+    WorkingForBadge,
+    MissingTimeOutFlag,
+    RecentDays,
+  ],
+  providers: [MessageService],
   templateUrl: './employee-detail.html',
   styleUrl: './employee-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,8 +120,23 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   private readonly themeService = inject(ThemeService);
+  private readonly authService = inject(AuthService);
+  private readonly messageService = inject(MessageService);
 
-  private employeeId = '';
+  /** Owners and admins correct attendance directly from this page. */
+  readonly isAdmin = this.authService.isAdmin;
+  protected readonly originLabels = ORIGIN_LABELS;
+  protected readonly isVoided = isVoided;
+
+  /** Correction dialog state: what it opens on and, for a void, which punch. */
+  readonly correctionVisible = signal(false);
+  readonly correctionKind = signal<AttendanceCorrectionKind>('ADD_PUNCH');
+  readonly correctionTarget = signal<AttendanceEvent | null>(null);
+
+  /** The person's latest attendance days, newest first. */
+  readonly recentDays = signal<AttendanceRecord[]>([]);
+
+  protected employeeId = '';
   private selectedDate: string | undefined;
   private pendingRealtimeRefresh = false;
 
@@ -137,10 +176,20 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
   readonly firstIn = computed(() => this.summary()?.firstIn ?? null);
   readonly lastOut = computed(() => this.summary()?.lastOut ?? null);
   readonly billableHours = computed(() => this.summary()?.billableHours ?? null);
+  /** Every punch of the day, voided ones included (shown struck through). */
   readonly events = computed<AttendanceEvent[]>(() => this.summary()?.events ?? []);
+  readonly liveEventCount = computed(() => this.events().filter((event) => !isVoided(event)).length);
+  readonly workingFor = computed(() => this.summary()?.workingFor ?? null);
+  readonly missingTimeOut = computed(() => this.summary()?.missingTimeOut ?? false);
+  /** The attendance day on screen, `YYYY-MM-DD`, for corrections. */
+  readonly dayKey = computed(() => {
+    const summary = this.summary();
+    return summary ? manilaDateKey(summary.date) : this.toDateParam(this.selectedDay());
+  });
 
+  /** Voided punches stay on the timeline but never on the map. */
   readonly locatedEvents = computed(() =>
-    this.events().filter((e) => e.latitude !== null && e.longitude !== null),
+    this.events().filter((e) => !isVoided(e) && e.latitude !== null && e.longitude !== null),
   );
 
   /**
@@ -275,12 +324,14 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
     this.isToday.set(this.isSelectedDateToday());
 
     this.loadDay(date);
+    this.loadRecentDays();
     fromEvent(this.document, 'visibilitychange')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         if (this.document.visibilityState !== 'visible' || !this.pendingRealtimeRefresh) return;
         this.pendingRealtimeRefresh = false;
         this.loadDay(this.selectedDate, true);
+        this.loadRecentDays();
       });
 
     this.attendanceService.updates$
@@ -294,6 +345,7 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
         if (!(targeted ? affectsEmployee : this.isSelectedDateToday())) return;
         if (this.document.visibilityState === 'visible') {
           this.loadDay(this.selectedDate, true);
+          this.loadRecentDays();
           return;
         }
         this.pendingRealtimeRefresh = true;
@@ -353,6 +405,23 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
     this.shiftDay(1);
   }
 
+  openCorrection(kind: AttendanceCorrectionKind, target: AttendanceEvent | null = null): void {
+    this.correctionKind.set(kind);
+    this.correctionTarget.set(target);
+    this.correctionVisible.set(true);
+  }
+
+  onCorrected(correction: AttendanceCorrection): void {
+    this.messageService.add({ severity: 'success', summary: 'Attendance corrected', detail: correction.summary });
+    this.loadDay(this.selectedDate, true);
+    this.loadRecentDays();
+  }
+
+  /** Jump to a day picked from "Recent days". */
+  selectDay(dateKey: string): void {
+    this.dateControl.setValue(this.parseDateParam(dateKey));
+  }
+
   /** Work-type color for a timeline dot — same vocabulary as the map markers. */
   eventColor(event: AttendanceEvent): string {
     return this.markerColor(event);
@@ -398,6 +467,16 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
       .subscribe({
         next: (summary) => this.summary.set(summary),
         error: (err: unknown) => console.error('Error loading employee attendance:', err),
+      });
+  }
+
+  private loadRecentDays(): void {
+    this.attendanceService
+      .getEmployeeHistory(this.employeeId, { page: 1, limit: RECENT_DAYS })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.recentDays.set(res.data),
+        error: (err: unknown) => console.error('Error loading recent attendance:', err),
       });
   }
 
@@ -534,15 +613,6 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
   }
 
   eventTypeLabel(eventType: AttendanceEventType): string {
-    const labels: Record<AttendanceEventType, string> = {
-      OFFICE_ACCESS: 'Office Access',
-      OFFICE_IN: 'Office In',
-      OFFICE_OUT: 'Office Out',
-      FIELD_IN: 'Field In',
-      FIELD_OUT: 'Field Out',
-      WFH_IN: 'WFH In',
-      WFH_OUT: 'WFH Out',
-    };
-    return labels[eventType] ?? eventType;
+    return EVENT_TYPE_LABELS[eventType] ?? eventType;
   }
 }

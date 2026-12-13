@@ -5,6 +5,21 @@ import { PaginatedApiResponse } from '../../../shared/interface/paginated-respon
 import { TimesheetEntry, TimesheetEntryPayload, TimesheetPeriodLock, TimesheetProject } from './models/timesheet.model';
 import { Timesheet } from './timesheet';
 import { TimesheetService } from './services/timesheet.service';
+import { AttendanceService } from '../attendance/services/attendance.service';
+import { AttendanceHistoryParams } from '../attendance/models/attendance.model';
+
+/** Attendance for the week: the first day was worked for a client, the rest are Internal. */
+const attendanceHistory = (params: AttendanceHistoryParams) =>
+  of({
+    data: [
+      {
+        date: new Date(`${params.fromDate}T00:00:00+08:00`).toISOString(),
+        workingFor: { deploymentId: 'dep-1', deploymentName: 'GIS support', clientId: 'client-1', clientName: 'Manila Electric Company' },
+      },
+      { date: new Date(`${params.toDate}T00:00:00+08:00`).toISOString(), workingFor: null },
+    ],
+    meta: { total: 2, page: 1, limit: 7, lastPage: 1 },
+  });
 
 const emptyEntries: PaginatedApiResponse<TimesheetEntry> = {
   statusCode: 200,
@@ -47,6 +62,7 @@ describe('Timesheet', () => {
     await TestBed.configureTestingModule({
       imports: [Timesheet],
       providers: [
+        { provide: AttendanceService, useValue: { getHistory: attendanceHistory } },
         {
           provide: TimesheetService,
           useValue: {
@@ -91,6 +107,13 @@ describe('Timesheet', () => {
   it('renders without loading every project; row names come from the week\'s entries', () => {
     expect(component).toBeTruthy();
     expect(component.projects()).toEqual([]);
+  });
+
+  it('marks client days on the week header, and only those', () => {
+    fixture.detectChanges();
+    const headers = [...fixture.nativeElement.querySelectorAll('th.col-day')] as HTMLElement[];
+    expect(headers[0].textContent).toContain('Manila Electric Company');
+    expect(headers.slice(1).some((header) => header.querySelector('app-working-for-badge'))).toBe(false);
   });
 
   it('adds a project row and a new entry from the cell modal', () => {

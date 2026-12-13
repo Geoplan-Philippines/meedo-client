@@ -55,27 +55,13 @@
       <section class="rounded-base border border-border bg-surface p-5 flex flex-col gap-4" aria-labelledby="p-general">
         <div class="flex flex-col gap-0.5">
           <h2 id="p-general" class="text-base font-semibold text-heading">General</h2>
-          <p class="text-sm text-muted">Timezone and end-of-day handling.</p>
+          <p class="text-sm text-muted">The timezone attendance days are counted in. Everyone clocks out in Meedo; a day left open for more than 16 hours shows as Missing time-out.</p>
         </div>
         <div class="flex flex-col gap-1.5 sm:max-w-sm">
           <label for="pol-tz" class="text-sm font-medium text-heading">Timezone</label>
           <p-select inputId="pol-tz" formControlName="timezone" [options]="timezoneOptions" optionLabel="label" optionValue="value" [editable]="true" [filter]="true" appendTo="body" styleClass="w-full" />
           <small class="text-muted text-xs">IANA name the org operates in.</small>
         </div>
-
-        <label for="pol-auto" class="flex items-center justify-between gap-3 cursor-pointer border-t border-border pt-4">
-          <span class="flex flex-col">
-            <span class="text-sm font-medium text-heading">Auto clock-out</span>
-            <span class="text-xs text-muted">Close any session still open at the cutoff time.</span>
-          </span>
-          <p-toggleSwitch inputId="pol-auto" formControlName="autoClockOutEnabled" />
-        </label>
-        @if (form.controls.autoClockOutEnabled.value) {
-          <div class="flex flex-col gap-1.5 sm:max-w-[12rem]">
-            <label for="pol-auto-time" class="text-sm font-medium text-heading">Cutoff time</label>
-            <input id="pol-auto-time" type="time" formControlName="autoClockOutTime" class="attendance-time" />
-          </div>
-        }
       </section>
 
       <!-- Standard hours -->

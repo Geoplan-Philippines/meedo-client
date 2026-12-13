@@ -31,7 +31,6 @@ const ownerLinks = [
   'Clients',
   'Users',
   'Teams',
-  'Audit log',
   'Ticket overview',
   'Tickets',
   'Time overview',

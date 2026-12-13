@@ -2,7 +2,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -19,7 +19,14 @@ import { PasswordModule } from 'primeng/password';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { MemberDirectoryService, OrgMember } from '../../../core/members/member-directory.service';
+import { DeploymentClientOption } from '../../../core/deployments/deployment.model';
+import { DeploymentsService } from '../../../core/deployments/deployments.service';
+import {
+  MEMBER_DEPLOYMENT_FILTERS,
+  MemberDeployment,
+  MemberDirectoryService,
+  OrgMember,
+} from '../../../core/members/member-directory.service';
 import { Team } from '../teams/models/teams.model';
 import { TeamsService } from '../teams/services/teams.service';
 import {
@@ -66,6 +73,7 @@ const trimmed = (value: string | null | undefined): string => (value ?? '').trim
     TooltipModule,
     DatePipe,
     ReactiveFormsModule,
+    FormsModule,
   ],
   providers: [MessageService],
   templateUrl: './users.html',
@@ -80,8 +88,24 @@ export class Users {
   private readonly directory = inject(MemberDirectoryService);
   private readonly clipboard = inject(Clipboard);
   private readonly auth = inject(AuthService);
+  private readonly deploymentsService = inject(DeploymentsService);
 
   readonly list = injectListState(USERS_LIST);
+
+  /** Clients with deployments, for the Deployment filter. */
+  private readonly deploymentClients = signal<DeploymentClientOption[]>([]);
+  readonly deploymentFilterOptions = computed(() => [
+    { label: 'Everyone', value: '' },
+    { label: 'Internal only', value: MEMBER_DEPLOYMENT_FILTERS.internal },
+    { label: 'Deployed', value: MEMBER_DEPLOYMENT_FILTERS.deployed },
+    ...this.deploymentClients().map((client) => ({ label: `Deployed to ${client.name}`, value: client.id })),
+  ]);
+  private readonly deploymentDateFormat = new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
   readonly users = pagedList({
     params: () => this.list.query(),
     load: (query) => this.directory.list(query),
@@ -197,6 +221,7 @@ export class Users {
   constructor() {
     this.list.clampToTotal(this.users);
     this.loadInvitations();
+    this.loadDeploymentClients();
   }
 
   loadUsers(): void {
@@ -205,6 +230,28 @@ export class Users {
 
   onSearch(event: Event): void {
     this.list.setSearch((event.target as HTMLInputElement).value);
+  }
+
+  setDeploymentFilter(value: string | null): void {
+    this.list.setFilter('deployment', value ?? '');
+  }
+
+  /** "Manila Electric Company · until Jun 30, 2026" */
+  deploymentLabel(deployment: MemberDeployment): string {
+    const [year, month, day] = deployment.endDate.split('-').map(Number);
+    const until = this.deploymentDateFormat.format(new Date(Date.UTC(year, month - 1, day)));
+    return `${deployment.clientName} · until ${until}`;
+  }
+
+  private loadDeploymentClients(): void {
+    this.deploymentsService
+      .getClientOptions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (clients) => this.deploymentClients.set(clients),
+        // The filter still offers Everyone, Internal only and Deployed.
+        error: () => this.deploymentClients.set([]),
+      });
   }
 
   showEditError(field: keyof typeof this.editMemberForm.controls): boolean {

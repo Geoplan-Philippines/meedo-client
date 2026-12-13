@@ -1,10 +1,12 @@
-export type AuditModule = 'ATTENDANCE' | 'TIMESHEET';
+export type AuditModule = 'ATTENDANCE' | 'TIMESHEET' | 'DEPLOYMENTS';
 
 export type AuditAction =
   | 'CLOCK_IN'
   | 'CLOCK_OUT'
   | 'AUTO_CLOCK_OUT'
   | 'ATTENDANCE_CORRECTION'
+  | 'CORRECTION_REQUESTED'
+  | 'CORRECTION_REJECTED'
   | 'SHIFT_CHANGED'
   | 'SCHEDULE_CHANGED'
   | 'HOLIDAY_CHANGED'
@@ -19,7 +21,14 @@ export type AuditAction =
   | 'REJECTED'
   | 'WEEK_LOCKED'
   | 'WEEK_UNLOCKED'
-  | 'EXPORTED';
+  | 'EXPORTED'
+  | 'DEPLOYMENT_CREATED'
+  | 'DEPLOYMENT_UPDATED'
+  | 'DEPLOYMENT_ARCHIVED'
+  | 'DEPLOYMENT_RESTORED'
+  | 'DEPLOYED_EMPLOYEE_ADDED'
+  | 'DEPLOYED_EMPLOYEE_CHANGED'
+  | 'DEPLOYED_EMPLOYEE_REMOVED';
 
 export interface AuditLogActor {
   id: string;
@@ -83,11 +92,13 @@ export interface AuditLogExportFilters {
 export const MODULE_LABELS: Record<AuditModule, string> = {
   ATTENDANCE: 'Attendance',
   TIMESHEET: 'Timesheet',
+  DEPLOYMENTS: 'Deployments',
 };
 
 export const MODULE_OPTIONS: { label: string; value: AuditModule }[] = [
   { label: 'Attendance', value: 'ATTENDANCE' },
   { label: 'Timesheet', value: 'TIMESHEET' },
+  { label: 'Deployments', value: 'DEPLOYMENTS' },
 ];
 
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -95,6 +106,8 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   CLOCK_OUT: 'Clocked out',
   AUTO_CLOCK_OUT: 'Auto clocked out',
   ATTENDANCE_CORRECTION: 'Attendance correction',
+  CORRECTION_REQUESTED: 'Correction requested',
+  CORRECTION_REJECTED: 'Correction rejected',
   SHIFT_CHANGED: 'Shift changed',
   SCHEDULE_CHANGED: 'Schedule changed',
   HOLIDAY_CHANGED: 'Holiday changed',
@@ -110,11 +123,18 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   WEEK_LOCKED: 'Week locked',
   WEEK_UNLOCKED: 'Week unlocked',
   EXPORTED: 'Exported',
+  DEPLOYMENT_CREATED: 'Deployment created',
+  DEPLOYMENT_UPDATED: 'Deployment updated',
+  DEPLOYMENT_ARCHIVED: 'Deployment archived',
+  DEPLOYMENT_RESTORED: 'Deployment restored',
+  DEPLOYED_EMPLOYEE_ADDED: 'Person deployed',
+  DEPLOYED_EMPLOYEE_CHANGED: 'Deployment dates changed',
+  DEPLOYED_EMPLOYEE_REMOVED: 'Removed from deployment',
 };
 
 export const ACTIONS_BY_MODULE: Record<AuditModule, AuditAction[]> = {
   ATTENDANCE: [
-    'CLOCK_IN', 'CLOCK_OUT', 'AUTO_CLOCK_OUT', 'ATTENDANCE_CORRECTION',
+    'CLOCK_IN', 'CLOCK_OUT', 'AUTO_CLOCK_OUT', 'ATTENDANCE_CORRECTION', 'CORRECTION_REQUESTED', 'CORRECTION_REJECTED',
     'SHIFT_CHANGED', 'SCHEDULE_CHANGED', 'HOLIDAY_CHANGED',
     'SCHEDULE_ASSIGNMENT_CHANGED', 'ATTENDANCE_POLICY_CHANGED', 'BIOMETRIC_SYNC',
   ],
@@ -123,10 +143,21 @@ export const ACTIONS_BY_MODULE: Record<AuditModule, AuditAction[]> = {
     'SUBMITTED', 'APPROVED', 'REJECTED',
     'WEEK_LOCKED', 'WEEK_UNLOCKED', 'EXPORTED',
   ],
+  DEPLOYMENTS: [
+    'DEPLOYMENT_CREATED', 'DEPLOYMENT_UPDATED', 'DEPLOYMENT_ARCHIVED', 'DEPLOYMENT_RESTORED',
+    'DEPLOYED_EMPLOYEE_ADDED', 'DEPLOYED_EMPLOYEE_CHANGED', 'DEPLOYED_EMPLOYEE_REMOVED', 'EXPORTED',
+  ],
 };
 
-export const ALL_ACTIONS = Object.values(ACTIONS_BY_MODULE).flat() as AuditAction[];
+/** Every action once; EXPORTED belongs to more than one module. */
+export const ALL_ACTIONS = [...new Set(Object.values(ACTIONS_BY_MODULE).flat())];
 
-export function moduleSeverity(module: AuditModule): 'info' | 'contrast' {
-  return module === 'ATTENDANCE' ? 'info' : 'contrast';
+const MODULE_SEVERITY: Record<AuditModule, 'info' | 'contrast' | 'secondary'> = {
+  ATTENDANCE: 'info',
+  TIMESHEET: 'contrast',
+  DEPLOYMENTS: 'secondary',
+};
+
+export function moduleSeverity(module: AuditModule): 'info' | 'contrast' | 'secondary' {
+  return MODULE_SEVERITY[module];
 }

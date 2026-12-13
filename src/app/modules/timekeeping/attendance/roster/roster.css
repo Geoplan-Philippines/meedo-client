@@ -30,6 +30,10 @@
   font-size: 0.875rem;
 }
 
+.roster-working-for {
+  min-width: 11rem;
+}
+
 .date-nav {
   display: flex;
   align-items: center;

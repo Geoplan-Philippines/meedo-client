@@ -19,6 +19,17 @@
           maxlength="100"
         />
       </p-iconfield>
+
+      <p-select
+        class="roster-working-for"
+        [ngModel]="list.filters().workingFor"
+        (ngModelChange)="setWorkingFor($event)"
+        [options]="workingForOptions()"
+        optionLabel="label"
+        optionValue="value"
+        ariaLabel="Filter by who the day is for"
+        appendTo="body"
+      />
     }
 
     <div class="date-nav">
@@ -60,6 +71,7 @@
           <th scope="col">Employee name</th>
           <th scope="col" class="hide-md">Employee code</th>
           <th scope="col" class="hide-md">Department</th>
+          <th scope="col">Working for</th>
           <th scope="col">First in</th>
           <th scope="col">Last out</th>
           <th scope="col">Clocked hours</th>
@@ -78,19 +90,32 @@
           </td>
           <td class="hide-md">{{ entry.employeeCode ?? 'None' }}</td>
           <td class="hide-md">{{ entry.department ?? 'None' }}</td>
+          <td>
+            @if (entry.firstIn) {
+              <app-working-for-badge [workingFor]="entry.workingFor" />
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
           <td class="time-cell">{{ entry.firstIn ? (entry.firstIn | date: 'h:mm a') : 'Not yet' }}</td>
-          <td class="time-cell">{{ entry.lastOut ? (entry.lastOut | date: 'h:mm a') : 'Not yet' }}</td>
+          <td class="time-cell">
+            @if (entry.missingTimeOut) {
+              <app-missing-time-out-flag />
+            } @else {
+              {{ entry.lastOut ? (entry.lastOut | date: 'h:mm a') : 'Not yet' }}
+            }
+          </td>
           <td class="hours-cell">{{ entry.clockedHours !== null ? entry.clockedHours + ' Hours' : 'None' }}</td>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="6">
+          <td colspan="7">
             <app-empty-state
               icon="pi pi-clock"
               heading="No attendance yet"
-              [description]="canSearch() && list.search() ? 'No employees match your search. Try different keywords.' : 'No one has clocked in for this day yet.'"
+              [description]="canSearch() && (list.search() || list.filters().workingFor) ? 'No employees match these filters. Try a different search or Working for.' : 'No one has clocked in for this day yet.'"
             />
           </td>
         </tr>

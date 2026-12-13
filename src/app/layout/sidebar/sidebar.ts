@@ -77,9 +77,7 @@ export class Sidebar {
           ? [{ label: 'Users', route: '/settings/users', icon: 'pi-users' }]
           : []),
         { label: 'Teams', route: '/settings/teams', icon: 'pi-sitemap' },
-        ...(this.isAdmin()
-          ? [{ label: 'Audit log', route: '/settings/audit-log', icon: 'pi-history' }]
-          : []),
+        // Audit log is admin-only and opened occasionally, so it lives in Settings > Administration.
       ],
     },
     {
@@ -96,9 +94,13 @@ export class Sidebar {
           ? [{ label: 'Time overview', route: '/timekeeping/dashboard', icon: 'pi-gauge' }]
           : []),
         { label: 'Attendance', route: '/timekeeping/attendance', icon: 'pi-clock' },
+        { label: 'Corrections', route: '/timekeeping/attendance/corrections', icon: 'pi-file-edit' },
         { label: 'Timesheet', route: '/timekeeping/timesheet', icon: 'pi-calendar' },
         ...(this.isAdmin()
-          ? [{ label: 'Approvals', route: '/timekeeping/timesheet/approval', icon: 'pi-check-circle' }]
+          ? [
+              { label: 'Approvals', route: '/timekeeping/timesheet/approval', icon: 'pi-check-circle' },
+              { label: 'Deployment report', route: '/timekeeping/deployment-report', icon: 'pi-briefcase' },
+            ]
           : []),
       ],
     },

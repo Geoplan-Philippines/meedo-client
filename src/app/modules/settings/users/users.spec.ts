@@ -3,6 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
+import { DeploymentsService } from '../../../core/deployments/deployments.service';
 import { MemberDirectoryService, OrgMember } from '../../../core/members/member-directory.service';
 import { TeamsService } from '../teams/services/teams.service';
 import { MemberDetails } from './models/users.model';
@@ -13,6 +14,15 @@ import { Users } from './users';
 const member: OrgMember = {
   id: 'member-1', userId: 'user-1', organizationId: 'org-1', role: 'member', createdAt: '2026-01-01', displayName: 'Ada',
   user: { id: 'user-1', name: 'Ada', email: 'ada@example.com', image: null },
+  deployments: [],
+};
+
+const deployedMember: OrgMember = {
+  id: 'member-2', userId: 'user-2', organizationId: 'org-1', role: 'member', createdAt: '2026-01-02', displayName: 'Grace',
+  user: { id: 'user-2', name: 'Grace', email: 'grace@example.com', image: null },
+  deployments: [{
+    deploymentId: 'dep-1', deploymentName: 'GIS support 2026', clientId: 'client-1', clientName: 'Manila Electric Company', endDate: '2026-06-30',
+  }],
 };
 
 const memberDetails: MemberDetails = {
@@ -25,6 +35,7 @@ describe('Users', () => {
   let fixture: ComponentFixture<Users>;
   const directory = { list: vi.fn() };
   const teams = { list: vi.fn() };
+  const deployments = { getClientOptions: vi.fn() };
   const users = {
     getHikvisionUsers: vi.fn(),
     getMember: vi.fn(),
@@ -36,7 +47,8 @@ describe('Users', () => {
   };
 
   beforeEach(async () => {
-    directory.list.mockReset().mockReturnValue(of({ data: [member], meta: { total: 40, page: 1, limit: 25, lastPage: 2 } }));
+    directory.list.mockReset().mockReturnValue(of({ data: [member, deployedMember], meta: { total: 40, page: 1, limit: 25, lastPage: 2 } }));
+    deployments.getClientOptions.mockReset().mockReturnValue(of([{ id: 'client-1', name: 'Manila Electric Company' }]));
     teams.list.mockReset().mockReturnValue(of({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 0 } }));
     users.getHikvisionUsers.mockReset().mockReturnValue(of([]));
     users.getMember.mockReset().mockReturnValue(of(memberDetails));
@@ -58,6 +70,7 @@ describe('Users', () => {
         { provide: UserService, useValue: users },
         { provide: MemberDirectoryService, useValue: directory },
         { provide: TeamsService, useValue: teams },
+        { provide: DeploymentsService, useValue: deployments },
       ],
     })
     .compileComponents();
@@ -70,7 +83,7 @@ describe('Users', () => {
   });
 
   it('asks for one page of members, newest first, and shows the total', () => {
-    expect(directory.list).toHaveBeenCalledWith({ page: 1, limit: 25, sortField: 'createdAt', sortOrder: 'desc' });
+    expect(directory.list).toHaveBeenCalledWith({ page: 1, limit: 25, sortField: 'createdAt', sortOrder: 'desc', deployment: '' });
     expect(fixture.nativeElement.textContent).toContain('Showing 1 to 25 of 40 users');
     expect(teams.list).not.toHaveBeenCalled();
   });
@@ -79,8 +92,24 @@ describe('Users', () => {
     await TestBed.inject(Router).navigateByUrl('/?page=2&sort=name&dir=asc&q=ada');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(directory.list).toHaveBeenLastCalledWith({ page: 2, limit: 25, search: 'ada', sortField: 'name', sortOrder: 'asc' });
+    expect(directory.list).toHaveBeenLastCalledWith({ page: 2, limit: 25, search: 'ada', sortField: 'name', sortOrder: 'asc', deployment: '' });
     expect(component.list.searchInput()).toBe('ada');
+  });
+
+  it('shows who is deployed and until when, and Internal for everyone else', () => {
+    const rows = [...fixture.nativeElement.querySelectorAll('tbody tr')] as HTMLElement[];
+    expect(rows[0].textContent).toContain('Internal');
+    expect(rows[1].textContent).toContain('Manila Electric Company · until Jun 30, 2026');
+  });
+
+  it('filters by deployment through the URL', async () => {
+    expect(component.deploymentFilterOptions().map((option) => option.label)).toEqual([
+      'Everyone', 'Internal only', 'Deployed', 'Deployed to Manila Electric Company',
+    ]);
+    component.setDeploymentFilter('client-1');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(directory.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, deployment: 'client-1' }));
   });
 
   it('does not call the slow Hikvision device until the edit dialog opens', () => {

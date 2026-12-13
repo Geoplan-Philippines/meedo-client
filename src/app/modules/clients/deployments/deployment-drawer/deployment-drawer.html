@@ -1,0 +1,220 @@
+<p-drawer
+  [visible]="deploymentId() !== null"
+  (visibleChange)="onVisibleChange($event)"
+  position="right"
+  styleClass="deployment-drawer"
+  header="Deployment"
+>
+  @switch (state()) {
+    @case ('loading') {
+      <div class="drawer-state" role="status">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Loading deployment…
+      </div>
+    }
+    @case ('error') {
+      <div class="drawer-state" role="alert">
+        <span>Couldn't load this deployment.</span>
+        <p-button label="Retry" icon="pi pi-refresh" size="small" [text]="true" (onClick)="retry()" />
+      </div>
+    }
+  }
+
+  @if (state() === 'ready' && detail(); as d) {
+    <div class="drawer-body">
+      <section class="block" aria-labelledby="deployment-heading">
+        <div class="block-head">
+          <h2 id="deployment-heading" class="block-title">{{ d.name }}</h2>
+          @if (status(); as s) {
+            <span class="status-chip" [class]="statusTone[s]">{{ statusLabels[s] }}</span>
+          }
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Dates</dt>
+            <dd>{{ formatRange(d.startDate, d.endDate) }}</dd>
+          </div>
+          <div>
+            <dt>Deployed today</dt>
+            <dd>
+              {{ d.deployedTodayCount }}
+              @if (d.headcount !== null) {
+                of {{ d.headcount }} requested
+              }
+            </dd>
+          </div>
+          @if (d.notes) {
+            <div class="facts-wide">
+              <dt>Notes</dt>
+              <dd class="notes">{{ d.notes }}</dd>
+            </div>
+          }
+        </dl>
+        <div class="block-actions">
+          @if (d.isArchived) {
+            <p-button label="Restore" icon="pi pi-replay" size="small" [loading]="isBusy()" (onClick)="restore()" />
+          } @else {
+            <p-button
+              label="Edit"
+              icon="pi pi-pencil"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="isBusy()"
+              (onClick)="editVisible.set(true)"
+            />
+            <p-button
+              label="Archive"
+              icon="pi pi-box"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              [loading]="isBusy()"
+              (onClick)="confirmArchive()"
+            />
+          }
+        </div>
+        @if (d.isArchived) {
+          <p class="hint">Archived deployments are read-only. Restore it to change dates or people.</p>
+        }
+      </section>
+
+      <section class="block" aria-labelledby="deployed-people-heading">
+        <h3 id="deployed-people-heading" class="block-subtitle">People ({{ d.members.length }})</h3>
+
+        @if (d.members.length === 0) {
+          <p class="hint">No one is deployed yet.</p>
+        } @else {
+          <ul class="people">
+            @for (member of d.members; track member.id) {
+              <li class="person">
+                <div class="person-main">
+                  <span class="person-name">{{ personName(member) }}</span>
+                  <span class="person-sub">
+                    {{ member.user.employeeCode || member.user.email }}
+                    @if (member.isDeployedToday) {
+                      <span class="today-chip">Deployed today</span>
+                    }
+                  </span>
+                  @if (editingMemberId() === member.id) {
+                    <form class="edit-dates" [formGroup]="editForm" (ngSubmit)="saveEditing(member)">
+                      <label class="sr-only" [for]="'edit-start-' + member.id">Start date for {{ personName(member) }}</label>
+                      <input
+                        [id]="'edit-start-' + member.id"
+                        class="native-input"
+                        type="date"
+                        formControlName="startDate"
+                        [min]="d.startDate"
+                        [max]="d.endDate"
+                      />
+                      <span aria-hidden="true">–</span>
+                      <label class="sr-only" [for]="'edit-end-' + member.id">End date for {{ personName(member) }}</label>
+                      <input
+                        [id]="'edit-end-' + member.id"
+                        class="native-input"
+                        type="date"
+                        formControlName="endDate"
+                        [min]="d.startDate"
+                        [max]="d.endDate"
+                      />
+                      <p-button type="submit" label="Save" size="small" [loading]="savingMemberId() === member.id" />
+                      <p-button
+                        label="Cancel"
+                        size="small"
+                        severity="secondary"
+                        [text]="true"
+                        [disabled]="savingMemberId() === member.id"
+                        (onClick)="cancelEditing()"
+                      />
+                      @if (editError(); as error) {
+                        <small class="field-error" role="alert">{{ error }}</small>
+                      }
+                    </form>
+                  } @else {
+                    <span class="person-dates">
+                      {{ formatRange(member.startDate, member.endDate) }}
+                      @if (member.clientDayCount > 0) {
+                        · {{ member.clientDayCount }} {{ member.clientDayCount === 1 ? 'day' : 'days' }} recorded
+                      }
+                    </span>
+                  }
+                </div>
+                @if (!d.isArchived && editingMemberId() !== member.id) {
+                  <div class="person-actions">
+                    <p-button
+                      icon="pi pi-calendar"
+                      size="small"
+                      severity="secondary"
+                      [text]="true"
+                      [ariaLabel]="'Change dates for ' + personName(member)"
+                      [disabled]="isBusy()"
+                      (onClick)="startEditing(member)"
+                    />
+                    <p-button
+                      icon="pi pi-times"
+                      size="small"
+                      severity="secondary"
+                      [text]="true"
+                      [ariaLabel]="'Remove ' + personName(member)"
+                      [disabled]="isBusy()"
+                      (onClick)="confirmRemove(member)"
+                    />
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (!d.isArchived) {
+          <form class="add-person" [formGroup]="addForm" (ngSubmit)="addEmployee()" aria-labelledby="add-person-heading">
+            <h4 id="add-person-heading" class="add-title">Deploy someone</h4>
+            <label class="field-label" for="add-person-member">Person</label>
+            <p-autocomplete
+              inputId="add-person-member"
+              formControlName="member"
+              [suggestions]="memberSuggestions()"
+              (completeMethod)="searchMembers($event)"
+              optionLabel="displayName"
+              [forceSelection]="true"
+              [dropdown]="true"
+              [completeOnFocus]="true"
+              placeholder="Search by name or email"
+              appendTo="body"
+              [fluid]="true"
+              [attr.aria-invalid]="addMemberInvalid()"
+            />
+            @if (addMemberInvalid()) {
+              <small class="field-error">Choose a person.</small>
+            }
+            <div class="add-dates">
+              <div class="field">
+                <label class="field-label" for="add-person-start">From</label>
+                <input id="add-person-start" class="native-input" type="date" formControlName="startDate" [min]="d.startDate" [max]="d.endDate" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="add-person-end">To</label>
+                <input id="add-person-end" class="native-input" type="date" formControlName="endDate" [min]="d.startDate" [max]="d.endDate" />
+              </div>
+            </div>
+            <small class="hint">Leave the dates empty to use the deployment's dates ({{ formatRange(d.startDate, d.endDate) }}).</small>
+            @if (addError(); as error) {
+              <p-message severity="error" [text]="error" />
+            }
+            <div class="add-actions">
+              <p-button type="submit" label="Deploy" icon="pi pi-user-plus" size="small" [loading]="isAdding()" />
+            </div>
+          </form>
+        }
+      </section>
+    </div>
+
+    <app-deployment-form-dialog
+      [(visible)]="editVisible"
+      [clientId]="clientId()"
+      [deployment]="d"
+      (saved)="onEdited($event)"
+    />
+  }
+</p-drawer>
+
+<p-confirmdialog />

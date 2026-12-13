@@ -1,0 +1,122 @@
+<p-dialog
+  [header]="title()"
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form class="correction-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (kindOptions().length > 1) {
+      <div class="field">
+        <label class="field-label" for="correction-kind">What to fix</label>
+        <p-select
+          inputId="correction-kind"
+          formControlName="kind"
+          [options]="kindOptions()"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          (onChange)="onKindChange($event.value)"
+          styleClass="w-full"
+        />
+      </div>
+    }
+
+    @switch (kind()) {
+      @case ('ADD_PUNCH') {
+        <div class="field">
+          <label class="field-label" for="correction-event-type">Punch</label>
+          <p-select
+            inputId="correction-event-type"
+            formControlName="eventType"
+            [options]="eventTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Choose a clock-in or clock-out"
+            appendTo="body"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="correction-date">Date</label>
+            <input id="correction-date" class="native-input" type="date" formControlName="date" [max]="today" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="correction-time">Time</label>
+            <input id="correction-time" class="native-input" type="time" formControlName="time" required />
+          </div>
+        </div>
+        <p class="field-hint">Times are Asia/Manila. A clock-out must be within 16 hours of its clock-in.</p>
+      }
+      @case ('CHANGE_ACCOUNT') {
+        <div class="field">
+          <label class="field-label" for="correction-day">Day</label>
+          <input id="correction-day" class="native-input" type="date" formControlName="date" [max]="today" required />
+        </div>
+      }
+      @case ('VOID_PUNCH') {
+        @if (targetEvent(); as event) {
+          <p class="void-target">
+            <i class="pi pi-ban" aria-hidden="true"></i>
+            Void <strong>{{ eventTypeLabels[event.eventType] }}</strong> at
+            {{ event.timestamp | date: 'MMM d, y, h:mm a' : '+0800' }}. It stays on record, marked void, and stops counting.
+          </p>
+        }
+      }
+    }
+
+    @if (showsWorkingFor()) {
+      <div class="field">
+        <label class="field-label" for="correction-working-for">Working for</label>
+        <p-select
+          inputId="correction-working-for"
+          formControlName="workingFor"
+          [options]="workingForOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose Internal or a client"
+          [loading]="isLoadingDeployments()"
+          appendTo="body"
+          styleClass="w-full"
+        />
+        <p class="field-hint">Clients listed are the deployments this person was on that day.</p>
+      </div>
+    }
+
+    <div class="field">
+      <label class="field-label" for="correction-reason">Reason</label>
+      <textarea
+        id="correction-reason"
+        pTextarea
+        rows="3"
+        formControlName="reason"
+        [maxlength]="reasonMaxLength"
+        [attr.aria-invalid]="reasonInvalid()"
+        [attr.aria-describedby]="reasonInvalid() ? 'correction-reason-error' : null"
+        placeholder="What happened?"
+        class="w-full"
+      ></textarea>
+      @if (reasonInvalid()) {
+        <small id="correction-reason-error" class="field-error">Give a reason for the correction.</small>
+      }
+    </div>
+
+    @if (errorMessage(); as message) {
+      <p-message severity="error" [text]="message" role="alert" />
+    }
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [text]="true" [disabled]="isSaving()" (onClick)="close()" />
+      <p-button
+        type="submit"
+        [label]="submitLabel()"
+        [icon]="kind() === 'VOID_PUNCH' ? 'pi pi-ban' : 'pi pi-check'"
+        [severity]="kind() === 'VOID_PUNCH' ? 'danger' : 'primary'"
+        [loading]="isSaving()"
+      />
+    </div>
+  </form>
+</p-dialog>

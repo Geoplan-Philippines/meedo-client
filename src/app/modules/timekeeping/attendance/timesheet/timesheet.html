@@ -8,6 +8,21 @@
       @if (expectedLabel(); as expected) {
         <span class="today-status-hint">Expected {{ expected }} · {{ expectedModeLabel() }}</span>
       }
+      @if (showsWorkingFor() && isWorkingForLocked()) {
+        <span class="today-status-hint">Working for</span>
+        <app-working-for-badge [workingFor]="dayWorkingFor()" />
+      }
+    </div>
+  }
+
+  @if (missingTimeOutLabel(); as missing) {
+    <div class="missing-time-out" role="status">
+      <p-message severity="warn">
+        <span class="missing-time-out-text">
+          {{ missing }} Request a correction to add it, or ask an owner or admin.
+        </span>
+        <p-button label="Request a correction" size="small" [text]="true" (onClick)="openCorrectionRequest()" />
+      </p-message>
     </div>
   }
 
@@ -67,6 +82,13 @@
       />
     </div>
 
+    <p class="correction-links">
+      Missed a punch or chose the wrong client?
+      <button type="button" class="link-button" (click)="openCorrectionRequest()">Request a correction</button>
+      <span aria-hidden="true">·</span>
+      <a routerLink="/timekeeping/attendance/corrections" class="link-button">My corrections</a>
+    </p>
+
     <p class="location-status" [class.location-status--ready]="locationStatus() === 'ready'">
       @switch (locationStatus()) {
         @case ('pending') {
@@ -95,6 +117,8 @@
   <app-attendance-roster />
 </app-page>
 
+<app-correction-dialog [(visible)]="correctionDialogVisible" mode="request" (saved)="onCorrectionRequested()" />
+
 <!-- ─── Work Type / confirmation dialog ─────────────────── -->
 <p-dialog
   [header]="dialogTitle()"
@@ -106,11 +130,47 @@
   [style]="{ width: '28rem' }"
   styleClass="worktype-dialog"
 >
-  <!-- Step 1: choose a work type -->
+  <!-- Step 1: choose who the day is for (deployed people only), then a work type -->
   @if (dialogStep() === 'select') {
+    @if (needsWorkingForChoice()) {
+      <fieldset class="working-for">
+        <legend class="working-for-legend">Working for</legend>
+        <div class="working-for-options">
+          @for (option of workingForOptions(); track option.value) {
+            <label class="working-for-option" [class.working-for-option--selected]="workingForChoice() === option.value">
+              <input
+                type="radio"
+                name="working-for"
+                [value]="option.value"
+                [checked]="workingForChoice() === option.value"
+                (change)="chooseWorkingFor(option.value)"
+              />
+              <span class="working-for-label">{{ option.label }}</span>
+              @if (option.detail) {
+                <span class="working-for-detail">{{ option.detail }}</span>
+              }
+            </label>
+          }
+        </div>
+        <p class="working-for-hint" id="working-for-hint">
+          Your first clock-in sets this for the whole day.
+        </p>
+      </fieldset>
+    } @else if (showsWorkingFor() && isWorkingForLocked()) {
+      <p class="working-for-locked">
+        Working for <strong>{{ chosenWorkingForLabel() }}</strong> today, set by your first clock-in.
+      </p>
+    }
+
     <div class="worktype-list">
       @for (option of workTypes; track option.type) {
-        <button type="button" class="worktype-row" (click)="selectWorkType(option)">
+        <button
+          type="button"
+          class="worktype-row"
+          [disabled]="!canChooseWorkType()"
+          [attr.aria-describedby]="needsWorkingForChoice() ? 'working-for-hint' : null"
+          (click)="selectWorkType(option)"
+        >
           <span class="worktype-icon"><i [class]="option.icon"></i></span>
           <span class="worktype-label">{{ option.label }}</span>
           <i class="pi pi-arrow-right worktype-arrow"></i>
@@ -136,6 +196,9 @@
             {{ dialogMode() === 'in' ? 'Clock in' : 'Clock out' }}: {{ option.label }}
           </p>
           <p class="confirm-time">{{ now() | date: 'EEEE, MMM d • h:mm a' }}</p>
+          @if (dialogMode() === 'in' && chosenWorkingForLabel(); as workingFor) {
+            <p class="confirm-time">Working for {{ workingFor }}</p>
+          }
         </div>
       </div>
 

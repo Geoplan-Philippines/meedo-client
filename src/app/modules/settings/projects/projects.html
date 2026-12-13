@@ -9,6 +9,10 @@
     </nav>
   }
 
+  @if (tabsClientId(); as clientId) {
+    <app-client-tabs pageTabs [clientId]="clientId" />
+  }
+
   @if (isAdmin()) {
     <p-button pageActions label="Add project" icon="pi pi-plus" (onClick)="creating.set(true)" />
   } @else {

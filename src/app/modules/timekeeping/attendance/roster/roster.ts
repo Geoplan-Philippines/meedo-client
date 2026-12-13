@@ -18,9 +18,14 @@ import { auditTime, finalize, fromEvent } from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { SelectModule } from 'primeng/select';
 
 import { AttendanceService } from '../services/attendance.service';
-import { RosterEntry } from '../models/attendance.model';
+import { RosterEntry, WORKING_FOR_INTERNAL } from '../models/attendance.model';
+import { DeploymentClientOption } from '../../../../core/deployments/deployment.model';
+import { DeploymentsService } from '../../../../core/deployments/deployments.service';
+import { MissingTimeOutFlag } from '../shared/missing-time-out-flag';
+import { WorkingForBadge } from '../shared/working-for-badge';
 
 import { ListPaginator } from '../../../../shared/ui/list-paginator/list-paginator';
 import { injectListState } from '../../../../shared/data/url-list-state';
@@ -41,8 +46,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     TableModule,
     ButtonModule,
     DatePickerModule,
+    SelectModule,
     FormsModule,
     DatePipe,
+    WorkingForBadge,
+    MissingTimeOutFlag,
   ],
   templateUrl: './roster.html',
   styleUrl: './roster.css',
@@ -53,10 +61,23 @@ export class Roster implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly deploymentsService = inject(DeploymentsService);
 
+  /** Page, page size, search, day and "Working for" live in the URL (`rosterPage`, `rosterQ`, `rosterDate`...). */
+  readonly list = injectListState({
+    pageSize: 10,
+    prefix: 'roster',
+    filters: { date: null as string | null, workingFor: '' },
+  });
 
-  /** Page, page size, search and day live in the URL (`rosterPage`, `rosterQ`, `rosterDate`...). */
-  readonly list = injectListState({ pageSize: 10, prefix: 'roster', filters: { date: null as string | null } });
+  /** Clients with deployments, for the "Working for" filter. */
+  private readonly clientOptions = signal<DeploymentClientOption[]>([]);
+  private clientOptionsRequested = false;
+  readonly workingForOptions = computed(() => [
+    { label: 'Everyone', value: '' },
+    { label: 'Internal', value: WORKING_FOR_INTERNAL },
+    ...this.clientOptions().map((client) => ({ label: client.name, value: client.id })),
+  ]);
 
   readonly entries = signal<RosterEntry[]>([]);
   readonly totalRecords = signal(0);
@@ -88,6 +109,15 @@ export class Roster implements OnInit {
       this.selectedDate();
       untracked(() => this.fetchRoster());
     });
+
+    // Only managers see everyone, so only they get the "Working for" filter.
+    effect(() => {
+      if (this.canSearch()) untracked(() => this.loadClientOptions());
+    });
+  }
+
+  setWorkingFor(value: string | null): void {
+    this.list.setFilter('workingFor', value ?? '');
   }
 
   onSearch(event: Event): void {
@@ -149,6 +179,22 @@ export class Roster implements OnInit {
     });
   }
 
+  private loadClientOptions(): void {
+    if (this.clientOptionsRequested) return;
+    this.clientOptionsRequested = true;
+    this.deploymentsService
+      .getClientOptions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (options) => this.clientOptions.set(options),
+        error: (err: unknown) => {
+          // The filter still offers Everyone and Internal.
+          console.error('Error loading deployment clients:', err);
+          this.clientOptionsRequested = false;
+        },
+      });
+  }
+
   private shiftDay(deltaDays: number): void {
     const next = new Date(this.selectedDate().getTime() + deltaDays * DAY_MS);
     next.setHours(0, 0, 0, 0);
@@ -167,6 +213,7 @@ export class Roster implements OnInit {
         limit: this.rows(),
         date: this.toDateParam(this.selectedDate()),
         search: this.list.search() || undefined,
+        workingFor: this.list.filters().workingFor || undefined,
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),

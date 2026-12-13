@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { orgAdminGuard } from '../../core/auth/org-admin.guard';
+
 export const timekeepingRoutes: Routes = [
   {
     path: '',
@@ -24,6 +26,11 @@ export const timekeepingRoutes: Routes = [
       import('./attendance/attendance').then((m) => m.Attendance),
   },
   {
+    path: 'attendance/corrections',
+    loadComponent: () =>
+      import('./attendance/corrections/corrections').then((m) => m.Corrections),
+  },
+  {
     path: 'attendance/:employeeId',
     loadComponent: () =>
       import('./attendance/employee-detail/employee-detail').then((m) => m.EmployeeDetail),
@@ -42,6 +49,12 @@ export const timekeepingRoutes: Routes = [
     path: 'timesheet/approval/review',
     loadComponent: () =>
       import('./timesheet/review/timesheet-review').then((m) => m.TimesheetReview),
+  },
+  {
+    path: 'deployment-report',
+    canActivate: [orgAdminGuard],
+    loadComponent: () =>
+      import('./deployment-report/deployment-report').then((m) => m.DeploymentReport),
   },
   {
     path: 'timesheet/approval',

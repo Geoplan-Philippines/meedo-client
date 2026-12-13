@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
 
+import { orgAdminGuard } from '../../core/auth/org-admin.guard';
+
 /**
  * Client pages reuse Customers, Projects and Tickets:
  *   /clients                                        -> All Clients (Customers)
  *   /clients/:clientId                              -> Projects for one client
+ *   /clients/:clientId/deployments                  -> Deployments for one client (owners and admins)
  *   /clients/:clientId/projects/:projectId           -> Project detail in the Projects screen
  *   /clients/:clientId/projects/:projectId/tickets  -> Tickets (list/board) for one project
  */
@@ -24,6 +27,11 @@ export const clientsRoutes: Routes = [
     pathMatch: 'full',
     data: { preload: true },
     loadComponent: () => import('../settings/projects/projects').then((m) => m.Projects),
+  },
+  {
+    path: ':clientId/deployments',
+    canActivate: [orgAdminGuard],
+    loadComponent: () => import('./deployments/deployments').then((m) => m.ClientDeployments),
   },
   {
     path: ':clientId/projects/:projectId',

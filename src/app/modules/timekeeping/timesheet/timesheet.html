@@ -76,6 +76,9 @@
               <th scope="col" class="col-day" [class.col-day--today]="isToday(day)" [class.col-day--future]="isFuture(day)">
                 <span class="day-name">{{ day | date: 'EEE' }}</span>
                 <span class="day-date">{{ day | date: 'M/d' }}</span>
+                @if (clientDay(day); as client) {
+                  <span class="day-client"><app-working-for-badge [workingFor]="client" /></span>
+                }
               </th>
             }
             <th scope="col" class="col-actions"><span class="ds-sr-only">Actions</span></th>

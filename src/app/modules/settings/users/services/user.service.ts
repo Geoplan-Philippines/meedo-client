@@ -22,6 +22,8 @@ export const USERS_LIST: ListStateConfig = {
   sortField: 'createdAt',
   sortOrder: 'desc',
   sortFields: ['name', 'email', 'role', 'createdAt'],
+  /** `deployment`: '' for everyone, else a member list deployment filter. */
+  filters: { deployment: '' },
 };
 
 /**

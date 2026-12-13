@@ -37,7 +37,8 @@ export type ManualEventType =
 /** Where the work happened, as chosen in the Work Type dialog. */
 export type WorkType = 'HOME' | 'OFFICE' | 'FIELD';
 
-export type AttendanceOrigin = 'BIOMETRICS' | 'MANUAL';
+/** How a punch was recorded. AUTO is the retired automatic time-out (old rows only). */
+export type AttendanceOrigin = 'BIOMETRICS' | 'MANUAL' | 'CORRECTION' | 'AUTO';
 
 export interface AttendanceEvent {
   id: string;
@@ -46,10 +47,31 @@ export interface AttendanceEvent {
   eventType: AttendanceEventType;
   origin: AttendanceOrigin;
   timestamp: string;
+  /** The attendance day this punch belongs to (an overnight clock-out keeps its clock-in's day). */
+  attendanceDate: string;
   latitude: number | null;
   longitude: number | null;
+  /** "Working for" chosen on an app clock-in. */
+  deploymentId: string | null;
+  /** Set when an admin voided the punch; voided punches don't count. */
+  voidedAt: string | null;
+  voidReason: string | null;
+  correctionId: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** The client deployment a day is charged to. A day with none is Internal. */
+export interface WorkingFor {
+  deploymentId: string;
+  deploymentName: string;
+  clientId: string;
+  clientName: string;
+}
+
+/** "Internal" or the client's name. */
+export function workingForLabel(workingFor: WorkingFor | null | undefined): string {
+  return workingFor ? workingFor.clientName : 'Internal';
 }
 
 /**
@@ -97,6 +119,9 @@ export interface AttendanceRecord {
   lastOut: string | null;
   billableHours: number | null;
   status: AttendanceDayStatus;
+  workingFor: WorkingFor | null;
+  /** Open for more than 16 hours without a clock-out. */
+  missingTimeOut: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -108,11 +133,16 @@ export interface DailyAttendanceSummary {
   lastOut: string | null;
   billableHours: number | null;
   status: AttendanceDayStatus;
+  workingFor: WorkingFor | null;
+  /** True once an app clock-in set the day's account; later clock-ins reuse it. */
+  isWorkingForLocked: boolean;
+  missingTimeOut: boolean;
+  /** Every punch of the day, voided ones included (marked by `voidedAt`). */
   events: AttendanceEvent[];
 }
 
 export interface AttendanceRealtimeUpdate {
-  reasons: Array<'biometric' | 'manual' | 'auto-clock-out'>;
+  reasons: Array<'biometric' | 'manual' | 'correction'>;
   affected?: AttendanceUpdateTarget[];
   timestamp: string;
 }
@@ -124,9 +154,10 @@ export interface AttendanceUpdateTarget {
 
 export interface RecordAttendanceEventPayload {
   eventType: ManualEventType;
-  timestamp?: string;
   latitude?: number;
   longitude?: number;
+  /** Clock-ins only: a deployment id, null for Internal, omitted when the person has no deployments. */
+  deploymentId?: string | null;
 }
 
 export interface AttendanceHistoryParams {
@@ -153,13 +184,20 @@ export interface RosterEntry {
   lastOut: string | null;
   clockedHours: number | null;
   status: AttendanceDayStatus;
+  workingFor: WorkingFor | null;
+  missingTimeOut: boolean;
 }
+
+/** Roster "Working for" filter: everyone, Internal only, or one client's id. */
+export const WORKING_FOR_INTERNAL = 'internal';
 
 export interface RosterParams {
   page: number;
   limit: number;
   date?: string;
   search?: string;
+  /** `internal` or a client id. */
+  workingFor?: string;
 }
 
 /** Roster meta carries `viewerIsManager` so members can hide the employee search. */
@@ -251,3 +289,74 @@ export interface TardinessMeta extends PaginationMeta {
 export interface TardinessResponse extends ApiResponse<TardinessEntry[]> {
   meta: TardinessMeta;
 }
+
+/* ─── Deployments at clock-in ───────────────────────────── */
+
+export type ActiveDeploymentsResponse = ApiResponse<WorkingFor[]>;
+
+/* ─── Corrections ───────────────────────────────────────── */
+
+export type AttendanceCorrectionKind = 'ADD_PUNCH' | 'VOID_PUNCH' | 'CHANGE_ACCOUNT';
+export type AttendanceCorrectionStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface CorrectionPerson {
+  id: string;
+  name: string | null;
+  email: string;
+}
+
+export interface AttendanceCorrection {
+  id: string;
+  kind: AttendanceCorrectionKind;
+  status: AttendanceCorrectionStatus;
+  eventType: ManualEventType | null;
+  timestamp: string | null;
+  targetEvent: { id: string; eventType: AttendanceEventType; timestamp: string; origin: AttendanceOrigin } | null;
+  /** `YYYY-MM-DD` of the day a CHANGE_ACCOUNT applies to. */
+  attendanceDate: string | null;
+  setsWorkingFor: boolean;
+  workingFor: WorkingFor | null;
+  reason: string;
+  employee: CorrectionPerson & { employeeCode: string | null };
+  requestedBy: CorrectionPerson | null;
+  decidedBy: CorrectionPerson | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+  /** One plain sentence, e.g. "Add Field in at Dec 10, 2026, 8:00 AM". */
+  summary: string;
+}
+
+export interface AttendanceCorrectionParams {
+  page: number;
+  limit: number;
+  status?: AttendanceCorrectionStatus;
+  employeeId?: string;
+}
+
+/** What an employee may ask for. `deploymentId` undefined leaves "Working for" alone. */
+export interface RequestCorrectionPayload {
+  kind: 'ADD_PUNCH' | 'CHANGE_ACCOUNT';
+  eventType?: ManualEventType;
+  timestamp?: string;
+  attendanceDate?: string;
+  deploymentId?: string | null;
+  reason: string;
+}
+
+/** A direct owner/admin correction, applied at once. */
+export interface AdminCorrectionPayload {
+  employeeId: string;
+  kind: AttendanceCorrectionKind;
+  eventType?: ManualEventType;
+  timestamp?: string;
+  attendanceDate?: string;
+  deploymentId?: string | null;
+  targetEventId?: string;
+  reason: string;
+}
+
+export const CORRECTION_REASON_MAX_LENGTH = 500;
+
+export type AttendanceCorrectionResponse = ApiResponse<AttendanceCorrection>;
+export type AttendanceCorrectionsResponse = PaginatedApiResponse<AttendanceCorrection>;

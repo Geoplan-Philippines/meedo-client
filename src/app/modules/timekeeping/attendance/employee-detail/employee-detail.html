@@ -1,3 +1,5 @@
+<p-toast />
+
 <main class="detail-page">
   <header class="detail-topbar">
     <nav class="crumbs" aria-label="Breadcrumb">
@@ -35,13 +37,45 @@
   </header>
 
   <header class="page-header">
-    <h1 class="page-title">{{ employeeName() ?? 'Attendance' }}</h1>
-    <p class="page-subtitle">
-      {{ selectedDay() | date: 'fullDate' }}
-      @if (employeeMeta(); as meta) {
-        <span class="meta-sep" aria-hidden="true">·</span> {{ meta }}
+    <div class="page-header-text">
+      <h1 class="page-title">{{ employeeName() ?? 'Attendance' }}</h1>
+      <p class="page-subtitle">
+        {{ selectedDay() | date: 'fullDate' }}
+        @if (employeeMeta(); as meta) {
+          <span class="meta-sep" aria-hidden="true">·</span> {{ meta }}
+        }
+      </p>
+      @if (summary()?.firstIn) {
+        <p class="page-flags">
+          <span class="flag-label">Working for</span>
+          <app-working-for-badge [workingFor]="workingFor()" />
+          @if (missingTimeOut()) {
+            <app-missing-time-out-flag />
+          }
+        </p>
       }
-    </p>
+    </div>
+    @if (isAdmin()) {
+      <div class="page-header-actions">
+        <p-button
+          label="Add punch"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="openCorrection('ADD_PUNCH')"
+        />
+        <p-button
+          label="Change Working for"
+          icon="pi pi-building"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!summary()?.firstIn"
+          (onClick)="openCorrection('CHANGE_ACCOUNT')"
+        />
+      </div>
+    }
   </header>
 
   <section class="summary-grid" aria-live="polite">
@@ -63,8 +97,8 @@
     <div class="timeline-section">
       <header class="section-header">
         <h2 class="section-title">Timeline</h2>
-        @if (!isLoading() && events().length > 0) {
-          <span class="section-count">{{ events().length }}</span>
+        @if (!isLoading() && liveEventCount() > 0) {
+          <span class="section-count">{{ liveEventCount() }}</span>
         }
       </header>
 
@@ -91,19 +125,44 @@
         } @else {
           <ul class="timeline">
             @for (event of events(); track event.id) {
-              <li class="timeline-item">
+              <li class="timeline-item" [class.timeline-item--voided]="isVoided(event)">
                 <span class="timeline-time">{{ event.timestamp | date: 'h:mm a' }}</span>
                 <span class="timeline-rail">
                   <span class="timeline-dot" [style.--dot]="eventColor(event)"></span>
                 </span>
                 <div class="timeline-main">
-                  <span class="timeline-type">{{ eventTypeLabel(event.eventType) }}</span>
+                  <span class="timeline-type">
+                    @if (isVoided(event)) {
+                      <s>{{ eventTypeLabel(event.eventType) }}</s>
+                      <span class="voided-chip">Voided</span>
+                    } @else {
+                      {{ eventTypeLabel(event.eventType) }}
+                    }
+                  </span>
                   @if (event.origin === 'BIOMETRICS') {
-                    <span class="timeline-origin" title="From biometric device">
-                      <i class="pi pi-id-card" aria-hidden="true"></i> Biometric
+                    <span class="timeline-origin">
+                      <i class="pi pi-id-card" aria-hidden="true"></i> {{ originLabels[event.origin] }}
+                    </span>
+                  } @else if (event.origin !== 'MANUAL') {
+                    <span class="timeline-origin">
+                      <i class="pi pi-file-edit" aria-hidden="true"></i> {{ originLabels[event.origin] }}
                     </span>
                   }
+                  @if (isVoided(event) && event.voidReason) {
+                    <span class="timeline-note">Reason: {{ event.voidReason }}</span>
+                  }
                 </div>
+                @if (isAdmin() && !isVoided(event)) {
+                  <p-button
+                    class="timeline-action"
+                    label="Void"
+                    size="small"
+                    severity="secondary"
+                    [text]="true"
+                    [ariaLabel]="'Void ' + eventTypeLabel(event.eventType) + ' at ' + (event.timestamp | date: 'h:mm a')"
+                    (onClick)="openCorrection('VOID_PUNCH', event)"
+                  />
+                }
               </li>
             }
           </ul>
@@ -137,4 +196,30 @@
       </div>
     </div>
   </section>
+  <section class="recent-section" aria-labelledby="recent-days-heading">
+    <header class="section-header">
+      <h2 id="recent-days-heading" class="section-title">Recent days</h2>
+    </header>
+    <div class="recent-panel">
+      <app-recent-days
+        [days]="recentDays()"
+        [selectedDate]="dayKey()"
+        caption="Recent attendance days. Pick a day to see its timeline."
+        (daySelected)="selectDay($event)"
+      />
+    </div>
+  </section>
 </main>
+
+@if (isAdmin()) {
+  <app-correction-dialog
+    [(visible)]="correctionVisible"
+    mode="admin"
+    [employeeId]="employeeId"
+    [employeeName]="employeeName()"
+    [initialKind]="correctionKind()"
+    [initialDate]="dayKey()"
+    [targetEvent]="correctionTarget()"
+    (saved)="onCorrected($event)"
+  />
+}

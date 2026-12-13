@@ -704,3 +704,10 @@ button.grid-cell--value.grid-cell--future:hover {
   color: var(--text-heading);
   white-space: pre;
 }
+
+.day-client {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.25rem;
+  max-width: 100%;
+}

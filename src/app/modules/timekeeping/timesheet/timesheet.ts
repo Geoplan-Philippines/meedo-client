@@ -36,6 +36,10 @@ import { TableModule } from 'primeng/table';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { MessageModule } from 'primeng/message';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
+import { AttendanceService } from '../attendance/services/attendance.service';
+import { WorkingFor } from '../attendance/models/attendance.model';
+import { WorkingForBadge } from '../attendance/shared/working-for-badge';
+import { manilaDateKey } from '../attendance/shared/attendance-punch.util';
 interface TimesheetDayEntry {
   localId: string;
   entryId?: string;
@@ -149,6 +153,7 @@ function stripHtml(value: string): string {
     TimesheetEntryForm,
     TimesheetWorkSelector,
     ArchivedTag,
+    WorkingForBadge,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './timesheet.html',
@@ -168,6 +173,11 @@ export class Timesheet implements OnInit {
   private readonly timesheetService = inject(TimesheetService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly attendanceService = inject(AttendanceService);
+
+  /** Client days of the week (`YYYY-MM-DD` → client), from attendance. Internal days are left out. */
+  readonly clientDays = signal<ReadonlyMap<string, WorkingFor>>(new Map());
+  private clientDaysRequestId = 0;
 
   readonly selectedDate = signal<Date>(new Date(manilaTodayKey()+'T12:00:00'));
   readonly selectedWeek = computed(() => startOfWeek(this.selectedDate()));
@@ -280,6 +290,7 @@ export class Timesheet implements OnInit {
   loadWeek(): void {
     this.isLoading.set(true);
     this.lockMessage.set(null);
+    this.loadClientDays();
 
     forkJoin({
       entries: this.timesheetService.getEntries(this.periodStart(), this.periodEnd()),
@@ -299,6 +310,32 @@ export class Timesheet implements OnInit {
         error: (err: unknown) => {
           console.error('Error loading timesheet:', err);
           this.messageService.add({ severity: 'error', summary: 'Timesheet not loaded', detail: 'Try again.' });
+        },
+      });
+  }
+
+  /** The client a day was worked for, or null for Internal and days without attendance. */
+  clientDay(day: Date): WorkingFor | null {
+    return this.clientDays().get(toDateInputValue(day)) ?? null;
+  }
+
+  /** Read-only hint on the week grid; the timesheet still works if it fails. */
+  private loadClientDays(): void {
+    const requestId = ++this.clientDaysRequestId;
+    this.attendanceService
+      .getHistory({ page: 1, limit: 7, fromDate: this.periodStart(), toDate: this.periodEnd() })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (response) => {
+          if (requestId !== this.clientDaysRequestId) return;
+          const days = new Map<string, WorkingFor>();
+          for (const record of response.data) {
+            if (record.workingFor) days.set(manilaDateKey(record.date), record.workingFor);
+          }
+          this.clientDays.set(days);
+        },
+        error: () => {
+          if (requestId === this.clientDaysRequestId) this.clientDays.set(new Map());
         },
       });
   }

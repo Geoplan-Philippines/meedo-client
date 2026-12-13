@@ -14,28 +14,41 @@ import { auditTime, finalize, interval } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { MessageModule } from 'primeng/message';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { RouterLink } from '@angular/router';
 
 import { AttendanceService } from '../services/attendance.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { Roster } from '../roster/roster';
 import { AttendanceStatusBadge } from '../shared/attendance-status-badge';
 import { expectedSourceLabel, formatHours } from '../shared/attendance-status.util';
+import { EVENT_TYPE_LABELS, isVoided, manilaDateKey } from '../shared/attendance-punch.util';
+import { WorkingForBadge } from '../shared/working-for-badge';
+import { CorrectionDialog } from '../corrections/correction-dialog/correction-dialog';
 import {
   AttendanceEvent,
   AttendanceEventType,
+  AttendanceRecord,
   AttendanceSource,
   DailyAttendanceSummary,
   ManualEventType,
   WorkType,
+  WorkingFor,
+  workingForLabel,
 } from '../models/attendance.model';
 
 import { PageLayout } from '../../../../shared/ui/page-layout/page-layout';
+import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
 /** Clock tick driving the live "elapsed" counter while clocked in. */
 const CLOCK_TICK_MS = 1_000;
 /** Minimum gap between reverse-geocode calls — OSM Nominatim allows ≤ 1 req/s. */
 const GEOCODE_MIN_INTERVAL_MS = 2_000;
+/** Recent days checked for a missing time-out on load. */
+const RECENT_DAYS_CHECKED = 7;
+/** The "Working for" choice meaning Internal (a deployment choice is its id). */
+const INTERNAL_CHOICE = 'internal';
 
 interface WorkTypeOption {
   readonly type: WorkType;
@@ -50,7 +63,19 @@ type PunchMode = 'in' | 'out';
 
 @Component({
   selector: 'app-attendance-timesheet',
-  imports: [PageLayout, ButtonModule, DialogModule, ToastModule, DatePipe, Roster, AttendanceStatusBadge],
+  imports: [
+    PageLayout,
+    ButtonModule,
+    DialogModule,
+    MessageModule,
+    ToastModule,
+    DatePipe,
+    RouterLink,
+    Roster,
+    AttendanceStatusBadge,
+    WorkingForBadge,
+    CorrectionDialog,
+  ],
   providers: [MessageService],
   templateUrl: './timesheet.html',
   styleUrl: './timesheet.css',
@@ -123,7 +148,61 @@ export class Timesheet implements OnInit {
   readonly firstIn = computed(() => this.summary()?.firstIn ?? null);
   readonly lastOut = computed(() => this.summary()?.lastOut ?? null);
   readonly billableHours = computed(() => this.summary()?.billableHours ?? null);
-  private readonly events = computed<AttendanceEvent[]>(() => this.summary()?.events ?? []);
+  /** The day's punches that count (voided ones are kept on record but ignored). */
+  private readonly events = computed<AttendanceEvent[]>(() =>
+    (this.summary()?.events ?? []).filter((event) => !isVoided(event)),
+  );
+  /** `YYYY-MM-DD` of the day on screen: an overnight day still open, else today. */
+  private readonly summaryDateKey = computed(() => {
+    const date = this.summary()?.date;
+    return date ? manilaDateKey(date) : manilaDateKey();
+  });
+
+  /* ─── Working for ─────────────────────────────────────── */
+
+  readonly internalChoice = INTERNAL_CHOICE;
+  /** Client deployments the user is on today; empty means every day is Internal. */
+  readonly activeDeployments = signal<WorkingFor[]>([]);
+  /** The day's account, once a clock-in set it. */
+  readonly dayWorkingFor = computed(() => this.summary()?.workingFor ?? null);
+  readonly isWorkingForLocked = computed(() => this.summary()?.isWorkingForLocked ?? false);
+  /** Deployed people pick Internal or a client before their first clock-in of the day. */
+  readonly needsWorkingForChoice = computed(() => this.activeDeployments().length > 0 && !this.isWorkingForLocked());
+  /** Show the day's account on the page once it's set, or when the user could work for a client. */
+  readonly showsWorkingFor = computed(() => this.isWorkingForLocked() || this.activeDeployments().length > 0);
+  /** `internal` or a deployment id; null until chosen. */
+  readonly workingForChoice = signal<string | null>(null);
+  readonly workingForOptions = computed(() => {
+    const deployments = this.activeDeployments();
+    const perClient = new Map<string, number>();
+    deployments.forEach((d) => perClient.set(d.clientId, (perClient.get(d.clientId) ?? 0) + 1));
+    return [
+      { value: INTERNAL_CHOICE, label: 'Internal', detail: 'Geoplan work' },
+      ...deployments.map((d) => ({
+        value: d.deploymentId,
+        label: d.clientName,
+        detail: (perClient.get(d.clientId) ?? 0) > 1 ? d.deploymentName : null,
+      })),
+    ];
+  });
+  readonly chosenWorkingForLabel = computed(() => {
+    if (this.isWorkingForLocked()) return workingForLabel(this.dayWorkingFor());
+    const choice = this.workingForChoice();
+    if (!choice) return null;
+    return this.workingForOptions().find((option) => option.value === choice)?.label ?? null;
+  });
+
+  /* ─── Corrections ─────────────────────────────────────── */
+
+  readonly correctionDialogVisible = signal(false);
+  /** Recent days left open for more than 16 hours. */
+  readonly missingTimeOutDays = signal<AttendanceRecord[]>([]);
+  readonly missingTimeOutLabel = computed(() => {
+    const days = this.missingTimeOutDays();
+    if (days.length === 0) return null;
+    const dates = days.map((day) => manilaDateKey(day.date)).join(', ');
+    return `Your attendance on ${dates} has no clock-out.`;
+  });
 
   /** Today's schedule-derived grade (status, expected hours, work mode). */
   readonly status = computed(() => this.summary()?.status ?? null);
@@ -173,19 +252,21 @@ export class Timesheet implements OnInit {
 
   ngOnInit(): void {
     this.loadSummary(false);
+    this.loadActiveDeployments();
+    this.loadMissingTimeOuts();
     this.watchLocation();
 
     this.attendanceService.updates$
       .pipe(auditTime(500), takeUntilDestroyed(this.destroyRef))
       .subscribe((update) => {
         const userId = this.authService.currentUser()?.id;
-        const now = new Date();
-        const today = `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`;
-        if (!update.affected?.length || update.affected.some(
-          (target) => target.employeeId === userId && target.date === today,
-        )) {
+        // The day on screen may be yesterday's overnight shift; a punch may also start today.
+        const watchedDates = new Set([this.summaryDateKey(), manilaDateKey()]);
+        const mine = update.affected?.filter((target) => target.employeeId === userId) ?? [];
+        if (!update.affected?.length || mine.some((target) => watchedDates.has(target.date))) {
           this.loadSummary(true);
         }
+        if (!update.affected?.length || mine.length > 0) this.loadMissingTimeOuts();
       });
 
     interval(CLOCK_TICK_MS)
@@ -259,7 +340,27 @@ export class Timesheet implements OnInit {
     this.dialogMode.set('in');
     this.dialogStep.set('select');
     this.selectedWorkType.set(null);
+    this.workingForChoice.set(null);
     this.dialogVisible.set(true);
+  }
+
+  chooseWorkingFor(choice: string): void {
+    this.workingForChoice.set(choice);
+  }
+
+  /** Work type buttons wait for the "Working for" choice when one is needed. */
+  readonly canChooseWorkType = computed(() => !this.needsWorkingForChoice() || this.workingForChoice() !== null);
+
+  openCorrectionRequest(): void {
+    this.correctionDialogVisible.set(true);
+  }
+
+  onCorrectionRequested(): void {
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Request sent',
+      detail: 'An owner or admin will review it. Follow it under Corrections.',
+    });
   }
 
   openTimeOut(): void {
@@ -282,6 +383,7 @@ export class Timesheet implements OnInit {
   }
 
   selectWorkType(option: WorkTypeOption): void {
+    if (!this.canChooseWorkType()) return;
     this.selectedWorkType.set(option);
     this.dialogStep.set('confirm');
   }
@@ -299,12 +401,18 @@ export class Timesheet implements OnInit {
     const option = this.selectedWorkType();
     if (!option) return;
 
-    const eventType = this.dialogMode() === 'in' ? option.inEvent : option.outEvent;
+    const isIn = this.dialogMode() === 'in';
+    const eventType = isIn ? option.inEvent : option.outEvent;
     const coords = this.coords();
 
     this.isPunching.set(true);
     this.attendanceService
-      .recordEvent({ eventType, latitude: coords?.latitude, longitude: coords?.longitude })
+      .recordEvent({
+        eventType,
+        latitude: coords?.latitude,
+        longitude: coords?.longitude,
+        ...(isIn && this.needsWorkingForChoice() ? { deploymentId: this.chosenDeploymentId() } : {}),
+      })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isPunching.set(false)),
@@ -326,10 +434,19 @@ export class Timesheet implements OnInit {
           this.messageService.add({
             severity: 'error',
             summary: 'Attendance not saved',
-            detail: 'Try again.',
+            detail: apiErrorMessage(err, 'Try again.'),
+            life: 8000,
           });
+          // A conflict means the day's account changed elsewhere; show what it is now.
+          this.loadSummary(true);
         },
       });
+  }
+
+  /** The chosen deployment, or null for Internal. */
+  private chosenDeploymentId(): string | null {
+    const choice = this.workingForChoice();
+    return !choice || choice === INTERNAL_CHOICE ? null : choice;
   }
 
   /* ─── Data loading ───────────────────────────────────── */
@@ -358,6 +475,27 @@ export class Timesheet implements OnInit {
       });
   }
 
+  private loadActiveDeployments(): void {
+    this.attendanceService
+      .getActiveDeployments()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (deployments) => this.activeDeployments.set(deployments),
+        error: (err: unknown) => console.error('Error loading active deployments:', err),
+      });
+  }
+
+  /** Flag recent days that never got a clock-out, so the user can ask for a fix. */
+  private loadMissingTimeOuts(): void {
+    this.attendanceService
+      .getHistory({ page: 1, limit: RECENT_DAYS_CHECKED })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.missingTimeOutDays.set(res.data.filter((day) => day.missingTimeOut)),
+        error: (err: unknown) => console.error('Error checking recent attendance:', err),
+      });
+  }
+
   /* ─── Helpers ────────────────────────────────────────── */
 
   private workTypeForSource(source: AttendanceSource): WorkTypeOption {
@@ -365,16 +503,7 @@ export class Timesheet implements OnInit {
   }
 
   private eventTypeLabel(eventType: AttendanceEventType): string {
-    const labels: Record<AttendanceEventType, string> = {
-      OFFICE_ACCESS: 'Office access',
-      OFFICE_IN: 'Office in',
-      OFFICE_OUT: 'Office out',
-      FIELD_IN: 'Field in',
-      FIELD_OUT: 'Field out',
-      WFH_IN: 'Home in',
-      WFH_OUT: 'Home out',
-    };
-    return labels[eventType] ?? eventType;
+    return EVENT_TYPE_LABELS[eventType] ?? eventType;
   }
 
   private formatTime(iso: string): string {

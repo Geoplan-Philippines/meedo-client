@@ -24,7 +24,7 @@ import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { ColumnChooser } from '../shared/column-chooser';
 import { ColumnOption, loadColumns, saveColumns } from '../shared/column-visibility';
-import { downloadBlob, filenameFromDisposition } from '../shared/download-blob';
+import { downloadBlob, filenameFromDisposition } from '../../../shared/utils/download-blob';
 import { apiErrorMessage } from '../shared/api-errors';
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
