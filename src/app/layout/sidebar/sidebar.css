@@ -29,6 +29,10 @@
     transition: width 200ms ease-in-out, flex-basis 200ms ease-in-out;
   }
 
+  .sidebar-nav {
+    scrollbar-gutter: stable;
+  }
+
   :host(.sidebar-collapsed) {
     width: 4.75rem;
     flex-basis: 4.75rem;
