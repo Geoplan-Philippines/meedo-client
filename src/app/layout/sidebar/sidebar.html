@@ -51,7 +51,7 @@
     [queryParams]="item.queryParams ?? null"
     appPrefetch
     [class]="isActive(item)
-      ? 'bg-selected text-heading font-medium'
+      ? 'bg-selected text-primary font-medium'
       : 'text-body hover:bg-hover hover:text-heading'"
     class="sidebar-link flex items-center gap-2.5 px-2.5 py-1.5 rounded-base text-sm transition-colors cursor-pointer"
     [attr.aria-current]="isActive(item) ? 'page' : null"
