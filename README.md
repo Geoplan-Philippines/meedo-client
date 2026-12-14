@@ -49,7 +49,7 @@ notifications socket origin. `scripts/configure-api-url.cjs` writes it into
 `new URL(apiBaseUrl).origin`. The socket client appends `/notifications` as its
 namespace, so `/api/v1` must not be part of the socket URL.
 
-The existing deploy workflow passes its production API_URL on master and staging
+The existing deploy workflow passes its production API_URL on main and staging
 API_URL on staging. No new repository variable or secret is required. The source
 environment and Docker argument retain their staging default for local builds.
 To check replacement without Docker, run `node scripts/configure-api-url.cjs
