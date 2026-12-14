@@ -1,0 +1,189 @@
+.day-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.as-of {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-right: 0.25rem;
+}
+
+.as-of--live {
+  color: var(--color-muted-success-foreground);
+}
+
+.live-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-muted-success-foreground);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-muted-success-foreground) 60%, transparent);
+  animation: pulse 2s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-muted-success-foreground) 55%, transparent); }
+  70% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-muted-success-foreground) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-muted-success-foreground) 0%, transparent); }
+}
+
+:host ::ng-deep .day-nav .p-datepicker { width: 9.5rem; }
+:host ::ng-deep .day-nav .p-datepicker-input { width: 100%; font-size: 0.875rem; }
+
+/* ─── Panels / table cards ─────────────────────────────── */
+.panel { display: flex; flex-direction: column; }
+
+/* Panels sit on the page; the table rows carry the dividers. */
+.table-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-block: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.toolbar-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.window-label {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Status dots inside the roster filter options. */
+:host ::ng-deep .table-toolbar .p-togglebutton-content { gap: 0.375rem; }
+
+/* PrimeNG IconField search; .section-search in design-system.css sets the width. */
+.section-search { align-self: center; }
+.section-search--sm { width: 14rem; }
+.section-search--md { width: 17rem; }
+
+/* Section toolbar controls match the page toolbar: 36px tall, 14px text. */
+.table-toolbar .p-inputtext { min-height: var(--control-h); }
+:host ::ng-deep .table-toolbar .p-togglebutton {
+  min-height: var(--control-h);
+  font-size: 0.875rem;
+}
+
+/* ─── Table (mirrors the roster table treatment) ───────── */
+.th-content { display: flex; align-items: center; gap: 0.25rem; }
+
+/* ─── Rows ─────────────────────────────────────────────── */
+.board-row { cursor: pointer; }
+.board-row:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+
+.name-cell { line-height: 1.3; }
+.cell-name { display: block; font-weight: 600; color: var(--color-heading); }
+.cell-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-cell, .hours-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Availability pill, same treatment as the status badges. Available uses the
+   success pair; Unavailable uses the neutral badge pair. Both pairs are tuned
+   for AA in light and dark (styles.css). */
+.avail {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
+}
+
+.avail--on {
+  background: var(--muted-success);
+  color: var(--muted-success-foreground);
+}
+
+/* Rank badge. */
+.rank-col { width: 3rem; text-align: center; }
+.rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank--top {
+  background: var(--color-muted-warning);
+  color: var(--color-muted-warning-foreground);
+  border-radius: var(--radius-pill);
+}
+
+.late-days { font-weight: 600; color: var(--color-heading); }
+.on-time { color: var(--color-muted); }
+
+/* ─── Responsive ───────────────────────────────────────── */
+@media (max-width: 768px) {
+  .table-toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar-controls { justify-content: space-between; }
+  .section-search, .section-search--sm, .section-search--md { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}
+
+.row-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
+}

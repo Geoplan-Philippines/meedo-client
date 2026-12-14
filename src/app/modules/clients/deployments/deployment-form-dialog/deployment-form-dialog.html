@@ -1,0 +1,101 @@
+<p-dialog
+  [header]="isEdit() ? 'Edit deployment' : 'Add deployment'"
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  [modal]="true"
+  [draggable]="false"
+  [closeOnEscape]="!isSaving()"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form class="deployment-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label class="field-label" for="deployment-name">Name</label>
+      <input
+        id="deployment-name"
+        pInputText
+        formControlName="name"
+        [maxlength]="nameMaxLength"
+        autocomplete="off"
+        placeholder="e.g. Meralco GIS support 2026"
+        [attr.aria-invalid]="showError('name')"
+        [attr.aria-describedby]="showError('name') ? 'deployment-name-error' : null"
+      />
+      @if (showError('name')) {
+        <small id="deployment-name-error" class="field-error">Enter a name of up to {{ nameMaxLength }} characters.</small>
+      }
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label" for="deployment-start">Start date</label>
+        <input
+          id="deployment-start"
+          class="native-input"
+          type="date"
+          formControlName="startDate"
+          [attr.aria-invalid]="showError('startDate')"
+          [attr.aria-describedby]="showError('startDate') ? 'deployment-start-error' : null"
+        />
+        @if (showError('startDate')) {
+          <small id="deployment-start-error" class="field-error">Choose the start date.</small>
+        }
+      </div>
+      <div class="field">
+        <label class="field-label" for="deployment-end">End date</label>
+        <input
+          id="deployment-end"
+          class="native-input"
+          type="date"
+          formControlName="endDate"
+          [attr.aria-invalid]="showError('endDate') || showRangeError()"
+          [attr.aria-describedby]="showError('endDate') || showRangeError() ? 'deployment-end-error' : null"
+        />
+        @if (showError('endDate')) {
+          <small id="deployment-end-error" class="field-error">Choose the end date.</small>
+        } @else if (showRangeError()) {
+          <small id="deployment-end-error" class="field-error">The end date can't be before the start date.</small>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="deployment-headcount">Headcount <span class="optional">(optional)</span></label>
+      <p-inputnumber
+        inputId="deployment-headcount"
+        formControlName="headcount"
+        [min]="1"
+        [max]="headcountMax"
+        [useGrouping]="false"
+        [fluid]="true"
+        ariaDescribedBy="deployment-headcount-hint"
+      />
+      <small id="deployment-headcount-hint" class="hint">How many people the client asked for. Shown next to who is deployed today.</small>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="deployment-notes">Notes <span class="optional">(optional)</span></label>
+      <textarea
+        id="deployment-notes"
+        pTextarea
+        rows="3"
+        formControlName="notes"
+        [maxlength]="notesMaxLength"
+        placeholder="Contract or PO number, site, contact person"
+      ></textarea>
+    </div>
+
+    @if (isEdit()) {
+      <p class="hint">Dates can't shrink past anyone's deployment, or past days already recorded as working for this client.</p>
+    }
+
+    @if (errorMessage(); as message) {
+      <p-message severity="error" [text]="message" />
+    }
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [text]="true" [disabled]="isSaving()" (onClick)="close()" />
+      <p-button type="submit" [label]="isEdit() ? 'Save changes' : 'Add deployment'" [loading]="isSaving()" />
+    </div>
+  </form>
+</p-dialog>

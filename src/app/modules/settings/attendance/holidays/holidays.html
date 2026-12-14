@@ -1,0 +1,255 @@
+<app-page heading="Holidays" subtitle="The company holiday calendar. Recurring holidays repeat every year; the rest apply to their year only.">
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <a routerLink="/settings/attendance" class="hover:text-primary transition-colors">Attendance</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Holidays</span>
+  </nav>
+
+  <a pageBreadcrumb routerLink="/settings/attendance" class="back-link inline-flex items-center gap-1.5 w-fit font-medium text-muted hover:text-primary transition-colors">
+    <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+    Back to Attendance settings
+  </a>
+  <div pageActions class="page-actions-row">
+      <p-button label="Import" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="openImport()" />
+      <p-button label="New holiday" icon="pi pi-plus" (onClick)="openCreate()" />
+
+  </div>
+
+
+  <!-- Year navigator -->
+  <div class="flex items-center gap-2">
+    <p-button icon="pi pi-chevron-left" severity="secondary" text rounded ariaLabel="Previous year" (onClick)="changeYear(-1)" [disabled]="isLoading()" />
+    <span class="text-lg font-semibold text-heading tabular-nums min-w-[4ch] text-center">{{ year() }}</span>
+    <p-button icon="pi pi-chevron-right" severity="secondary" text rounded ariaLabel="Next year" (onClick)="changeYear(1)" [disabled]="isLoading()" />
+    @if (!isLoading()) {
+      <span class="ml-2 text-sm text-muted">{{ holidays.total() }} {{ holidays.total() === 1 ? 'holiday' : 'holidays' }}</span>
+      @if (holidays.total() > 0) {
+        <p-button
+          label="Clear year"
+          icon="pi pi-trash"
+          severity="danger"
+          text size="small"
+          class="ml-auto"
+          (onClick)="openClearYear()"
+        />
+      }
+    }
+  </div>
+
+  @if (error() || holidays.error()) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>{{ error() || 'Couldn\'t load holidays. Try again.' }}</span>
+      <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="load()" [disabled]="isLoading()" />
+    </p-message>
+  }
+
+  @if (!holidays.loaded()) {
+    <div class="ds-table-skeleton" role="status">
+      <span class="ds-sr-only">Loading holidays…</span>
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton-row"><p-skeleton width="10rem" height="0.75rem" /><p-skeleton width="16rem" height="0.75rem" /></div>
+      }
+    </div>
+  } @else if (holidays.total() === 0) {
+    <app-empty-state icon="pi pi-flag" [heading]="'No holidays for ' + year()" description="Add holidays one at a time, or import a country's public holidays for the year and adjust from there.">
+      <div class="flex items-center gap-2">
+        <p-button label="Import {{ year() }}" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="openImport()" />
+        <p-button label="New holiday" icon="pi pi-plus" (onClick)="openCreate()" />
+      </div>
+    </app-empty-state>
+  } @else {
+    <div>
+      <p-table
+        class="ds-table"
+        [value]="holidays.rows()"
+        [lazy]="true"
+        (onLazyLoad)="list.onLazyLoad($event)"
+        [sortField]="list.sortField()"
+        [sortOrder]="list.tableSortOrder()"
+        [loading]="holidays.loading()"
+        dataKey="id"
+        [rowHover]="true"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th scope="col" class="w-px whitespace-nowrap">Date</th>
+            <th scope="col">Holiday</th>
+            <th scope="col" class="hidden sm:table-cell">Type</th>
+            <th scope="col" class="hidden md:table-cell">Repeats</th>
+            <th scope="col" class="text-right"><span class="ds-sr-only">Actions</span></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-holiday>
+          <tr>
+            <td class="whitespace-nowrap">
+              <div class="flex flex-col leading-tight">
+                <span class="font-medium text-heading tabular-nums">{{ localDate(holiday.date) | date: 'MMM d' }}</span>
+                <span class="text-xs text-muted">{{ localDate(holiday.date) | date: 'EEEE' }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="flex items-center gap-2">
+                <span class="text-heading">{{ holiday.name }}</span>
+                @if (holiday.isRecurring) {
+                  <i class="pi pi-refresh text-[11px] text-muted sm:hidden" pTooltip="Repeats yearly" role="img" aria-label="Repeats yearly"></i>
+                }
+              </div>
+            </td>
+            <td class="hidden sm:table-cell">
+              <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium" [class]="typeBadgeClass(holiday.type)">
+                {{ typeLabel(holiday.type) }}
+              </span>
+            </td>
+            <td class="hidden md:table-cell">
+              @if (holiday.isRecurring) {
+                <span class="inline-flex items-center gap-1 text-sm text-body">
+                  <i class="pi pi-refresh text-[11px]" aria-hidden="true"></i> Every year
+                </span>
+              } @else {
+                <span class="text-sm text-muted">Once</span>
+              }
+            </td>
+            <td class="text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-0.5">
+                <p-button icon="pi pi-pencil" severity="secondary" text rounded size="small" [ariaLabel]="'Edit ' + holiday.name" pTooltip="Edit" tooltipPosition="top" (onClick)="openEdit(holiday)" />
+                <p-button icon="pi pi-trash" severity="danger" text rounded size="small" [ariaLabel]="'Delete ' + holiday.name" pTooltip="Delete" tooltipPosition="top" (onClick)="askDelete(holiday)" />
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <app-list-paginator
+        [total]="holidays.total()"
+        [page]="list.page()"
+        [pageSize]="list.pageSize()"
+        itemLabel="items"
+        (pageChange)="list.onPage($event)"
+      />
+    </div>
+  }
+</app-page>
+
+<!-- Create / edit -->
+<p-dialog
+  [visible]="isDialogOpen()"
+  (visibleChange)="$event ? null : closeDialog()"
+  [modal]="true" [draggable]="false" [resizable]="false"
+  [closable]="!isSaving()"
+  [style]="{ width: '460px', maxWidth: '95vw', maxHeight: '90vh' }"
+  [header]="dialogMode() === 'create' ? 'New holiday' : 'Edit holiday'"
+>
+  <form id="holiday-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <label for="holiday-name" class="text-sm font-medium text-heading">Name</label>
+        <span class="text-xs text-muted" aria-live="polite">{{ nameLength() }} / 150</span>
+      </div>
+      <input id="holiday-name" pInputText formControlName="name" autocomplete="off" maxlength="150" placeholder="e.g. Independence Day" />
+      @if (form.controls.name.invalid && form.controls.name.touched) {
+        <small class="text-destructive">Name is required.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="holiday-date" class="text-sm font-medium text-heading">Date</label>
+      <p-datepicker inputId="holiday-date" formControlName="date" dateFormat="D, M d, yy" [showIcon]="true" appendTo="body" styleClass="w-full" />
+      @if (form.controls.date.invalid && form.controls.date.touched) {
+        <small class="text-destructive">Pick a date.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="holiday-type" class="text-sm font-medium text-heading">Type</label>
+      <p-select inputId="holiday-type" formControlName="type" [options]="typeOptions" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+    </div>
+
+    <label for="holiday-recurring" class="flex items-center justify-between gap-3 cursor-pointer">
+      <span class="flex flex-col">
+        <span class="text-sm font-medium text-heading">Repeats every year</span>
+        <span class="text-xs text-muted">On the same month and day, regardless of year.</span>
+      </span>
+      <p-toggleSwitch inputId="holiday-recurring" formControlName="isRecurring" />
+    </label>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
+    <button pButton type="submit" form="holiday-form" [label]="dialogMode() === 'create' ? 'Add holiday' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Import -->
+<p-dialog
+  [visible]="isImportOpen()"
+  (visibleChange)="$event ? null : closeImport()"
+  [modal]="true" [draggable]="false" [resizable]="false"
+  [closable]="!isImporting()"
+  [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '90vh' }"
+  header="Import public holidays"
+>
+  <form id="holiday-import-form" [formGroup]="importForm" (ngSubmit)="runImport()" class="flex flex-col gap-4" novalidate>
+    <p class="text-sm text-muted">
+      Fetches the year's public holidays for a country and adds any that are new. Existing dates are left untouched, and every imported holiday comes in as "Regular" so you can adjust the type after.
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label for="import-year" class="text-sm font-medium text-heading">Year</label>
+        <p-select inputId="import-year" formControlName="year" [options]="yearOptions" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="import-country" class="text-sm font-medium text-heading">Country</label>
+        <p-select inputId="import-country" formControlName="countryCode" [options]="countryOptions" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" />
+      </div>
+    </div>
+    @if (importResult(); as result) {
+      <div class="rounded-base border border-border bg-muted-success/40 p-3 text-sm text-muted-success-foreground flex items-center gap-2">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        Imported {{ result.imported }} new, skipped {{ result.skipped }} already on file.
+      </div>
+    }
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Close" severity="secondary" text (onClick)="closeImport()" [disabled]="isImporting()" />
+    <button pButton type="submit" form="holiday-import-form" label="Import" icon="pi pi-download" [loading]="isImporting()" [disabled]="isImporting()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Clear whole year -->
+<p-dialog
+  [visible]="isClearOpen()"
+  (visibleChange)="$event ? null : cancelClearYear()"
+  [modal]="true" [draggable]="false" [resizable]="false"
+  [closable]="!isClearing()"
+  [style]="{ width: '440px', maxWidth: '95vw' }"
+  [header]="'Clear ' + year() + ' holidays'"
+>
+  <p class="text-sm text-body">
+    Delete all <strong class="text-heading">{{ holidays.total() }}</strong> {{ holidays.total() === 1 ? 'holiday' : 'holidays' }} in
+    <strong class="text-heading">{{ year() }}</strong>? Other years are not affected. This can't be undone.
+  </p>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="cancelClearYear()" [disabled]="isClearing()" />
+    <p-button [label]="'Delete ' + year() + ' holidays'" severity="danger" (onClick)="confirmClearYear()" [loading]="isClearing()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Delete -->
+<p-dialog
+  [visible]="!!holidayToDelete()"
+  (visibleChange)="$event ? null : cancelDelete()"
+  [modal]="true" [draggable]="false" [resizable]="false"
+  [closable]="!isDeleting()"
+  [style]="{ width: '420px', maxWidth: '95vw' }"
+  header="Delete holiday"
+>
+  <p class="text-sm text-body">
+    Delete <strong class="text-heading">{{ holidayToDelete()?.name }}</strong>? This can't be undone.
+  </p>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="cancelDelete()" [disabled]="isDeleting()" />
+    <p-button label="Delete" severity="danger" (onClick)="confirmDelete()" [loading]="isDeleting()" />
+  </ng-template>
+</p-dialog>

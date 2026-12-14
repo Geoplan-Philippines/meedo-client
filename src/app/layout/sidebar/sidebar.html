@@ -7,32 +7,36 @@
 }
 
 <aside
-  class="absolute inset-y-0 left-0 z-40 w-64 bg-background border-r border-border transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 md:h-full overflow-y-auto"
+  id="app-sidebar"
+  class="sidebar-shell absolute inset-y-0 left-0 z-40 w-64 bg-chrome border-r border-divider transform transition-[transform,width] duration-200 ease-in-out md:relative md:translate-x-0 md:h-full md:overflow-visible overflow-y-auto"
   [class.-translate-x-full]="!layoutService.sidebarOpen()"
   [class.translate-x-0]="layoutService.sidebarOpen()"
+  [attr.aria-label]="layoutService.sidebarCollapsed() ? 'Collapsed main navigation' : 'Main navigation'"
 >
-  <nav class="flex flex-col gap-6 p-4">
-    @for (section of navSections(); track section.title) {
+  <nav class="sidebar-nav flex flex-col gap-5 px-3 py-4 min-h-full md:h-full md:overflow-y-auto">
+    @for (section of sections(); track $index) {
       <div>
-        <h3 class="mb-2 px-3 text-xs font-semibold tracking-wider text-body uppercase opacity-70">
-          {{ section.title }}
-        </h3>
-        <ul class="flex flex-col gap-1">
-          @for (item of section.items; track item.route) {
+        @if (section.title) {
+          <h3 class="sidebar-section-title mb-1 px-2.5 text-xs font-medium text-muted">
+            {{ section.title }}
+          </h3>
+        }
+        <ul class="flex flex-col gap-px">
+          @for (item of section.items; track item.label) {
             <li>
-              <a
-                [routerLink]="item.route"
-                routerLinkActive="bg-primary text-primary-foreground font-medium"
-                [routerLinkActiveOptions]="{ exact: false }"
-                #rla="routerLinkActive"
-                [class]="rla.isActive ? 'bg-primary text-primary-foreground' : 'text-body hover:bg-secondary hover:text-secondary-foreground'"
-                class="flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors cursor-pointer"
-                [attr.aria-current]="rla.isActive ? 'page' : null"
-                (click)="layoutService.closeSidebar()"
-              >
-                <i [class]="'pi ' + item.icon + ' text-base w-4 text-center'"></i>
-                <span class="truncate">{{ item.label }}</span>
-              </a>
+              @if (isGroup(item)) {
+                <div class="sidebar-group-label flex items-center gap-2.5 px-2.5 py-1.5 text-sm text-body" [id]="'nav-group-' + item.label">
+                  <i [class]="'pi ' + item.icon + ' text-base w-4 text-center shrink-0 opacity-60'" aria-hidden="true"></i>
+                  <span class="sidebar-label truncate">{{ item.label }}</span>
+                </div>
+                <ul class="sidebar-sublist" [attr.aria-labelledby]="'nav-group-' + item.label">
+                  @for (child of item.children; track child.route) {
+                    <li><ng-container *ngTemplateOutlet="navLink; context: { $implicit: child }" /></li>
+                  }
+                </ul>
+              } @else {
+                <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
+              }
             </li>
           }
         </ul>
@@ -40,3 +44,26 @@
     }
   </nav>
 </aside>
+
+<ng-template #navLink let-item>
+  <a
+    [routerLink]="item.route"
+    [queryParams]="item.queryParams ?? null"
+    appPrefetch
+    [class]="isActive(item)
+      ? 'bg-selected text-primary font-medium'
+      : 'text-body hover:bg-hover hover:text-heading'"
+    class="sidebar-link flex items-center gap-2.5 px-2.5 py-1.5 rounded-base text-sm transition-colors cursor-pointer"
+    [attr.aria-current]="isActive(item) ? 'page' : null"
+    [attr.title]="layoutService.sidebarCollapsed() ? item.label : null"
+    (click)="layoutService.closeSidebar()"
+  >
+    <i
+      [class]="'pi ' + item.icon + ' text-base w-4 text-center shrink-0'"
+      [class.opacity-60]="!isActive(item)"
+      [class.text-primary]="isActive(item)"
+      aria-hidden="true"
+    ></i>
+    <span class="sidebar-label truncate">{{ item.label }}</span>
+  </a>
+</ng-template>

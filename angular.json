@@ -2,7 +2,6 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm",
     "analytics": false
   },
   "newProjectRoot": "projects",
@@ -19,6 +18,10 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "allowedCommonJsDependencies": [
+              "maplibre-gl",
+              "markdown-it-task-lists"
+            ],
             "assets": [
               {
                 "glob": "**/*",
@@ -26,7 +29,12 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              {
+                "input": "node_modules/maplibre-gl/dist/maplibre-gl.css",
+                "bundleName": "maplibre-gl",
+                "inject": false
+              }
             ]
           },
           "configurations": {
@@ -45,8 +53,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "15kB",
+                  "maximumError": "40kB"
                 }
               ],
               "outputHashing": "all"
@@ -55,6 +63,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "verify": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.dev.ts",
+                  "with": "src/environments/environment.verify.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -66,13 +85,21 @@
               "buildTarget": "meedo-v3:build:production"
             },
             "development": {
-              "buildTarget": "meedo-v3:build:development"
+              "buildTarget": "meedo-v3:build:development",
+              "proxyConfig": "proxy.conf.json"
+            },
+            "verify": {
+              "buildTarget": "meedo-v3:build:verify",
+              "proxyConfig": "proxy.verify.cjs"
             }
           },
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runnerConfig": true
+          }
         }
       }
     }

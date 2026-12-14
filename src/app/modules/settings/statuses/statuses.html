@@ -1,0 +1,249 @@
+<app-page heading="Statuses" subtitle="Stages a ticket moves through. Built-in statuses stay locked. Add your own for this organization.">
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Statuses</span>
+  </nav>
+  <p-button pageActions label="New status" icon="pi pi-plus" (onClick)="openCreate()" />
+
+  @if (error() || loadFailed()) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>{{ error() || 'Couldn\'t load statuses. Try again.' }}</span>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        size="small"
+        severity="danger"
+        text
+        (onClick)="load()"
+        [disabled]="standard.loading() || custom.loading()"
+      />
+    </p-message>
+  }
+
+  <!-- Standard statuses: the fixed baseline every workspace ships with -->
+  <section class="flex flex-col gap-3" aria-labelledby="standard-statuses-heading">
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center gap-2">
+        <h2 id="standard-statuses-heading" class="ds-section-title">Standard</h2>
+        <p-tag value="Built-in" icon="pi pi-lock" severity="secondary" [rounded]="true" />
+      </div>
+      <p class="ds-section-sub">Always available. These can't be edited, archived, or deleted.</p>
+    </div>
+
+    <div class="flat-list">
+      <ul>
+        @for (row of standard.rows(); track row.id) {
+          <li class="flat-row">
+            <span
+              class="inline-block w-3 h-3 rounded-full border border-border shrink-0"
+              [style.background-color]="row.color"
+              aria-hidden="true"
+            ></span>
+            <span class="font-medium text-heading min-w-0 truncate">{{ row.name }}</span>
+            <i
+              class="pi pi-lock ml-auto shrink-0 text-sm text-faint"
+              pTooltip="Standard status. It can't be edited or removed."
+              tooltipPosition="left"
+              
+              role="img"
+              aria-label="Locked"
+            ></i>
+          </li>
+        } @empty {
+          <li class="flat-row text-muted">{{ standard.loaded() ? 'No standard statuses.' : 'Loading standard statuses…' }}</li>
+        }
+      </ul>
+    </div>
+    <app-list-paginator
+      [total]="standard.total()"
+      [page]="standardList.page()"
+      [pageSize]="standardList.pageSize()"
+      itemLabel="standard statuses"
+      (pageChange)="standardList.onPage($event)"
+    />
+  </section>
+
+  <!-- Custom statuses: editable, team-defined -->
+  <section class="flex flex-col gap-3" aria-labelledby="custom-statuses-heading">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div class="flex flex-col gap-1">
+        <h2 id="custom-statuses-heading" class="ds-section-title">Custom</h2>
+        <p class="ds-section-sub">Statuses you add for this organization.</p>
+      </div>
+      <div class="flex items-center gap-4 flex-wrap">
+        <label for="show-archived" class="ds-toggle">
+          <p-toggleSwitch inputId="show-archived" [ngModel]="showArchived()" (ngModelChange)="setShowArchived($event)" />
+          Show archived
+        </label>
+      </div>
+    </div>
+
+    @if (!custom.loaded()) {
+    <div class="ds-table-skeleton" role="status">
+      <span class="ds-sr-only">Loading statuses…</span>
+      @for (row of [1, 2, 3]; track row) {
+        <div class="skeleton-row"><p-skeleton width="10rem" height="0.75rem" /><p-skeleton width="4rem" height="1.25rem" borderRadius="999px" /></div>
+      }
+    </div>
+  } @else if (custom.total() === 0) {
+    <app-empty-state icon="pi pi-tag" [heading]="!showArchived() && hasArchivedCustom() ? 'No ready custom statuses' : 'No custom statuses yet'">
+      <p class="empty-copy">
+        @if (!showArchived() && hasArchivedCustom()) {
+          All custom statuses are archived. Toggle "Show archived" to view them.
+        } @else {
+          The standard statuses above cover the basics. Add one of your own to fit your workflow.
+        }
+      </p>
+      @if (showArchived() || !hasArchivedCustom()) {
+        <p-button label="New status" icon="pi pi-plus" (onClick)="openCreate()" />
+      }
+    </app-empty-state>
+  } @else {
+    <div>
+      <p-table
+        class="ds-table"
+        [value]="custom.rows()"
+        [lazy]="true"
+        (onLazyLoad)="list.onLazyLoad($event)"
+        [sortField]="list.sortField()"
+        [sortOrder]="list.tableSortOrder()"
+        [loading]="custom.loading()"
+        dataKey="id"
+        [rowHover]="true"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th scope="col" pSortableColumn="name">Status <p-sortIcon field="name" /></th>
+            <th scope="col">State</th>
+            <th scope="col" class="hidden md:table-cell" pSortableColumn="updatedAt">Updated <p-sortIcon field="updatedAt" /></th>
+            <th scope="col" class="text-right"><span class="ds-sr-only">Actions</span></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-status>
+          <tr>
+            <td>
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="inline-block w-3 h-3 rounded-full border border-border shrink-0"
+                  [style.background-color]="status.color"
+                  aria-hidden="true"
+                ></span>
+                <span class="font-medium text-heading">{{ status.name }}</span>
+              </div>
+            </td>
+            <td>
+              @if (status.isArchived) {
+                <p-tag value="Archived" icon="pi pi-inbox" severity="secondary" [rounded]="true" />
+              } @else {
+                <p-tag value="Ready" icon="pi pi-check-circle" severity="success" [rounded]="true" />
+              }
+            </td>
+            <td class="hidden md:table-cell text-muted ds-num">{{ status.updatedAt | date: 'medium' }}</td>
+            <td class="text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-0.5">
+                <p-button
+                  [icon]="status.isArchived ? 'pi pi-replay' : 'pi pi-inbox'"
+                  severity="secondary"
+                  text
+                  rounded
+                  size="small"
+                  [ariaLabel]="(status.isArchived ? 'Restore ' : 'Archive ') + status.name"
+                  [pTooltip]="status.isArchived ? 'Restore' : 'Archive'"
+                  tooltipPosition="top"
+                  [loading]="archivingId() === status.id"
+                  [disabled]="archivingId() !== null && archivingId() !== status.id"
+                  (onClick)="quickToggleArchive(status)"
+                />
+                <p-button
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  text
+                  rounded
+                  size="small"
+                  [ariaLabel]="'Edit ' + status.name"
+                  pTooltip="Edit"
+                  tooltipPosition="top"
+                  (onClick)="openEdit(status)"
+                />
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <app-list-paginator
+        [total]="custom.total()"
+        [page]="list.page()"
+        [pageSize]="list.pageSize()"
+        itemLabel="statuses"
+        (pageChange)="list.onPage($event)"
+      />
+    </div>
+  }
+  </section>
+</app-page>
+
+<p-dialog
+  [visible]="isDialogOpen()"
+  (visibleChange)="$event ? null : closeDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSaving()"
+  [style]="{ width: '440px' }"
+  [header]="dialogMode() === 'create' ? 'New status' : 'Edit status'"
+>
+  <form id="status-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <label for="status-name" class="text-sm font-medium text-heading">Name</label>
+        <span class="text-xs text-muted" aria-live="polite">{{ nameLength() }} / 100</span>
+      </div>
+      <input id="status-name" pInputText formControlName="name" autocomplete="off" maxlength="100" />
+      @if (form.controls.name.invalid && form.controls.name.touched) {
+        <small class="text-destructive">Name is required.</small>
+      }
+    </div>
+
+    <fieldset class="flex flex-col gap-2 m-0 p-0 border-0">
+      <legend class="text-sm font-medium text-heading p-0 mb-0.5">Color</legend>
+      <div class="flex flex-wrap gap-2.5">
+        @for (option of colorOptions; track option.value) {
+          <label class="relative inline-flex cursor-pointer">
+            <input
+              type="radio"
+              formControlName="color"
+              [value]="option.value"
+              [attr.aria-label]="option.name"
+              class="peer sr-only"
+            />
+            <span
+              class="block h-8 w-8 rounded-base border border-border transition-shadow
+                     peer-checked:ring-2 peer-checked:ring-ring peer-checked:ring-offset-2
+                     peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
+              [style.background-color]="option.value"
+            ></span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-muted uppercase tracking-wide">Preview</span>
+      <div class="rounded-base border border-border bg-surface p-3 flex items-center gap-2.5">
+        <span
+          class="inline-block w-3 h-3 rounded-full border border-border shrink-0"
+          [style.background-color]="previewColor()"
+          aria-hidden="true"
+        ></span>
+        <span class="text-sm font-medium text-heading truncate">{{ previewName() }}</span>
+      </div>
+    </div>
+
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
+    <button pButton type="submit" form="status-form" [label]="dialogMode() === 'create' ? 'Create' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
+  </ng-template>
+</p-dialog>

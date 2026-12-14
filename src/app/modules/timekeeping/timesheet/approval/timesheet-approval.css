@@ -1,0 +1,801 @@
+/* ─── Toolbar ──────────────────────────────────────────────────────────── */
+
+.week-picker-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+:host ::ng-deep .week-picker-group .p-datepicker { width: 11rem; }
+:host ::ng-deep .week-nav-btn.p-button { width: 2.25rem; padding-inline: 0; }
+
+.week-range-label {
+  padding: 0 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+:host ::ng-deep .project-filter { width: 14rem; }
+
+/* ─── Bulk action bar ────────────────────────────────────────────────────── */
+
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--selected);
+}
+
+.bulk-count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ─── Table ──────────────────────────────────────────────────────────────── */
+
+/* The row whose submission dialog is open. */
+:host ::ng-deep .approval-table tbody tr.row--active {
+  background: var(--selected);
+}
+
+.approval-table .ds-row-link:focus-visible,
+:host ::ng-deep .approval-table tbody tr:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
+}
+
+.col-check {
+  width: 2.5rem;
+  text-align: center;
+}
+
+.col-num {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-status {
+  text-align: center;
+}
+
+.col-action {
+  width: 6rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.action-cell {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.employee-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.employee-avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--pill-radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.employee-info strong {
+  display: block;
+  color: var(--color-heading);
+  font-size: 0.875rem;
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.employee-info small {
+  display: block;
+  color: var(--color-body);
+  font-size: 0.75rem;
+  margin-top: 0.1rem;
+}
+
+.pending-cell {
+  display: flex;
+  justify-content: center;
+}
+
+.pending-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-value {
+  color: var(--color-body);
+  opacity: 0.4;
+}
+
+/* ─── Paginator ──────────────────────────────────────────────────────────── */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.status-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-badge--draft {
+  color: var(--color-body);
+}
+
+.status-badge--draft::before { background: var(--color-muted); }
+
+.status-badge--submitted,
+.status-badge--pending {
+  color: var(--color-primary);
+}
+
+.status-badge--submitted::before,
+.status-badge--pending::before { background: var(--color-primary); }
+
+.status-badge--approved {
+  color: color-mix(in srgb, var(--color-success) 55%, var(--color-heading));
+}
+
+.status-badge--approved::before { background: var(--color-success); }
+
+.status-badge--rejected {
+  color: color-mix(in srgb, var(--color-destructive) 55%, var(--color-heading));
+}
+
+.status-badge--rejected::before { background: var(--color-destructive); }
+
+/* ─── Submission Details Dialog ──────────────────────────────────────────── */
+
+.submission-dialog {
+  width: min(42rem, 100%);
+  min-width: 600px;
+  max-height: 85vh;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--color-surface) !important;
+}
+
+.task-preview-dialog {
+  width: min(32rem, 100%);
+  max-height: 80vh;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.task-preview-content {
+  overflow-y: auto;
+  padding: 1rem;
+  color: var(--color-heading);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.task-preview-content :where(p, ul, ol) {
+  margin: 0 0 0.5rem;
+}
+
+.task-preview-content :where(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+.detail-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  flex: 0 0 auto;
+}
+
+.detail-heading {
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  margin: 0;
+}
+
+.panel-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: var(--radius-base);
+  background: transparent;
+  color: var(--color-body);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.panel-close:hover {
+  background: var(--color-secondary);
+  color: var(--color-primary);
+}
+
+.panel-close:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.detail-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Employee identity */
+
+.detail-employee {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface) !important;
+}
+
+.detail-avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-family: var(--font-heading);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.detail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.detail-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.detail-name {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-email,
+.detail-dept {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sections */
+
+.detail-section {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--color-surface) !important;
+}
+
+.detail-section--entries {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--color-surface) !important;
+  border-bottom: none;
+}
+
+.detail-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-body);
+}
+
+.detail-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.entry-count-badge {
+  color: var(--color-body);
+  font-size: 0.68rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  margin-left: 0.5rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-border);
+}
+
+/* Day grid */
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.3rem;
+}
+
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background: var(--color-surface) !important;
+  min-width: 0;
+}
+
+.day-cell--total {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border);
+}
+
+.day-name {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-body);
+}
+
+.day-hours {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+}
+
+/* Entries table */
+
+.entries-scroll {
+  overflow-x: auto;
+  overflow-y: auto;
+  background: var(--color-surface) !important;
+  flex: 1 1 auto;
+}
+
+/* HRS/STATUS share the main table's .col-num (center) / td default — override
+   to left align within this table only, matching their header labels. */
+.entries-table th.col-num {
+  text-align: left;
+}
+
+.entries-table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.entries-table thead th {
+  padding: 0.45rem 0.6rem;
+  background: var(--color-secondary);
+  color: var(--color-secondary-foreground);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.entries-table tbody td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.entries-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.entries-table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-secondary) 40%, transparent);
+}
+
+.entry-row--approved td {
+  background: color-mix(in srgb, var(--color-muted-success) 25%, transparent);
+}
+
+.entry-row--rejected td {
+  background: color-mix(in srgb, var(--color-muted-destructive) 25%, transparent);
+}
+
+.entry-date {
+  white-space: nowrap;
+  color: var(--color-body);
+  font-weight: 600;
+}
+
+.entry-task {
+  min-width: 0;
+  max-width: 12rem;
+}
+
+.entry-project {
+  display: block;
+  color: var(--color-heading);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-task-text {
+  display: -webkit-box;
+  color: var(--color-body);
+  margin-top: 0.15rem;
+  white-space: normal;
+  font-size: 0.72rem;
+  max-width: 300px;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.entry-task-text :where(p, ul, ol) {
+  margin: 0;
+}
+
+.task-cell-btn {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.task-cell-btn:hover .entry-task-text {
+  color: var(--color-primary);
+}
+
+.task-cell-btn:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.entry-hrs {
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-heading);
+  font-weight: 600;
+}
+
+.entry-status-cell {
+  min-width: 0;
+  text-align: left;
+}
+
+.rejection-note {
+  display: block;
+  color: var(--color-destructive);
+  font-size: 0.7rem;
+  margin-top: 0.2rem;
+  white-space: normal;
+}
+
+/* Panel footer */
+
+.panel-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface) !important;
+  flex: 0 0 auto;
+}
+
+:host ::ng-deep .panel-footer .p-button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Green approve button — intentional semantic override for the Approve action */
+:host ::ng-deep .btn-approve-panel.p-button {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: #ffffff;
+}
+
+:host ::ng-deep .btn-approve-panel.p-button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-success) 80%, var(--color-heading));
+  border-color: color-mix(in srgb, var(--color-success) 80%, var(--color-heading));
+}
+
+.footer-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--color-body);
+  text-align: center;
+}
+
+.footer-info--locked {
+  color: var(--color-destructive);
+}
+
+/* ─── Mobile List ────────────────────────────────────────────────────────── */
+
+/* Phones: rows on the page with dividers, same as the table. */
+.mobile-list {
+  display: none;
+  flex-direction: column;
+  margin-inline: calc(var(--page-gutter) * -1);
+  border-top: 1px solid var(--divider);
+}
+
+.mobile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem var(--page-gutter);
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.mobile-card:hover {
+  background: var(--hover);
+}
+
+.mobile-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
+}
+
+.mobile-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mobile-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.mobile-metrics div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background: color-mix(in srgb, var(--color-secondary) 40%, transparent);
+}
+
+.mobile-metrics dt {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-body);
+}
+
+.mobile-metrics dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+}
+
+/* ─── Dialogs ────────────────────────────────────────────────────────────── */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-heading) 45%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 1rem;
+}
+
+.app-dialog {
+  width: min(32rem, 100%);
+  background: var(--color-surface) !important;
+  border-radius: var(--radius-base);
+  border: 1px solid var(--color-border);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+}
+
+.dialog-body {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-body);
+}
+
+.dialog-textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  padding: 0.75rem;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-heading);
+  background: var(--color-surface) !important;
+}
+
+.dialog-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 960px) {
+  .table-panel {
+    display: none;
+  }
+
+  .mobile-list {
+    display: flex;
+  }
+
+  .bulk-bar {
+    display: none;
+  }
+
+  :host ::ng-deep .project-filter {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .week-picker-group {
+    flex-wrap: wrap;
+  }
+
+  :host ::ng-deep .week-picker-group .p-datepicker {
+    width: 100%;
+  }
+
+  .dialog-actions {
+    flex-direction: column;
+  }
+
+  :host ::ng-deep .dialog-actions .p-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mobile-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* The employee cell is the row's keyboard target. */
+.row-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
+}
+
+.employee-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

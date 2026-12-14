@@ -1,0 +1,156 @@
+<p-toast />
+
+<app-page [heading]="heading()" [subtitle]="subtitle()">
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/timekeeping/attendance" class="hover:text-primary">Attendance</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Corrections</span>
+  </nav>
+
+  <p-button pageActions label="Request a correction" icon="pi pi-plus" (onClick)="requestDialogVisible.set(true)" />
+
+  <div pageToolbar class="toolbar">
+    <p-select
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setStatus($event)"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      ariaLabel="Filter by status"
+      appendTo="body"
+    />
+  </div>
+
+  <p-table class="ds-table" [value]="corrections()" [loading]="isLoading()" dataKey="id" [tableStyle]="{ width: '100%' }">
+    <ng-template #header>
+      <tr>
+        <th scope="col">Requested</th>
+        @if (isAdmin()) {
+          <th scope="col">Employee</th>
+        }
+        <th scope="col">Correction</th>
+        <th scope="col" class="hide-md">Reason</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="hide-md">Decision</th>
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-correction>
+      <tr>
+        <td class="nowrap">{{ correction.createdAt | date: 'MMM d, y, h:mm a' }}</td>
+        @if (isAdmin()) {
+          <td>
+            <span class="cell-strong">{{ personName(correction.employee) }}</span>
+            @if (correction.employee.employeeCode) {
+              <span class="cell-sub">{{ correction.employee.employeeCode }}</span>
+            }
+          </td>
+        }
+        <td>
+          <span class="cell-strong">{{ correction.summary }}</span>
+          <span class="cell-sub">{{ kindLabel(correction.kind) }}</span>
+        </td>
+        <td class="hide-md reason-cell">{{ correction.reason }}</td>
+        <td>
+          <span class="status-chip" [class]="statusClass(correction.status)">{{ statusLabel(correction.status) }}</span>
+        </td>
+        <td class="hide-md">
+          @if (correction.decidedBy) {
+            <span class="cell-sub">{{ personName(correction.decidedBy) }}, {{ correction.decidedAt | date: 'MMM d, h:mm a' }}</span>
+          }
+          @if (correction.decisionNote) {
+            <span class="decision-note">{{ correction.decisionNote }}</span>
+          }
+        </td>
+        <td class="actions-cell">
+          @if (canDecide(correction)) {
+            <p-button
+              label="Approve"
+              icon="pi pi-check"
+              size="small"
+              [loading]="isBusy(correction)"
+              [ariaLabel]="'Approve: ' + correction.summary"
+              (onClick)="approve(correction)"
+            />
+            <p-button
+              label="Reject"
+              icon="pi pi-times"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="isBusy(correction)"
+              [ariaLabel]="'Reject: ' + correction.summary"
+              (onClick)="openReject(correction)"
+            />
+          }
+          @if (canCancel(correction)) {
+            <p-button
+              label="Cancel request"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              [loading]="isBusy(correction)"
+              [ariaLabel]="'Cancel request: ' + correction.summary"
+              (onClick)="cancel(correction)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td [attr.colspan]="isAdmin() ? 7 : 6">
+          <app-empty-state icon="pi pi-file-edit" heading="No corrections" [description]="emptyDescription()" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <app-list-paginator
+    [total]="total()"
+    [page]="list.page()"
+    [pageSize]="list.pageSize()"
+    itemLabel="corrections"
+    (pageChange)="list.onPage($event)"
+  />
+</app-page>
+
+<app-correction-dialog [(visible)]="requestDialogVisible" mode="request" (saved)="onRequested($event)" />
+
+<p-dialog
+  header="Reject correction"
+  [visible]="rejecting() !== null"
+  (visibleChange)="$event ? null : closeReject()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  @if (rejecting(); as correction) {
+    <div class="reject-body">
+      <p class="reject-summary">{{ personName(correction.employee) }}: {{ correction.summary }}</p>
+      <label class="field-label" for="reject-note">Note to the employee</label>
+      <textarea
+        id="reject-note"
+        pTextarea
+        rows="3"
+        class="w-full"
+        [maxlength]="noteMaxLength"
+        [ngModel]="rejectNote()"
+        (ngModelChange)="rejectNote.set($event)"
+        [attr.aria-invalid]="rejectAttempted() && !rejectNote().trim()"
+        [attr.aria-describedby]="rejectAttempted() && !rejectNote().trim() ? 'reject-note-error' : null"
+        placeholder="Say why, so they can fix it"
+      ></textarea>
+      @if (rejectAttempted() && !rejectNote().trim()) {
+        <small id="reject-note-error" class="field-error">A note is required to reject.</small>
+      }
+      <div class="dialog-actions">
+        <p-button label="Back" severity="secondary" [text]="true" [disabled]="isRejecting()" (onClick)="closeReject()" />
+        <p-button label="Reject" icon="pi pi-times" severity="danger" [loading]="isRejecting()" (onClick)="confirmReject()" />
+      </div>
+    </div>
+  }
+</p-dialog>

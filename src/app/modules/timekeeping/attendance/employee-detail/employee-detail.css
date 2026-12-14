@@ -1,0 +1,658 @@
+.detail-page {
+  padding: 2rem 2.5rem;
+  background: var(--color-background);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ─── Top bar / breadcrumb (same pattern as ticket detail) ─ */
+.detail-topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.crumb-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-muted);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.crumb-link:hover { color: var(--color-primary); }
+.crumb-sep { font-size: 0.6875rem; color: var(--color-muted); }
+
+.crumb-title {
+  color: var(--color-heading);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Same day-switcher as the roster toolbar. */
+.date-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+:host ::ng-deep .date-nav .p-datepicker {
+  width: 9.5rem;
+}
+
+:host ::ng-deep .date-nav .p-datepicker-input {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+/* ─── Page heading ─────────────────────────────────────── */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.page-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0;
+}
+
+.flag-label {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  margin: 0;
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  font-size: 0.875rem;
+  color: var(--color-body);
+  margin: 0;
+}
+
+.meta-sep { color: var(--color-muted); }
+
+/* ─── Summary cards ────────────────────────────────────── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.summary-card {
+  /* Surface panel, same as the Tickets stat cards (--surface on --background). */
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+
+.summary-value {
+  font-size: 1.625rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Detail grid (timeline left, map right) ───────────── */
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* ─── Map (theme-aware "live proximity" card) ──────────── */
+.map-wrapper {
+  position: relative;
+  border-radius: var(--radius-base);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.map-container {
+  width: 100%;
+  height: 440px;
+}
+
+.map-overlay-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-background) 92%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.map-overlay-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-heading);
+}
+
+.map-overlay-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--success);
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--color-background) 80%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  backdrop-filter: blur(4px);
+}
+
+.map-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  color: var(--color-body);
+}
+
+.legend-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-dot--field {
+  background: var(--color-attendance-field);
+}
+
+.legend-dot--wfh {
+  background: var(--color-attendance-wfh);
+}
+
+.legend-dot--office {
+  background: var(--color-attendance-office);
+}
+
+.legend-dot--biometric {
+  background: var(--color-attendance-biometric);
+}
+
+.map-empty {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  color: var(--color-body);
+  background: color-mix(in srgb, var(--color-background) 65%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ─── Dot + label-pill markers (theme-aware) ───────────── */
+/* Zero-size anchor: its center is exactly the geo coordinate, so it can't drift. */
+:host ::ng-deep .proximity-marker {
+  position: relative;
+  width: 0;
+  height: 0;
+  cursor: pointer;
+}
+
+:host ::ng-deep .proximity-label {
+  position: absolute;
+  left: 0;
+  bottom: 11px;
+  transform: translateX(-50%) scale(var(--marker-scale, 1));
+  transform-origin: center bottom;
+  white-space: nowrap;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-heading);
+  background: color-mix(in srgb, var(--color-background) 88%, transparent);
+  border: 1px solid var(--color-border);
+  padding: 2px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+:host ::ng-deep .proximity-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--dot);
+  border: 2px solid var(--color-background);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%) scale(var(--marker-scale, 1));
+  transform-origin: center;
+}
+
+/* When several punches share one pin, grow the dot and show the count inside it. */
+:host ::ng-deep .proximity-dot--counted {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Soft pulsing proximity ring expanding out from behind the dot. */
+:host ::ng-deep .proximity-dot::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--dot);
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  animation: proximity-pulse 2s ease-out infinite;
+}
+
+@keyframes proximity-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .proximity-dot::before {
+    animation: none;
+  }
+}
+
+/* ─── Restyled zoom controls (white rounded, like the mock) ─ */
+:host ::ng-deep .maplibregl-ctrl-top-right {
+  margin: 0.75rem;
+}
+
+:host ::ng-deep .maplibregl-ctrl-group {
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:host ::ng-deep .maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+}
+
+/* ─── Popups (theme-aware) ─────────────────────────────── */
+:host ::ng-deep .maplibregl-popup-content {
+  background: var(--color-background);
+  color: var(--color-body);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+:host ::ng-deep .maplibregl-popup-tip {
+  border-top-color: var(--color-background);
+  border-bottom-color: var(--color-background);
+  border-left-color: var(--color-background);
+  border-right-color: var(--color-background);
+}
+
+:host ::ng-deep .map-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-family: var(--font-body);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+:host ::ng-deep .map-popup strong {
+  font-size: 0.8125rem;
+  color: var(--color-heading);
+}
+
+:host ::ng-deep .map-popup span,
+:host ::ng-deep .map-popup small {
+  font-size: 0.75rem;
+  color: var(--color-body);
+}
+
+/* ─── Timeline ─────────────────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.875rem;
+}
+
+.section-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  margin: 0;
+}
+
+.section-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 100px;
+  padding: 0.0625rem 0.5rem;
+}
+
+/* One surface panel; the rail carries the structure instead of per-row cards. */
+.timeline-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  padding: 0.375rem 0;
+}
+
+.recent-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.recent-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  padding: 0.375rem 0;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: 4.25rem 1.5rem minmax(0, 1fr) auto;
+  column-gap: 0.625rem;
+  align-items: center;
+  padding: 0.5625rem 1rem;
+}
+
+.timeline-time {
+  justify-self: end;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-heading);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Dot colored by work type — same vocabulary as the map markers and legend. */
+.timeline-rail {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timeline-rail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-border);
+  transform: translateX(-50%);
+}
+
+.timeline-item:first-child .timeline-rail::before { top: 50%; }
+.timeline-item:last-child .timeline-rail::before { bottom: 50%; }
+
+.timeline-dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot, var(--color-muted));
+  box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+.timeline-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.timeline-item--voided .timeline-time,
+.timeline-item--voided .timeline-type {
+  color: var(--color-muted);
+}
+
+.timeline-item--voided .timeline-dot {
+  opacity: 0.4;
+}
+
+.voided-chip {
+  margin-left: 0.375rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  background: var(--color-badge-neutral);
+  color: var(--color-badge-neutral-foreground);
+}
+
+.timeline-note {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  white-space: pre-line;
+}
+
+.timeline-type {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-origin {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+/* ─── Timeline loading / empty states ──────────────────── */
+.skeleton {
+  display: inline-block;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--color-border);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton--time { width: 3.25rem; }
+.skeleton--label { width: min(11rem, 60%); }
+
+.skeleton-dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-border);
+  box-shadow: 0 0 0 3px var(--color-surface);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .skeleton-dot { animation: none; }
+}
+
+.timeline-empty {
+  text-align: center;
+  padding: 3rem 2rem;
+}
+
+.empty-icon {
+  width: 4rem;
+  height: 4rem;
+  background: var(--color-secondary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+  font-size: 1.5rem;
+  color: var(--color-primary);
+}
+
+.empty-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-heading);
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+}
+
+.empty-body {
+  font-size: 0.875rem;
+  color: var(--color-body);
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .detail-page {
+    padding: 1.25rem;
+  }
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .date-nav {
+    margin-left: 0;
+  }
+  .timeline-item {
+    grid-template-columns: 3.75rem 1.25rem minmax(0, 1fr) auto;
+    padding: 0.5625rem 0.75rem;
+  }
+}

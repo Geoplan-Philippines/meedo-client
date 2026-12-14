@@ -2,9 +2,11 @@
   <section class="hidden lg:flex w-1/2 relative overflow-hidden">
     <div class="absolute inset-0 p-4">
       <img
-        src="/images/auth-hero.jpeg"
-        alt="Meedo auth Hero Image"
-        class="h-full w-full object-cover rounded-base"
+        ngSrc="/images/auth-hero.jpeg"
+        fill
+        priority
+        alt=""
+        class="h-full w-full object-cover"
       />
     </div>
   </section>
@@ -12,13 +14,19 @@
   <section class="flex-1 flex items-center justify-center px-6 py-12 lg:px-16">
     <div class="w-full max-w-md space-y-8">
       <div class="lg:hidden flex gap-2 justify-center items-center mb-4">
-        <img src="/images/logo.svg" alt="Meedo Logo" class="h-6 w-auto" />
+        <img
+          ngSrc="/images/logo.svg"
+          width="471"
+          height="355"
+          alt="Meedo Logo"
+          class="h-6 w-auto"
+        />
         <h2 class="text-sm font-bold text-primary">Meedo</h2>
       </div>
 
       <header class="space-y-2">
-        <h1 class="text-2xl font-bold">Welcome back!</h1>
-        <p class="text-sm">Enter your credentials to access your account.</p>
+        <h1 class="text-2xl font-bold">Sign in</h1>
+        <p class="text-sm">Use your work email and password.</p>
       </header>
 
       <form
@@ -44,7 +52,7 @@
           />
           @if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
             <small id="email-error" class="text-destructive text-xs" role="alert">
-              Please enter a valid email address.
+              Enter a valid email address.
             </small>
           }
         </div>
@@ -53,17 +61,33 @@
           <label for="login-password" class="text-sm font-medium text-heading">
             Password
           </label>
-          <p-password
-            id="login-password"
-            formControlName="password"
-            placeholder="Enter your password"
-            [toggleMask]="true"
-            [feedback]="false"
-            autocomplete="current-password"
-            inputStyleClass="w-full"
-            [attr.aria-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
-            aria-describedby="password-error"
-          />
+          <div class="relative">
+            <input
+              pInputText
+              id="login-password"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              class="w-full pr-10"
+              [attr.aria-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+              aria-describedby="password-error"
+              (input)="onPasswordInput()"
+            />
+            <button
+              type="button"
+              class="absolute inset-y-0 right-0 flex items-center px-3 text-muted hover:text-heading transition-colors"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'"
+            >
+              <i
+                class="pi"
+                [class.pi-eye]="!passwordVisible()"
+                [class.pi-eye-slash]="passwordVisible()"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </div>
           @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
             <small id="password-error" class="text-destructive text-xs" role="alert">
               Password is required.
@@ -71,7 +95,7 @@
           }
         </div>
 
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col gap-2">
           <div class="flex items-center gap-2">
             <p-checkbox
               formControlName="rememberMe"
@@ -86,16 +110,13 @@
             </label>
           </div>
 
-          <a
-            routerLink="/auth/forgot-password"
-            class="text-sm font-medium text-primary hover:text-primary-hover transition-colors"
-          >
-            Forgot password?
-          </a>
+          <p class="text-xs self-center text-muted-color">
+            Forgot your password? Contact your administrator for help.
+          </p>
         </div>
 
         @if (errorMessage()) {
-          <div class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div class="rounded-md bg-muted-destructive px-3 py-2 text-sm text-destructive">
             {{ errorMessage() }}
           </div>
         }
@@ -103,7 +124,7 @@
         <p-button
           id="login-submit"
           type="submit"
-          label="Login"
+          label="Sign in"
           styleClass="w-full"
           [loading]="isSubmitting()"
           [disabled]="loginForm.invalid || isSubmitting()"
@@ -116,23 +137,21 @@
       </p-divider>
 
       <!-- Social Login Buttons -->
-      <button 
-        class="w-full flex items-center justify-center gap-2 rounded-base border border-border py-2.5 px-4 text-sm font-medium text-heading transition-all duration-200 ease-in-out cursor-pointer bg-transparent hover:bg-secondary hover:border-primary"
+      <button
+        type="button"
+        class="w-full flex items-center justify-center gap-2 rounded-base border border-border-strong bg-surface py-2.5 px-4 text-sm font-medium text-heading transition-all duration-200 ease-in-out cursor-pointer hover:bg-secondary hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Sign in with Google"
+        [disabled]="isGoogleLoading()"
+        (click)="loginWithGoogle()"
       >
-        <i class="pi pi-google" aria-hidden="true"></i>
-        <span>Google</span>
+        @if (isGoogleLoading()) {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        } @else {
+          <i class="pi pi-google" aria-hidden="true"></i>
+        }
+        <span>Sign in with Google</span>
       </button>
 
-      <p class="text-center text-sm">
-        Don't have an account?
-        <a
-          routerLink="/auth/register"
-          class="font-semibold text-primary hover:text-primary-hover transition-colors"
-        >
-          Create an account
-        </a>
-      </p>
     </div>
   </section>
 </main>

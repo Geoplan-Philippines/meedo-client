@@ -1,0 +1,296 @@
+/* Ticket overview: sections sit on the page and are split by hairlines, the same
+   way list pages are. Headline numbers use app-stat-strip; shared bits
+   (.ds-section-title, .ds-rows, .ds-dot, .avatar) come from design-system.css. */
+
+/* ─── Sections ─────────────────────────────────────────── */
+/* Section rules run edge to edge like list dividers; content keeps the gutter. */
+.overview-grid,
+.attention {
+  margin-inline: calc(var(--page-gutter) * -1);
+  padding: var(--page-gap) var(--page-gutter) 0;
+  border-top: 1px solid var(--divider);
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem 3rem;
+}
+
+.overview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.section-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.section-link:hover { text-decoration: underline; }
+.section-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
+}
+.section-link i { font-size: 0.625rem; }
+
+/* ─── Status distribution ──────────────────────────────── */
+.stack-bar {
+  display: flex;
+  width: 100%;
+  height: 0.5rem;
+  border-radius: var(--pill-radius);
+  overflow: hidden;
+  background: var(--subtle);
+}
+
+.stack-seg {
+  height: 100%;
+  min-width: 3px;
+}
+
+/* Hairline in the page colour between adjacent segments (no layout impact). */
+.stack-seg:not(:last-child) {
+  box-shadow: inset -1px 0 0 var(--page);
+}
+
+.legend,
+.priority-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-row,
+.priority-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2rem;
+  font-size: 0.875rem;
+  color: var(--text-body);
+}
+
+.legend-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-count,
+.priority-count {
+  font-weight: 600;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-pct {
+  width: 3rem;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Priority distribution ────────────────────────────── */
+.priority-label {
+  width: 3.75rem;
+  flex-shrink: 0;
+}
+
+.priority-track {
+  flex: 1;
+  min-width: 0;
+  height: 0.375rem;
+  border-radius: var(--pill-radius);
+  background: var(--subtle);
+  overflow: hidden;
+}
+
+.priority-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--pill-radius);
+}
+
+.priority-count {
+  width: 1.75rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* ─── Needs attention ──────────────────────────────────── */
+.attention {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* The whole row is one button, so it carries the padding and the click target. */
+.attention-rows > li { padding: 0; }
+
+.attention-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: var(--row-h);
+  padding: 0.5rem var(--page-gutter);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.attention-row:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+.attn-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.attn-title {
+  font-weight: 500;
+  color: var(--text-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attn-number {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.attn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.attn-due {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3125rem;
+  width: 6rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.attn-due i { font-size: 0.75rem; }
+
+.attn-due--overdue {
+  color: var(--muted-destructive-foreground);
+  font-weight: 600;
+}
+
+/* Assignees overlap; the ring in the page colour keeps them apart. The column
+   is wide enough for the fullest row (3 avatars + the +N chip, see
+   visibleAssignees), so it never spills left over the due date and every
+   row's columns stay aligned. Avatar size comes from design-system.css. */
+.avatar-stack {
+  --avatar-size: 1.75rem;
+  --avatar-overlap: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: calc(4 * var(--avatar-size) - 3 * var(--avatar-overlap));
+  flex-shrink: 0;
+}
+
+.avatar-stack .avatar { box-shadow: 0 0 0 2px var(--page); }
+.avatar-stack .avatar:not(:first-child) { margin-left: calc(var(--avatar-overlap) * -1); }
+
+/* ─── Loading ──────────────────────────────────────────── */
+.overview-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+.skeleton-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 3rem;
+}
+
+.skeleton-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ─── Motion ───────────────────────────────────────────── */
+/* Bars fill in on load to show the data arriving; static under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .stack-seg,
+  .priority-fill {
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: bar-grow 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .stack-seg:nth-child(2) { animation-delay: 60ms; }
+  .stack-seg:nth-child(3) { animation-delay: 120ms; }
+  .stack-seg:nth-child(4) { animation-delay: 180ms; }
+  .stack-seg:nth-child(5) { animation-delay: 240ms; }
+  .stack-seg:nth-child(n + 6) { animation-delay: 300ms; }
+}
+
+@keyframes bar-grow {
+  to { transform: scaleX(1); }
+}
+
+/* ─── Responsive ───────────────────────────────────────── */
+@media (max-width: 900px) {
+  .overview-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .attn-status { display: none; }
+}
+
+@media (max-width: 520px) {
+  .avatar-stack { display: none; }
+}

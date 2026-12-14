@@ -1,0 +1,81 @@
+.roster-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.section-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+/* Same toolbar pattern as the page toolbar: search left, controls right. */
+.roster-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--toolbar-gap);
+}
+
+.roster-search {
+  flex: 0 1 20rem;
+  min-width: 12rem;
+}
+
+:host ::ng-deep .roster-search .p-inputtext {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.roster-working-for {
+  min-width: 11rem;
+}
+
+.date-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+:host ::ng-deep .date-nav .p-datepicker-input {
+  width: 9rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
+}
+
+.name-cell {
+  font-weight: 500;
+  color: var(--text-heading);
+}
+
+.time-cell,
+.hours-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767.98px) {
+  .roster-search { flex: 1 1 100%; }
+  .date-nav { margin-left: 0; }
+}

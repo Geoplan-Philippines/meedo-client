@@ -1,0 +1,134 @@
+<p-toast />
+<p-confirmDialog />
+
+<app-page heading="Teams" subtitle="Groups that share a ticket queue.">
+  @if (isAdmin()) {
+    <p-button pageActions label="New team" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+  }
+
+  <p-iconfield pageToolbar class="ds-search" role="search" aria-label="Filter teams">
+    <p-inputicon class="pi pi-search" />
+    <input
+      pInputText
+      type="search"
+      placeholder="Search teams"
+      aria-label="Search teams by name"
+      autocomplete="off"
+      maxlength="100"
+      [value]="list.searchInput()"
+      (input)="onSearch($event)"
+    />
+  </p-iconfield>
+
+  @if (teams.error()) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>Couldn't load teams. Try again.</span>
+      <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadTeams()" [disabled]="teams.loading()" />
+    </p-message>
+  }
+
+  <div>
+    <p-table
+      class="ds-table"
+      [value]="teams.rows()"
+      dataKey="id"
+      [lazy]="true"
+      (onLazyLoad)="list.onLazyLoad($event)"
+      [sortField]="list.sortField()"
+      [sortOrder]="list.tableSortOrder()"
+      [loading]="teams.loading()"
+      [rowHover]="true"
+      [tableStyle]="{ 'width': '100%' }"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th scope="col" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+          <th scope="col" pSortableColumn="memberCount" class="w-32">Members <p-sortIcon field="memberCount" /></th>
+          <th scope="col" pSortableColumn="createdAt">Created <p-sortIcon field="createdAt" /></th>
+          @if (isAdmin()) {
+            <th scope="col" class="text-right" style="width: 8rem"><span class="ds-sr-only">Actions</span></th>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-team>
+        <tr>
+          <td class="font-medium text-heading">{{ team.name }}</td>
+          <td class="ds-num">{{ team.memberCount ?? 0 }}</td>
+          <td class="text-muted ds-num">{{ team.createdAt | date: 'mediumDate' }}</td>
+          @if (isAdmin()) {
+            <td class="text-right">
+              <div class="inline-flex gap-1">
+                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" severity="secondary" (onClick)="openEditDialog(team)" ariaLabel="Edit team" />
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  severity="danger"
+                  (onClick)="confirmDelete(team)"
+                  ariaLabel="Delete team"
+                  [loading]="isDeleting()"
+                  [disabled]="isDeleting()"
+                />
+              </div>
+            </td>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="isAdmin() ? 4 : 3">
+            <app-empty-state icon="pi pi-sitemap" heading="No teams found" />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+    <app-list-paginator
+      [total]="teams.total()"
+      [page]="list.page()"
+      [pageSize]="list.pageSize()"
+      itemLabel="teams"
+      (pageChange)="list.onPage($event)"
+    />
+  </div>
+</app-page>
+
+<p-dialog
+  [header]="isEditing() ? 'Edit team' : 'New team'"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [style]="{ width: '400px' }"
+>
+
+  <form id="team-form" [formGroup]="teamForm" (ngSubmit)="saveTeam()" class="flex flex-col gap-4 pt-2" novalidate>
+    <div class="flex flex-col gap-1">
+      <label for="team-name" class="text-sm font-medium">Name</label>
+      <input
+        id="team-name"
+        pInputText
+        formControlName="name"
+        placeholder="Team name"
+        required
+        [invalid]="teamForm.controls.name.invalid && teamForm.controls.name.touched"
+        [attr.aria-invalid]="teamForm.controls.name.invalid && teamForm.controls.name.touched"
+      />
+      @if (teamForm.controls.name.invalid && teamForm.controls.name.touched) {
+        <small class="text-muted-destructive-foreground">Enter a team name.</small>
+      }
+    </div>
+
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancel"
+      [text]="true"
+      severity="secondary"
+      (onClick)="dialogVisible.set(false)"
+    />
+    <button pButton type="submit" form="team-form" [label]="isEditing() ? 'Update' : 'Create'" [loading]="isSaving()" [disabled]="isSaving()"></button>
+  </ng-template>
+</p-dialog>

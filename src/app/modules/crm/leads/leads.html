@@ -1,32 +1,163 @@
+<app-page heading="Leads" subtitle="Inquiries from the website, and leads you add here.">
+  <a pageActions pButton routerLink="new" icon="pi pi-plus" label="Add lead"></a>
 
-  <p>Total: {{ leads.length }}</p>
+  <app-stat-strip pageSummary label="Lead statistics" [items]="statItems()" />
 
-  <p-table 
-    [value]="leads"
-    [tableStyle]="{ 'min-width': '60rem' }"
-    
-  >
+  <p-tabs pageTabs [value]="activeTab()" (valueChange)="setTab($any($event))" [scrollable]="true" [showNavigators]="false">
+    <p-tablist aria-label="Lead status">
+      @for (tab of tabs; track tab.value) {
+        <p-tab [value]="tab.value">{{ tab.label }}</p-tab>
+      }
+    </p-tablist>
+  </p-tabs>
 
-    <ng-template pTemplate="header">
-      <tr>
-        <th>Name</th>
-        <th>Email</th>
-        <th>Phone</th>
-        <th>Company</th>
-        <th>Message</th>
-        <th>Status</th>
-      </tr>
-    </ng-template>
+  <p-iconfield pageToolbar class="ds-search">
+    <p-inputicon class="pi pi-search" />
+    <input
+      pInputText
+      type="search"
+      placeholder="Search by name, email, or company…"
+      aria-label="Search leads"
+      autocomplete="off"
+      maxlength="100"
+      [value]="list.searchInput()"
+      (input)="onSearch($event)"
+    />
+  </p-iconfield>
+  <app-column-chooser pageToolbarEnd [columns]="columns" [selected]="visible()" (selectedChange)="setVisible($event)" />
+  <button
+    pageToolbarEnd
+    pButton
+    type="button"
+    severity="secondary"
+    [outlined]="true"
+    icon="pi pi-download"
+    [label]="exporting() ? 'Exporting…' : 'Export'"
+    [disabled]="exporting()"
+    (click)="exportCsv()"
+  ></button>
 
-    <ng-template pTemplate="body" let-lead>
-      <tr>
-        <td>{{ lead.firstName }} {{ lead.lastName }}</td>
-        <td>{{ lead.email }}</td>
-        <td>{{ lead.phoneNumber || '—' }}</td>
-        <td>{{ lead.company || '—' }}</td>
-        <td>{{ lead.message || '—' }}</td>
-        <td>{{ lead.status || '—' }}</td>
-      </tr>
-    </ng-template>  
+  @if (exportError()) {
+    <p-message severity="error" icon="pi pi-exclamation-circle" styleClass="ds-message">{{ exportError() }}</p-message>
+  }
 
-  </p-table>
+  <div>
+    @if (!leads.loaded()) {
+      <div class="ds-table-skeleton" role="status" aria-label="Loading leads">
+        @for (row of skeletonRows; track row) {
+          <div class="skeleton-row">
+            <p-skeleton shape="circle" size="1.75rem" />
+            <p-skeleton width="8rem" height="0.75rem" />
+            <p-skeleton width="11rem" height="0.75rem" />
+            <p-skeleton width="7rem" height="0.75rem" />
+            <p-skeleton width="5rem" height="1.25rem" borderRadius="999px" />
+          </div>
+        }
+      </div>
+    } @else {
+      <p-table
+        class="ds-table"
+        [value]="leads.rows()"
+        dataKey="id"
+        [lazy]="true"
+        (onLazyLoad)="list.onLazyLoad($event)"
+        [sortField]="list.sortField()"
+        [sortOrder]="list.tableSortOrder()"
+        [loading]="leads.loading()"
+        [tableStyle]="{ 'width': '100%' }"
+        [rowHover]="true"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            @if (show('name')) { <th pSortableColumn="firstName" scope="col">Name <p-sortIcon field="firstName" /></th> }
+            @if (show('email')) { <th pSortableColumn="email" scope="col">Email <p-sortIcon field="email" /></th> }
+            @if (show('phoneNumber')) { <th pSortableColumn="phoneNumber" scope="col" class="hide-md">Phone <p-sortIcon field="phoneNumber" /></th> }
+            @if (show('company')) { <th pSortableColumn="company" scope="col" class="hide-md">Company <p-sortIcon field="company" /></th> }
+            @if (show('message')) { <th scope="col" class="hide-lg">Message</th> }
+            @if (show('source')) { <th pSortableColumn="source" scope="col" class="hide-lg">Source <p-sortIcon field="source" /></th> }
+            @if (show('status')) { <th pSortableColumn="status" scope="col">Status <p-sortIcon field="status" /></th> }
+            @if (show('createdAt')) { <th pSortableColumn="createdAt" scope="col" class="hide-md">Received <p-sortIcon field="createdAt" /></th> }
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-lead>
+          <tr class="ds-row-link" tabindex="0" (click)="openLead(lead)" (keydown.enter)="openLead(lead)">
+            @if (show('name')) {
+              <td>
+                <div class="lead-identity">
+                  <span [class]="getAvatarClass(lead)" aria-hidden="true">{{ getInitials(lead) }}</span>
+                  <span class="lead-name">{{ lead.firstName }} {{ lead.lastName }}</span>
+                  @if (lead.isArchived) { <app-archived-tag /> }
+                </div>
+              </td>
+            }
+            @if (show('email')) {
+              <td>
+                <a class="lead-email" [href]="'mailto:' + lead.email" (click)="$event.stopPropagation()">{{ lead.email }}</a>
+              </td>
+            }
+            @if (show('phoneNumber')) {
+              <td class="lead-phone hide-md">
+                @if (lead.phoneNumber) { {{ lead.phoneNumber }} } @else { <span class="ds-muted">None</span> }
+              </td>
+            }
+            @if (show('company')) {
+              <td class="hide-md">
+                @if (lead.company) {
+                  <span class="company">{{ lead.company }}</span>
+                } @else {
+                  <span class="ds-muted">None</span>
+                }
+              </td>
+            }
+            @if (show('message')) {
+              <td class="hide-lg">
+                @if (lead.message) {
+                  <span class="lead-message" [title]="lead.message">{{ lead.message }}</span>
+                } @else {
+                  <span class="ds-muted">None</span>
+                }
+              </td>
+            }
+            @if (show('source')) {
+              <td class="hide-lg">
+                @if (lead.source) { {{ lead.source }} } @else { <span class="ds-muted">None</span> }
+              </td>
+            }
+            @if (show('status')) {
+              <td>
+                <p-tag
+                  [class]="'status-badge status-' + statusLabel(lead.status)"
+                  [severity]="statusSeverity(lead.status)"
+                  [value]="(lead.status || 'new') | titlecase"
+                  [rounded]="true"
+                />
+              </td>
+            }
+            @if (show('createdAt')) {
+              <td class="ds-num hide-md">{{ receivedAt(lead) | date: 'MMM d, y' }}</td>
+            }
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="columnCount()">
+              <app-empty-state
+                [heading]="list.search() ? 'No leads found' : (list.filters().isArchived ? 'No archived leads' : 'No leads yet')"
+                [description]="list.search() ? 'No leads match your search. Try a different name, email, or company.' : (list.filters().isArchived ? 'There are no archived leads.' : 'Add a lead, or wait for one from the website.')"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <app-list-paginator
+        [total]="leads.total()"
+        [page]="list.page()"
+        [pageSize]="list.pageSize()"
+        itemLabel="leads"
+        (pageChange)="list.onPage($event)"
+      />
+    }
+  </div>
+</app-page>

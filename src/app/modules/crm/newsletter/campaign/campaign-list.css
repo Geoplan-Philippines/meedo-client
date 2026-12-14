@@ -1,0 +1,52 @@
+.campaign-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--toolbar-gap);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toolbar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.campaign-name {
+  font-weight: 500;
+  color: var(--text-heading);
+}
+
+.campaign-subject {
+  max-width: 24rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions-col { width: 10rem; }
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.row-link {
+  margin-right: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius);
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.row-link:hover { text-decoration: underline; }
+
+.row-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}

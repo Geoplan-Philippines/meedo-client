@@ -1,0 +1,50 @@
+.lead-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.lead-identity app-archived-tag {
+  flex-shrink: 0;
+}
+
+.lead-name {
+  font-weight: 500;
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+
+.lead-email {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.lead-email:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.lead-email:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
+}
+
+.lead-phone {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.company {
+  color: var(--text-body);
+  white-space: nowrap;
+}
+
+.lead-message {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

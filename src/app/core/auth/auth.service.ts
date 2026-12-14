@@ -1,56 +1,186 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { tap } from 'rxjs';
-
-import { AuthUser, BetterAuthLoginResponse, LoginPayload } from './auth.types';
+import { map, Observable, take, catchError, of } from 'rxjs';
+import { ApiResponse } from '../../shared/interface/api-response.interface';
+import { createAuthClient } from 'better-auth/client';
 import { environment } from '../../../environments/environment.dev';
+import { AuthUser } from './auth.types';
+import { isOrganizationAdmin } from './org-admin.guard';
 
-const TOKEN_KEY = 'access_token';
-const USER_KEY = 'auth_user';
+export interface InvitationPreview {
+  email: string;
+  role: string;
+  expiresAt: string;
+  inviterName: string;
+  organizationName: string;
+}
+
+/**
+ * What a fresh session check found. `unknown` means the check itself failed
+ * (network or server error), so it proves nothing either way.
+ */
+export type SessionStatus = 'active' | 'gone' | 'unknown';
+
+const HTTP_UNAUTHORIZED = 401;
+
+type SessionData = {
+  session: {
+    activeOrganizationId: string | null;
+    activeTeamId: string | null;
+  };
+  user: AuthUser;
+} | null;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiBaseUrl}/auth`;
+  private readonly client = createAuthClient({
+    baseURL: environment.apiBaseUrl.startsWith('http')
+      ? `${environment.apiBaseUrl}/auth`
+      : `${window.location.origin}${environment.apiBaseUrl}/auth`,
+  });
 
-  private readonly _currentUser = signal<AuthUser | null>(this.readStoredUser());
+  private readonly _session = signal<SessionData>(null);
+  private readonly _memberRole = signal<string | null>(null);
 
-  readonly currentUser = this._currentUser.asReadonly();
-  readonly isAuthenticated = computed(() => this._currentUser() !== null);
+  readonly currentUser = computed(() => this._session()?.user ?? null);
+  readonly isAuthenticated = computed(() => this._session() !== null);
 
-  login(payload: LoginPayload) {
+  readonly organizationId = computed(() =>
+    this._session()?.session?.activeOrganizationId ?? null
+  );
+
+  readonly memberRole = this._memberRole.asReadonly();
+  readonly isAdmin = computed(() => isOrganizationAdmin(this._memberRole()));
+
+  getActiveMemberRole(organizationId?: string): Observable<string> {
     return this.http
-      .post<BetterAuthLoginResponse>(`${this.apiUrl}/sign-in/email`, payload)
+      .get<{ role: string }>(
+        `${environment.apiBaseUrl}/auth/organization/get-active-member-role`,
+        {
+          params: organizationId ? { organizationId } : {},
+          withCredentials: true,
+        },
+      )
+      .pipe(map((response) => response.role));
+  }
+
+  private loadMemberRole(): void {
+    const organizationId = this.organizationId();
+    if (!organizationId) return;
+
+    this.getActiveMemberRole(organizationId)
       .pipe(
-        tap(({ token, user }) => {
-          localStorage.setItem(TOKEN_KEY, token);
-          localStorage.setItem(USER_KEY, JSON.stringify(user));
-          this._currentUser.set(user);
-        }),
-      );
+        take(1),
+        catchError(() => of(null)),
+      )
+      .subscribe((role) => this._memberRole.set(role));
   }
 
-  logout(): void {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    this._currentUser.set(null);
+  async initialize(): Promise<void> {
+    try {
+      await this.loadSession();
+    } catch (err) {
+      console.error('[AuthService] Failed to load session:', err);
+    }
   }
 
-  getToken(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+  private async loadSession(): Promise<void> {
+    const { data } = await this.client.getSession();
+    this._session.set(data as SessionData);
+    this.loadMemberRole();
   }
 
-  private readStoredUser(): AuthUser | null {
-    const stored = localStorage.getItem(USER_KEY);
-    if (!stored) {
-      return null;
+  async login(payload: { email: string; password: string }) {
+    const { data, error } = await this.client.signIn.email({
+      email: payload.email,
+      password: payload.password,
+    });
+
+    if (data) {
+      await this.loadSession();
     }
 
+    return { data, error };
+  }
+
+  async loginWithGoogle(callbackURL?: string) {
+    const resolved = callbackURL?.startsWith('/')
+      ? `${window.location.origin}${callbackURL}`
+      : (callbackURL ?? window.location.origin);
+    return this.client.signIn.social({
+      provider: 'google',
+      callbackURL: resolved,
+      errorCallbackURL: `${window.location.origin}/auth/login`,
+    });
+  }
+
+  async acceptInvitation(invitationId: string): Promise<void> {
+    await this.http
+      .post(
+        `${environment.apiBaseUrl}/auth/organization/accept-invitation`,
+        { invitationId },
+        { withCredentials: true },
+      )
+      .toPromise();
+    await this.loadSession();
+  }
+
+  async setActiveOrganization(organizationId: string): Promise<void> {
+    await this.http
+      .post(
+        `${environment.apiBaseUrl}/auth/organization/set-active`,
+        { organizationId },
+        { withCredentials: true },
+      )
+      .toPromise();
+    await this.loadSession();
+  }
+
+  setPassword(newPassword: string): Observable<{ message: string }> {
+    return this.http.patch<{ message: string }>(
+      `${environment.apiBaseUrl}/admin/account/password`,
+      { newPassword },
+      { withCredentials: true },
+    );
+  }
+
+  getInvitationPreview(invitationId: string): Observable<InvitationPreview> {
+    return this.http
+      .get<ApiResponse<InvitationPreview>>(
+        `${environment.apiBaseUrl}/admin/invitations/${invitationId}/preview`,
+      )
+      .pipe(map((res) => res.data));
+  }
+
+  /**
+   * Asks the server whether this browser still has a session. It only reads:
+   * the session is not refreshed and local state is not changed.
+   */
+  async checkSession(): Promise<SessionStatus> {
     try {
-      return JSON.parse(stored) as AuthUser;
+      const { data, error } = await this.client.getSession({
+        query: { disableRefresh: true, disableCookieCache: true },
+      });
+      if (error) return error.status === HTTP_UNAUTHORIZED ? 'gone' : 'unknown';
+      return data?.session ? 'active' : 'gone';
     } catch {
-      localStorage.removeItem(USER_KEY);
-      return null;
+      return 'unknown';
+    }
+  }
+
+  /** Forgets the session in this tab only. The server session is left alone. */
+  clearLocalSession(): void {
+    this._session.set(null);
+    this._memberRole.set(null);
+  }
+
+  /** The user's own sign-out: ends the session on the server, then here. */
+  async logout(): Promise<void> {
+    try {
+      await this.client.signOut();
+    } finally {
+      this.clearLocalSession();
     }
   }
 }

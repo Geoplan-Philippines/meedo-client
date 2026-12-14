@@ -1,0 +1,232 @@
+<p-toast />
+
+<app-page heading="Attendance" subtitle="First in, last out, across office, field, and work-from-home.">
+  <span pageActions class="today-pill">{{ summary()?.date ?? null | date: 'fullDate' }}</span>
+  @if (status(); as dayStatus) {
+    <div pageMeta class="today-status">
+      <app-attendance-status-badge [status]="dayStatus" [showDetail]="true" />
+      @if (expectedLabel(); as expected) {
+        <span class="today-status-hint">Expected {{ expected }} · {{ expectedModeLabel() }}</span>
+      }
+      @if (showsWorkingFor() && isWorkingForLocked()) {
+        <span class="today-status-hint">Working for</span>
+        <app-working-for-badge [workingFor]="dayWorkingFor()" />
+      }
+    </div>
+  }
+
+  @if (missingTimeOutLabel(); as missing) {
+    <div class="missing-time-out" role="status">
+      <p-message severity="warn">
+        <span class="missing-time-out-text">
+          {{ missing }} Request a correction to add it, or ask an owner or admin.
+        </span>
+        <p-button label="Request a correction" size="small" [text]="true" (onClick)="openCorrectionRequest()" />
+      </p-message>
+    </div>
+  }
+
+  <!-- ─── Today's computed summary ─────────────────────── -->
+  <section class="summary-grid" aria-live="polite">
+    <article class="summary-card">
+      <span class="summary-label">First In</span>
+      <span class="summary-value">
+        {{ firstIn() ? (firstIn() | date: 'shortTime') : '—' }}
+      </span>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-label">Last Out</span>
+      <span class="summary-value">
+        {{ lastOut() ? (lastOut() | date: 'shortTime') : '—' }}
+      </span>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-label">Billable Hours</span>
+      <span class="summary-value">
+        {{ billableHours() !== null ? billableHours() + ' Hours' : '—' }}
+      </span>
+    </article>
+
+    <article class="summary-card summary-card--accent">
+      <span class="summary-label">
+        {{ hasClockedIn() ? 'Elapsed' : 'Status' }}
+        @if (hasClockedIn()) {
+          <span class="live-dot" aria-hidden="true"></span>
+        }
+      </span>
+      <span class="summary-value summary-value--mono">
+        {{ hasClockedIn() ? elapsedLabel() : 'Not clocked in' }}
+      </span>
+    </article>
+  </section>
+
+  <!-- ─── Punch panel ──────────────────────────────────── -->
+  <section class="punch-panel">
+    <div class="punch-buttons">
+      <p-button
+        label="Clock In"
+        icon="pi pi-sign-in"
+        severity="primary"
+        [disabled]="!hasLocation()"
+        (onClick)="openTimeIn()"
+      />
+      <p-button
+        label="Clock Out"
+        icon="pi pi-sign-out"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!canTimeOut() || !hasLocation()"
+        (onClick)="openTimeOut()"
+      />
+    </div>
+
+    <p class="correction-links">
+      Missed a punch or chose the wrong client?
+      <button type="button" class="link-button" (click)="openCorrectionRequest()">Request a correction</button>
+      <span aria-hidden="true">·</span>
+      <a routerLink="/timekeeping/attendance/corrections" class="link-button">My corrections</a>
+    </p>
+
+    <p class="location-status" [class.location-status--ready]="locationStatus() === 'ready'">
+      @switch (locationStatus()) {
+        @case ('pending') {
+          <i class="pi pi-spin pi-spinner"></i> Getting your location…
+        }
+        @case ('ready') {
+          <i class="pi pi-map-marker"></i>
+          <span class="location-text">{{ locationLabel() ?? coordinateLabel() }}</span>
+          @if (locationLabel()) {
+            <span class="location-coords">({{ coordinateLabel() }})</span>
+          }
+        }
+        @case ('denied') {
+          <i class="pi pi-exclamation-triangle"></i>
+          Location permission denied. Enable it to time in or out.
+        }
+        @case ('unavailable') {
+          <i class="pi pi-exclamation-triangle"></i>
+          Location unavailable. Punching is disabled until a location is found.
+        }
+      }
+    </p>
+  </section>
+
+  <!-- ─── In/Out roster (own row for members, all for managers) ─── -->
+  <app-attendance-roster />
+</app-page>
+
+<app-correction-dialog [(visible)]="correctionDialogVisible" mode="request" (saved)="onCorrectionRequested()" />
+
+<!-- ─── Work Type / confirmation dialog ─────────────────── -->
+<p-dialog
+  [header]="dialogTitle()"
+  [visible]="dialogVisible()"
+  (visibleChange)="$event ? null : closeDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem' }"
+  styleClass="worktype-dialog"
+>
+  <!-- Step 1: choose who the day is for (deployed people only), then a work type -->
+  @if (dialogStep() === 'select') {
+    @if (needsWorkingForChoice()) {
+      <fieldset class="working-for">
+        <legend class="working-for-legend">Working for</legend>
+        <div class="working-for-options">
+          @for (option of workingForOptions(); track option.value) {
+            <label class="working-for-option" [class.working-for-option--selected]="workingForChoice() === option.value">
+              <input
+                type="radio"
+                name="working-for"
+                [value]="option.value"
+                [checked]="workingForChoice() === option.value"
+                (change)="chooseWorkingFor(option.value)"
+              />
+              <span class="working-for-label">{{ option.label }}</span>
+              @if (option.detail) {
+                <span class="working-for-detail">{{ option.detail }}</span>
+              }
+            </label>
+          }
+        </div>
+        <p class="working-for-hint" id="working-for-hint">
+          Your first clock-in sets this for the whole day.
+        </p>
+      </fieldset>
+    } @else if (showsWorkingFor() && isWorkingForLocked()) {
+      <p class="working-for-locked">
+        Working for <strong>{{ chosenWorkingForLabel() }}</strong> today, set by your first clock-in.
+      </p>
+    }
+
+    <div class="worktype-list">
+      @for (option of workTypes; track option.type) {
+        <button
+          type="button"
+          class="worktype-row"
+          [disabled]="!canChooseWorkType()"
+          [attr.aria-describedby]="needsWorkingForChoice() ? 'working-for-hint' : null"
+          (click)="selectWorkType(option)"
+        >
+          <span class="worktype-icon"><i [class]="option.icon"></i></span>
+          <span class="worktype-label">{{ option.label }}</span>
+          <i class="pi pi-arrow-right worktype-arrow"></i>
+        </button>
+      }
+    </div>
+
+    <div class="quick-tip" role="note">
+      <i class="pi pi-info-circle"></i>
+      <p>
+        <strong>Work type.</strong> This records whether the punch is office, field, or home.
+      </p>
+    </div>
+  }
+
+  <!-- Step 2: confirm the punch -->
+  @if (dialogStep() === 'confirm' && selectedWorkType(); as option) {
+    <div class="confirm-body">
+      <div class="confirm-summary">
+        <span class="worktype-icon worktype-icon--lg"><i [class]="option.icon"></i></span>
+        <div>
+          <p class="confirm-action">
+            {{ dialogMode() === 'in' ? 'Clock in' : 'Clock out' }}: {{ option.label }}
+          </p>
+          <p class="confirm-time">{{ now() | date: 'EEEE, MMM d • h:mm a' }}</p>
+          @if (dialogMode() === 'in' && chosenWorkingForLabel(); as workingFor) {
+            <p class="confirm-time">Working for {{ workingFor }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="confirm-actions">
+        @if (dialogMode() === 'in') {
+          <p-button
+            label="Back"
+            severity="secondary"
+            [text]="true"
+            [disabled]="isPunching()"
+            (onClick)="backToSelect()"
+          />
+        } @else {
+          <p-button
+            label="Cancel"
+            severity="secondary"
+            [text]="true"
+            [disabled]="isPunching()"
+            (onClick)="closeDialog()"
+          />
+        }
+        <p-button
+          [label]="dialogMode() === 'in' ? 'Confirm Clock In' : 'Confirm Clock Out'"
+          icon="pi pi-check"
+          [loading]="isPunching()"
+          (onClick)="confirmPunch()"
+        />
+      </div>
+    </div>
+  }
+</p-dialog>

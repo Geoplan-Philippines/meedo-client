@@ -1,0 +1,425 @@
+<p-toast />
+
+<app-page heading="Approvals" subtitle="Review submitted timesheets and lock the week.">
+  <button
+    pageActions
+    pButton
+    type="button"
+    severity="secondary"
+    [outlined]="true"
+    icon="pi pi-refresh"
+    (click)="loadData()"
+    [loading]="isLoading()"
+    aria-label="Reload data"
+  ></button>
+  @if (isPeriodLocked()) {
+    <button pageActions pButton type="button" icon="pi pi-lock-open" label="Unlock" (click)="openUnlockDialog()" [loading]="isUnlocking()" [disabled]="isLoading()"></button>
+  } @else {
+    <button pageActions pButton type="button" severity="danger" [outlined]="true" icon="pi pi-lock" label="Lock week" (click)="lockPeriod()" [loading]="isLocking()" [disabled]="isLoading()"></button>
+  }
+  <button pageActions pButton type="button" icon="pi pi-file-excel" label="Export" (click)="exportWorkbook()" [loading]="isExporting()" [disabled]="isLoading()"></button>
+
+  <app-stat-strip pageSummary label="Week statistics" [items]="weekStats()" />
+
+  <p-tabs pageTabs #statusTabs [value]="activeTab() ?? 'ALL'" (valueChange)="setActiveTab($event === 'ALL' ? null : $any($event))" [scrollable]="true" [showNavigators]="false">
+    <p-tablist aria-label="Filter by status">
+      <p-tab value="ALL">All <p-badge [value]="tabCounts().all" [severity]="activeTab() === null ? null : 'secondary'" /></p-tab>
+      <p-tab value="SUBMITTED">Submitted <p-badge [value]="tabCounts().submitted" [severity]="activeTab() === 'SUBMITTED' ? null : 'secondary'" /></p-tab>
+      <p-tab value="APPROVED">Approved <p-badge [value]="tabCounts().approved" [severity]="activeTab() === 'APPROVED' ? null : 'secondary'" /></p-tab>
+      <p-tab value="REJECTED">Rejected <p-badge [value]="tabCounts().rejected" [severity]="activeTab() === 'REJECTED' ? null : 'secondary'" /></p-tab>
+    </p-tablist>
+  </p-tabs>
+
+  <p-iconfield pageToolbar class="ds-search">
+    <p-inputicon class="pi pi-search" />
+    <input
+      pInputText
+      type="search"
+      [ngModel]="employeeFilter()"
+      (ngModelChange)="onEmployeeFilterChange($event)"
+      autocomplete="off"
+      maxlength="100"
+      placeholder="Search by name or department…"
+      aria-label="Search employees by name, email or department"
+    />
+  </p-iconfield>
+  <app-timesheet-project-picker
+    pageToolbar
+    [value]="projectFilter()"
+    [known]="projects()"
+    [includeArchived]="true"
+    placeholder="All projects"
+    ariaLabel="Filter by project"
+    styleClass="project-filter"
+    (changed)="setProjectFilter($event)"
+  />
+  <div pageToolbarEnd class="week-picker-group" aria-label="Selected approval week">
+    <button class="week-nav-btn" pButton type="button" severity="secondary" [text]="true" icon="pi pi-chevron-left" (click)="previousWeek()" [disabled]="isLoading()" aria-label="Previous week"></button>
+    <p-datepicker
+      inputId="approval-week"
+      [ngModel]="selectedDate()"
+      (ngModelChange)="onWeekChange($event)"
+      [showIcon]="true"
+      dateFormat="M d, yy"
+      appendTo="body"
+      ariaLabel="Select a date in the approval week"
+    />
+    <button class="week-nav-btn" pButton type="button" severity="secondary" [text]="true" icon="pi pi-chevron-right" (click)="nextWeek()" [disabled]="isLoading()" aria-label="Next week"></button>
+    <span class="week-range-label">{{ weekLabel() }}</span>
+    @if (isPeriodLocked()) {
+      <p-tag aria-label="Period is locked" value="Locked" icon="pi pi-lock" severity="warn" [rounded]="true" />
+    }
+  </div>
+
+  <!-- Bulk action bar (appears when rows are selected) -->
+  @if (selectedCount() > 0) {
+    <div class="bulk-bar" role="status" aria-live="polite">
+      <span class="bulk-count">{{ selectedCount() }} {{ selectedCount() === 1 ? 'row' : 'rows' }} selected</span>
+      <div class="bulk-actions">
+        <button pButton type="button" size="small" icon="pi pi-check" label="Approve" (click)="approveSelected()" [loading]="isApproving()" [disabled]="isPeriodLocked()"></button>
+        <button pButton type="button" size="small" severity="danger" [outlined]="true" icon="pi pi-times" label="Reject" (click)="openRejectDialog()" [disabled]="isApproving() || isPeriodLocked()"></button>
+        <button pButton type="button" size="small" severity="secondary" [text]="true" label="Clear selection" (click)="toggleAllSubmitted(false)"></button>
+      </div>
+    </div>
+  }
+
+  <div
+    class="approval-panel"
+    role="tabpanel"
+    [id]="statusTabs.id() + '_tabpanel_' + (activeTab() ?? 'ALL')"
+    [attr.aria-labelledby]="statusTabs.id() + '_tab_' + (activeTab() ?? 'ALL')"
+  >
+    <section class="table-panel" aria-label="Employee timesheet list">
+      <div class="ds-table-scroll">
+        <p-table
+          [value]="employees()"
+          [loading]="isLoading()"
+          [rowHover]="true"
+          class="ds-table approval-table"
+          [tableStyle]="{ 'min-width': '920px' }"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th scope="col" class="col-check">
+                <input
+                  type="checkbox"
+                  [checked]="selectedCount() > 0 && selectedCount() === submittedEntryIds().length"
+                  (change)="toggleAllSubmitted($any($event.target).checked)"
+                  [disabled]="isPeriodLocked() || submittedEntryIds().length === 0"
+                  aria-label="Select all submitted entries"
+                />
+              </th>
+              <th scope="col">Employee</th>
+              <th scope="col">Department</th>
+              <th scope="col" class="col-status">Status</th>
+              <th scope="col" class="col-num">Total</th>
+              <th scope="col" class="col-num">Regular</th>
+              <th scope="col" class="col-num">OT</th>
+              <th scope="col" class="col-num">Leave/ND</th>
+              <th scope="col" class="col-num">Offset</th>
+              <th scope="col" class="col-num">Pending</th>
+              <th scope="col" class="col-action"></th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-employee>
+            <tr
+              [class.row--active]="selectedEmployee()?.userId === employee.userId"
+              (click)="selectEmployee(employee)"
+              class="ds-row-link"
+            >
+              <td class="col-check" (click)="$event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  [checked]="employeeAllSubmittedSelected(employee)"
+                  [indeterminate]="employeeSomeSubmittedSelected(employee)"
+                  (change)="toggleEmployeeSubmitted(employee, $any($event.target).checked)"
+                  [disabled]="isPeriodLocked() || employeeSubmittedCount(employee) === 0"
+                  [attr.aria-label]="'Select submitted entries for ' + employee.employeeName"
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="employee-cell row-open"
+                  [attr.aria-label]="'View details for ' + employee.employeeName"
+                  (click)="selectEmployee(employee); $event.stopPropagation()"
+                >
+                  <span class="employee-avatar" aria-hidden="true">{{ getInitials(employee.employeeName) }}</span>
+                  <span class="employee-info">
+                    <strong>{{ employee.employeeName }}</strong>
+                    <small>{{ employee.employeeEmail }}</small>
+                  </span>
+                </button>
+              </td>
+              <td>{{ employee.department || '—' }}</td>
+              <td class="col-status"><p-tag [value]="employee.status | titlecase" [severity]="statusSeverity(employee.status)" [rounded]="true" /></td>
+              <td class="col-num">{{ employee.totalHours | number: '1.1-1' }}h</td>
+              <td class="col-num">{{ employee.regularHours | number: '1.1-1' }}h</td>
+              <td class="col-num">{{ employee.overtimeHours | number: '1.1-1' }}h</td>
+              <td class="col-num">{{ employeeLeaveAndNightHours(employee) | number: '1.1-1' }}h</td>
+              <td class="col-num">{{ employee.offsetHours | number: '1.1-1' }}h</td>
+              <td class="col-num">
+                <div class="pending-cell">
+                  @if (employeeSubmittedCount(employee) > 0) {
+                    <span class="pending-count">{{ employeeSubmittedCount(employee) }}</span>
+                  } @else {
+                    <span class="no-value">—</span>
+                  }
+                </div>
+              </td>
+              <td class="col-action" (click)="$event.stopPropagation()">
+                <div class="action-cell">
+                  <button
+                    pButton
+                    type="button"
+                    severity="primary"
+                    [outlined]="true"
+                    size="small"
+                    label="Review"
+                    (click)="navigateToReview($event, employee)"
+                    [attr.aria-label]="'Review timesheet for ' + employee.employeeName"
+                  ></button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr class="empty-row">
+              <td colspan="11">
+                <app-empty-state heading="No timesheets found" description="Try changing the week or adjusting your filters." />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </section>
+
+  <!-- ─── Mobile Employee List ────────────────────────────────────────── -->
+  <div class="mobile-list" aria-label="Employee list">
+    @if (isLoading()) {
+      <app-empty-state icon="pi pi-spin pi-spinner" heading="Loading approval summary…" />
+    } @else {
+      @for (employee of employees(); track employee.userId) {
+        <article
+          class="mobile-card"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'View details for ' + employee.employeeName"
+          (click)="selectEmployee(employee)"
+          (keydown.enter)="selectEmployee(employee)"
+          (keydown.space)="selectEmployee(employee)"
+        >
+          <div class="mobile-card-top">
+            <div class="employee-cell">
+              <div class="employee-avatar" aria-hidden="true">{{ getInitials(employee.employeeName) }}</div>
+              <div class="employee-info">
+                <strong>{{ employee.employeeName }}</strong>
+                <small>{{ employee.employeeEmail }}</small>
+              </div>
+            </div>
+            <p-tag [value]="employee.status | titlecase" [severity]="statusSeverity(employee.status)" [rounded]="true" />
+          </div>
+          <dl class="mobile-metrics">
+            <div><dt>Total</dt><dd>{{ employee.totalHours | number: '1.1-1' }}h</dd></div>
+            <div><dt>Regular</dt><dd>{{ employee.regularHours | number: '1.1-1' }}h</dd></div>
+            <div><dt>OT</dt><dd>{{ employee.overtimeHours | number: '1.1-1' }}h</dd></div>
+            <div><dt>Pending</dt><dd>{{ employeeSubmittedCount(employee) }}</dd></div>
+          </dl>
+        </article>
+      } @empty {
+        <app-empty-state heading="No timesheets found" description="Try changing the week or adjusting your filters." />
+      }
+    }
+  </div>
+
+    <app-list-paginator
+      [total]="summaryPage.total()"
+      [page]="list.page()"
+      [pageSize]="list.pageSize()"
+      itemLabel="employees"
+      (pageChange)="list.onPage($event)"
+    />
+  </div>
+
+  <!-- ─── Submission Details Dialog ──────────────────────────────────── -->
+  @if (selectedEmployee(); as emp) {
+    <div class="dialog-backdrop" role="presentation" (click)="closePanel()">
+      <div
+        class="app-dialog submission-dialog"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="'Submission details for ' + emp.employeeName"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="detail-panel-head">
+          <h2 class="detail-heading">Submission Details</h2>
+          <button type="button" class="panel-close" (click)="closePanel()" aria-label="Close">
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="detail-scroll">
+
+          <div class="detail-employee">
+            <div class="detail-avatar" aria-hidden="true">{{ getInitials(emp.employeeName) }}</div>
+            <div class="detail-meta">
+              <span class="detail-name-row">
+                <strong class="detail-name">{{ emp.employeeName }}</strong>
+                <span [class]="statusClass(emp.status)">{{ emp.status }}</span>
+              </span>
+              <small class="detail-email">{{ emp.employeeEmail }}</small>
+              @if (emp.department) {
+                <small class="detail-dept">{{ emp.department }}</small>
+              }
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <span class="detail-section-label">Hourly Summary</span>
+            <div class="day-grid">
+              @for (day of weekDays(); track $index) {
+                <div class="day-cell">
+                  <span class="day-name">{{ dayLabel(day) }}</span>
+                  <strong class="day-hours">
+                    @if (employeeDayHours(emp, day) > 0) {
+                      {{ employeeDayHours(emp, day) | number: '1.0-1' }}h
+                    } @else {
+                      —
+                    }
+                  </strong>
+                </div>
+              }
+              <div class="day-cell day-cell--total">
+                <span class="day-name">Total</span>
+                <strong class="day-hours">{{ emp.totalHours | number: '1.0-1' }}h</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section detail-section--entries">
+            <div class="detail-section-head">
+              <span class="detail-section-label">Daily Entries <span class="entry-count-badge">{{ emp.entries.length }}</span></span>
+            </div>
+            <div class="entries-scroll">
+              <table class="entries-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Project / Task</th>
+                    <th scope="col" class="col-num">Hrs</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of emp.entries; track entry.id) {
+                    <tr [class.entry-row--approved]="entry.status === 'APPROVED'" [class.entry-row--rejected]="entry.status === 'REJECTED'">
+                      <td class="entry-date">{{ entry.workDate | date: 'MMM d':'UTC' }}</td>
+                      <td class="entry-task">
+                        @if (entry.ticket) { <span>Ticket #{{ entry.ticket.ticketNumber }}</span> }
+                        <span class="entry-project">{{ projectLabel(entry) }}</span>
+                        @if (entry.task) {
+                          <button type="button" class="task-cell-btn" (click)="openTaskPreview(entry)" aria-label="View full task description">
+                            <div class="entry-task-text">@if (entry.description) { {{ entry.description }} } @else { <span [innerHTML]="entry.task"></span> }</div>
+                          </button>
+                        }
+                      </td>
+                      <td class="entry-hrs">{{ entry.hours | number: '1.1-1' }}</td>
+                      <td class="entry-status-cell">
+                        @if (entry.status === 'SUBMITTED' && !isPeriodLocked()) { <button pButton type="button" label="Edit submitted entry" (click)="editEntry(entry)"></button> }
+                        <span [class]="statusClass(entry.status)">{{ entry.status }}</span>
+                        @if (entry.rejectionReason) {
+                          <small class="rejection-note">{{ entry.rejectionReason }}</small>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="panel-footer">
+          @if (hasSubmittedEntries(emp)) {
+            <button
+              pButton
+              type="button"
+              class="btn-approve-panel"
+              icon="pi pi-check"
+              label="Approve Timesheet"
+              (click)="approveEmployee(emp)"
+              [loading]="isApproving()"
+              [disabled]="isPeriodLocked()"
+            ></button>
+            <button
+              pButton
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              icon="pi pi-times"
+              label="Reject Timesheet"
+              (click)="rejectEmployee(emp)"
+              [disabled]="isApproving() || isPeriodLocked()"
+            ></button>
+          } @else {
+            <div class="footer-info">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <span>No pending entries to act on.</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ─── Task Description Preview Dialog ────────────────────────────── -->
+  @if (taskPreviewContent(); as content) {
+    <div class="dialog-backdrop" role="presentation" (click)="closeTaskPreview()">
+      <div class="app-dialog task-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="task-preview-title" (click)="$event.stopPropagation()">
+        <div class="detail-panel-head">
+          <h2 id="task-preview-title" class="detail-heading">Task Description</h2>
+          <button type="button" class="panel-close" (click)="closeTaskPreview()" aria-label="Close">
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="task-preview-content" [innerHTML]="content"></div>
+      </div>
+    </div>
+  }
+
+  <!-- ─── Unlock Dialog ────────────────────────────────────────────────── -->
+  @if (showUnlockDialog()) {
+    <div class="dialog-backdrop" role="presentation">
+      <div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
+        <h3 id="unlock-title" class="dialog-title">Unlock {{ weekLabel() }}</h3>
+        <p class="dialog-body">Enter the reason for reopening this locked week. The reason is saved to the audit log.</p>
+        <textarea pTextarea rows="4" [ngModel]="unlockReason()" (ngModelChange)="unlockReason.set($event)" placeholder="Reason for unlocking…" class="dialog-textarea"></textarea>
+        <div class="dialog-actions">
+          <button pButton type="button" severity="secondary" [outlined]="true" label="Cancel" (click)="cancelUnlock()" [disabled]="isUnlocking()"></button>
+          <button pButton type="button" icon="pi pi-lock-open" label="Unlock week" (click)="unlockPeriod()" [loading]="isUnlocking()"></button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ─── Reject Dialog ────────────────────────────────────────────────── -->
+  @if (showRejectDialog()) {
+    <div class="dialog-backdrop" role="presentation">
+      <div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+        <h3 id="reject-title" class="dialog-title">Reject selected rows</h3>
+        <p class="dialog-body">Enter the reason employees will see for {{ selectedCount() }} {{ selectedCount() === 1 ? 'row' : 'rows' }}.</p>
+        <textarea pTextarea rows="4" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event)" placeholder="Reason for rejection…" class="dialog-textarea"></textarea>
+        <div class="dialog-actions">
+          <button pButton type="button" severity="secondary" [outlined]="true" label="Cancel" (click)="cancelReject()" [disabled]="isRejecting()"></button>
+          <button pButton type="button" severity="danger" icon="pi pi-times" label="Reject rows" (click)="rejectSelected()" [loading]="isRejecting()" [disabled]="isPeriodLocked()"></button>
+        </div>
+      </div>
+    </div>
+  }
+
+</app-page>
+
+@if (editingEntry(); as entry) { <app-timesheet-entry-form [entry]="entry" [projects]="projects()" (saved)="entrySaved()" (cancelled)="editingEntry.set(null)" /> }

@@ -1,13 +1,26 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Work+Sans:wght@400;500;600&display=swap');
-
+/* Poppins + Work Sans load from <link> tags in index.html, which the build inlines (no extra round trip). */
 @import 'tailwindcss';
 @import "primeicons/primeicons.css";
+@import './theme-controls.css';
+@import './design-system.css';
 
+/* Dark mode is driven by the `.app-dark` class on <html> (see ThemeService).
+   The same class is used by PrimeNG (darkModeSelector in app.config.ts).
+   Register the Tailwind `dark:` variant against it for one-off exceptions. */
+@custom-variant dark (&:where(.app-dark, .app-dark *));
+
+/* Light theme (default). Dark mode redefines these same variables below,
+   so any component using the theme tokens flips automatically. */
 :root {
-  --background: #F8FBFF;
+  /* Surface ramp: canvas -> surface -> popover. Depth comes from this ramp
+     plus 1px borders, never from resting shadows on content. */
+  --background: #F1F6FC;   /* canvas: app body — slightly deeper than surface so white cards/chrome lift */
+  --surface: #FFFFFF;      /* cards, panels, sidebar, table card, inputs */
+  --popover: #FFFFFF;      /* command palette, dropdowns, dialogs (lifted by shadow) */
   --foreground: #0B161F;
   --text-heading: #0B161F;
   --text-body: #365261;
+  --text-muted: #5E7180;   /* timestamps, placeholders, secondary labels (AA on canvas + surface) */
 
   --primary: #0B4EA2;
   --primary-hover: #03285A;
@@ -18,23 +31,201 @@
   --accent-foreground: #083344;
 
   --border: #DBE5F0;
+  --border-strong: #C7D6E6;  /* inputs, popover edges, emphasized dividers */
   --input: #DBE5F0;
+  /* Focus ring. Cyan-700 rather than the cyan accent so the 2px ring keeps 3:1+ on the white page. */
+  --ring: #0E7490;
+
+  /* Design system: list surfaces. Lists sit directly on --page; the app
+     chrome (header + sidebar) is one quiet step darker. */
+  --page: #FFFFFF;          /* content canvas behind every list page */
+  --chrome: #F6F8FB;        /* header + sidebar */
+  --raised: #FFFFFF;        /* small lifted items on the page: board cards, stat tiles */
+  --subtle: #F3F6FA;        /* quiet fills: segmented control track, skeletons, board drop zones */
+  --hover: #F2F5F9;         /* row + nav hover */
+  --selected: #E9F0FA;      /* selected row, active nav item, current page */
+  --divider: #E6ECF2;       /* row dividers and section rules, lighter than --border */
+  --text-faint: #8696A5;    /* icons and decorative glyphs only, never running text */
+
+  /* Priority: restrained ramp, colour only where it carries meaning. */
+  --priority-urgent: #E5484D;
+  --priority-high: #E2620E;
+  --priority-medium: #D99A0B;
+  --priority-low: #7A8B9B;
+
+  /* Status: solid + muted fill + muted-foreground (badge text, tuned to AA on its fill). */
+  --destructive: #FF4B4B;
+  --muted-destructive: #FFE1DE;
+  --muted-destructive-foreground: #C0322F;
+  --success: #3DBE81;
+  --muted-success: #D1EDE0;
+  --muted-success-foreground: #1B6B47;
+  --warning: #E8A317;
+  --muted-warning: #FEF3D6;
+  --muted-warning-foreground: #92580B;
+  --info: #2F6FE0;            /* status-only blue (in-progress states) — distinct from the action blue, never used for actions */
+  --muted-info: #DCE9FB;
+  --muted-info-foreground: #1A4F9C;
+  --success-foreground: #FFFFFF;
+
+  /* Neutral badge (inactive, built-in, rest day, no schedule): 7.9:1, WCAG AA. */
+  --badge-neutral-bg: #E6ECF2;
+  --badge-neutral-fg: #33495A;
+
+  /* Attendance punch categories — fixed marker/legend hues, constant across themes. */
+  --attendance-field: #3B82F6;
+  --attendance-wfh: #EAB308;
+  --attendance-office: #22C55E;
+  --attendance-biometric: #8B5CF6;
+
+  --radius: 0.25rem;
+  --card-radius: 0.375rem;   /* board cards, stat tiles, popovers */
+  --pill-radius: 999px;      /* badges, counts, avatars */
+
+  /* Layout spacing. Values are steps of Tailwind's 4px scale, named by role. */
+  --page-gutter: 2rem;       /* tw 8: page side padding on desktop */
+  --page-gutter-sm: 1rem;    /* tw 4: page side padding on phones */
+  --page-gap: 1.25rem;       /* tw 5: header -> tabs -> toolbar -> content */
+  --toolbar-gap: 0.5rem;     /* tw 2: between toolbar controls */
+  --cell-x: 0.75rem;         /* tw 3: table cell side padding */
+
+  /* Density. One row height everywhere a list renders. */
+  --row-h: 2.75rem;          /* 44px list row */
+  --row-h-head: 2.25rem;     /* 36px header row */
+  --control-h: 2.25rem;      /* 36px toolbar controls (inputs, buttons, selects) */
+
+  /* Interaction. */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --transition-fast: 120ms ease;
+}
+
+/* Dark theme: a separately tuned, near-neutral palette — NOT a mechanical
+   inversion. Surfaces step up through the ramp (canvas -> surface -> popover);
+   neutrals carry only a whisper of cool, so saturation belongs to primary +
+   status alone. Every text tone meets WCAG AA on every surface tier. */
+.app-dark {
+  --background: #0B0F14;   /* canvas */
+  --surface: #10151C;      /* cards, panels, sidebar, table card, inputs */
+  --popover: #1A212B;      /* command palette, dropdowns, dialogs */
+  --foreground: #ECF1F8;
+  --text-heading: #ECF1F8;
+  --text-body: #AEBDCC;
+  --text-muted: #8A99A8;
+
+  --primary: #7AA1FD;
+  --primary-hover: #9EB7FD;
+  --primary-foreground: #01183C;
+  --secondary: #1B2942;
+  --secondary-foreground: #AFC8FF;
+  --accent: #22D3EE;
+  --accent-foreground: #062A38;
+
+  --border: #232C38;
+  --border-strong: #2E3A48;
+  --input: #2E3A48;
   --ring: #22D3EE;
+
+  --page: #10151C;
+  --chrome: #0B0F14;
+  --raised: #161C25;
+  --subtle: #141A22;
+  --hover: #161D26;
+  --selected: #1B2533;
+  --divider: #1D252F;
+  --text-faint: #627181;
+
+  --priority-urgent: #FF6B6B;
+  --priority-high: #F28A4B;
+  --priority-medium: #F4B740;
+  --priority-low: #8697A8;
+
+  --destructive: #FF6B6B;
+  --muted-destructive: #2E1A1C;
+  --muted-destructive-foreground: #FF6B6B;
+  --success: #45C98A;
+  --muted-success: #14271E;
+  --muted-success-foreground: #45C98A;
+  --warning: #F4B740;
+  --muted-warning: #2C2113;
+  --muted-warning-foreground: #FBC56B;
+  --info: #39A0E0;            /* azure — shifted from the periwinkle primary so the two blues stay distinct in dark */
+  --muted-info: #11283A;
+  --muted-info-foreground: #86C4EF;
+  --success-foreground: #FFFFFF;
+
+  /* Neutral badge: 9.0:1, WCAG AA. */
+  --badge-neutral-bg: #232D39;
+  --badge-neutral-fg: #C5D1DD;
+}
+
+/* Forces the light-theme token values on an element (and its descendants)
+   regardless of the ancestor `.app-dark` toggle. Use sparingly — only for
+   surfaces that must always render light (e.g. a print-style modal). */
+.light-scope {
+  --background: #F1F6FC;
+  --surface: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #0B161F;
+  --text-heading: #0B161F;
+  --text-body: #365261;
+  --text-muted: #5E7180;
+
+  --primary: #0B4EA2;
+  --primary-hover: #03285A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8F1FF;
+  --secondary-foreground: #0B4EA2;
+  --accent: #22D3EE;
+  --accent-foreground: #083344;
+
+  --border: #DBE5F0;
+  --border-strong: #C7D6E6;
+  --input: #DBE5F0;
+  --ring: #0E7490;
+
+  --page: #FFFFFF;
+  --chrome: #F6F8FB;
+  --raised: #FFFFFF;
+  --subtle: #F3F6FA;
+  --hover: #F2F5F9;
+  --selected: #E9F0FA;
+  --divider: #E6ECF2;
+  --text-faint: #8696A5;
+
+  --priority-urgent: #E5484D;
+  --priority-high: #E2620E;
+  --priority-medium: #D99A0B;
+  --priority-low: #7A8B9B;
 
   --destructive: #FF4B4B;
   --muted-destructive: #FFE1DE;
+  --muted-destructive-foreground: #C0322F;
   --success: #3DBE81;
   --muted-success: #D1EDE0;
+  --muted-success-foreground: #1B6B47;
+  --warning: #E8A317;
+  --muted-warning: #FEF3D6;
+  --muted-warning-foreground: #92580B;
+  --info: #2F6FE0;
+  --muted-info: #DCE9FB;
+  --muted-info-foreground: #1A4F9C;
   --success-foreground: #FFFFFF;
-
-  --radius: 0.25rem;
+  --badge-neutral-bg: #E6ECF2;
+  --badge-neutral-fg: #33495A;
 }
 
-@theme {
+/* `inline` makes utilities reference the source variable directly
+   (e.g. bg-background -> var(--background)) so they respond to the
+   `.app-dark` overrides above at runtime. */
+@theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-popover: var(--popover);
   --color-foreground: var(--foreground);
   --color-heading: var(--text-heading);
   --color-body: var(--text-body);
+  --color-muted: var(--text-muted);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
@@ -44,15 +235,46 @@
   --color-accent-foreground: var(--accent-foreground);
 
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
   --color-destructive: var(--destructive);
   --color-muted-destructive: var(--muted-destructive);
+  --color-muted-destructive-foreground: var(--muted-destructive-foreground);
   --color-success: var(--success);
   --color-muted-success: var(--muted-success);
+  --color-muted-success-foreground: var(--muted-success-foreground);
+  --color-warning: var(--warning);
+  --color-muted-warning: var(--muted-warning);
+  --color-muted-warning-foreground: var(--muted-warning-foreground);
+  --color-info: var(--info);
+  --color-muted-info: var(--muted-info);
+  --color-muted-info-foreground: var(--muted-info-foreground);
+  --color-badge-neutral: var(--badge-neutral-bg);
+  --color-badge-neutral-foreground: var(--badge-neutral-fg);
+
+  --color-attendance-field: var(--attendance-field);
+  --color-attendance-wfh: var(--attendance-wfh);
+  --color-attendance-office: var(--attendance-office);
+  --color-attendance-biometric: var(--attendance-biometric);
+
+  --color-page: var(--page);
+  --color-chrome: var(--chrome);
+  --color-raised: var(--raised);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-divider: var(--divider);
+  --color-faint: var(--text-faint);
+  --color-priority-urgent: var(--priority-urgent);
+  --color-priority-high: var(--priority-high);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-low: var(--priority-low);
 
   --radius-base: var(--radius);
+  --radius-card: var(--card-radius);
+  --radius-pill: var(--pill-radius);
 
   --font-heading: 'Poppins', sans-serif;
   --font-body: 'Work Sans', sans-serif;
@@ -60,6 +282,53 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--primary) 70%, transparent);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+::-webkit-scrollbar-button:single-button {
+  display: block;
+  background-color: color-mix(in srgb, var(--primary) 15%, transparent);
+  background-repeat: no-repeat;
+  background-position: center;
+}
+::-webkit-scrollbar-button:single-button:vertical { height: 10px; }
+::-webkit-scrollbar-button:single-button:horizontal { width: 10px; }
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 1L6 5H0Z' fill='%230B4EA2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 5L0 1H6Z' fill='%230B4EA2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M1 3L5 0V6Z' fill='%230B4EA2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M5 3L1 0V6Z' fill='%230B4EA2'/%3E%3C/svg%3E");
+}
+.app-dark ::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 1L6 5H0Z' fill='%237AA1FD'/%3E%3C/svg%3E");
+}
+.app-dark ::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 5L0 1H6Z' fill='%237AA1FD'/%3E%3C/svg%3E");
+}
+.app-dark ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M1 3L5 0V6Z' fill='%237AA1FD'/%3E%3C/svg%3E");
+}
+.app-dark ::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M5 3L1 0V6Z' fill='%237AA1FD'/%3E%3C/svg%3E");
 }
 
 body {
@@ -79,3 +348,14 @@ button, input, textarea, select {
 .main-container {
   @apply px-4 mx-auto max-w-7xl w-full;
 }
+
+/* Avatar identity palette — fixed decorative hues for user/entity avatars,
+   intentionally outside the status system and constant across light/dark.
+   Single source of truth; used by tickets, ticket detail, the tickets
+   dashboard, and CRM leads / newsletter subscribers. */
+.avatar-blue   { background: #DBEAFE; color: #1D4ED8; }
+.avatar-teal   { background: #CCFBF1; color: #0F766E; }
+.avatar-indigo { background: var(--color-secondary); color: var(--color-primary); }
+.avatar-violet { background: #EDE9FE; color: #7C3AED; }
+.avatar-rose   { background: #FFE4E6; color: #BE123C; }
+.avatar-more   { background: var(--color-secondary); color: var(--color-secondary-foreground); }

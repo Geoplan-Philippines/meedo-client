@@ -1,0 +1,42 @@
+.subscriber-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.subscriber-identity app-archived-tag {
+  flex-shrink: 0;
+}
+
+.subscriber-name {
+  font-weight: 500;
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+
+.subscriber-name.ds-muted {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.subscriber-email {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.subscriber-email:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.subscriber-email:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
+}
+
+.subscriber-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

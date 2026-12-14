@@ -1,0 +1,225 @@
+<p-toast />
+
+<main class="detail-page">
+  <header class="detail-topbar">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <button type="button" class="crumb-link" (click)="goBack()">Attendance</button>
+      <i class="pi pi-angle-right crumb-sep" aria-hidden="true"></i>
+      <span class="crumb-title">{{ employeeName() ?? 'Employee' }}</span>
+    </nav>
+
+    <div class="date-nav">
+      <p-datepicker
+        [formControl]="dateControl"
+        dateFormat="yy-mm-dd"
+        [showIcon]="true"
+        iconDisplay="input"
+        [readonlyInput]="true"
+        [maxDate]="maxDate"
+        appendTo="body"
+      />
+      <p-button
+        icon="pi pi-chevron-left"
+        [text]="true"
+        severity="secondary"
+        (onClick)="previousDay()"
+        ariaLabel="Previous day"
+      />
+      <p-button
+        icon="pi pi-chevron-right"
+        [text]="true"
+        severity="secondary"
+        [disabled]="isToday()"
+        (onClick)="nextDay()"
+        ariaLabel="Next day"
+      />
+    </div>
+  </header>
+
+  <header class="page-header">
+    <div class="page-header-text">
+      <h1 class="page-title">{{ employeeName() ?? 'Attendance' }}</h1>
+      <p class="page-subtitle">
+        {{ selectedDay() | date: 'fullDate' }}
+        @if (employeeMeta(); as meta) {
+          <span class="meta-sep" aria-hidden="true">·</span> {{ meta }}
+        }
+      </p>
+      @if (summary()?.firstIn) {
+        <p class="page-flags">
+          <span class="flag-label">Working for</span>
+          <app-working-for-badge [workingFor]="workingFor()" />
+          @if (missingTimeOut()) {
+            <app-missing-time-out-flag />
+          }
+        </p>
+      }
+    </div>
+    @if (isAdmin()) {
+      <div class="page-header-actions">
+        <p-button
+          label="Add punch"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="openCorrection('ADD_PUNCH')"
+        />
+        <p-button
+          label="Change Working for"
+          icon="pi pi-building"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!summary()?.firstIn"
+          (onClick)="openCorrection('CHANGE_ACCOUNT')"
+        />
+      </div>
+    }
+  </header>
+
+  <section class="summary-grid" aria-live="polite">
+    <article class="summary-card">
+      <span class="summary-label">First In</span>
+      <span class="summary-value">{{ firstIn() ? (firstIn() | date: 'shortTime') : '—' }}</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Last Out</span>
+      <span class="summary-value">{{ lastOut() ? (lastOut() | date: 'shortTime') : '—' }}</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Clocked Hours</span>
+      <span class="summary-value">{{ billableHours() !== null ? billableHours() + ' Hours' : '—' }}</span>
+    </article>
+  </section>
+
+  <section class="detail-grid">
+    <div class="timeline-section">
+      <header class="section-header">
+        <h2 class="section-title">Timeline</h2>
+        @if (!isLoading() && liveEventCount() > 0) {
+          <span class="section-count">{{ liveEventCount() }}</span>
+        }
+      </header>
+
+      <div class="timeline-panel">
+        @if (isLoading()) {
+          <p class="sr-only" role="status">Loading timeline…</p>
+          <ul class="timeline" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <li class="timeline-item">
+                <span class="timeline-time"><span class="skeleton skeleton--time"></span></span>
+                <span class="timeline-rail"><span class="skeleton-dot"></span></span>
+                <div class="timeline-main"><span class="skeleton skeleton--label"></span></div>
+              </li>
+            }
+          </ul>
+        } @else if (events().length === 0) {
+          <div class="timeline-empty">
+            <div class="empty-icon" aria-hidden="true">
+              <i class="pi pi-clock"></i>
+            </div>
+            <p class="empty-title">No punches recorded</p>
+            <p class="empty-body">Clock-ins and door taps for this day will appear here.</p>
+          </div>
+        } @else {
+          <ul class="timeline">
+            @for (event of events(); track event.id) {
+              <li class="timeline-item" [class.timeline-item--voided]="isVoided(event)">
+                <span class="timeline-time">{{ event.timestamp | date: 'h:mm a' }}</span>
+                <span class="timeline-rail">
+                  <span class="timeline-dot" [style.--dot]="eventColor(event)"></span>
+                </span>
+                <div class="timeline-main">
+                  <span class="timeline-type">
+                    @if (isVoided(event)) {
+                      <s>{{ eventTypeLabel(event.eventType) }}</s>
+                      <span class="voided-chip">Voided</span>
+                    } @else {
+                      {{ eventTypeLabel(event.eventType) }}
+                    }
+                  </span>
+                  @if (event.origin === 'BIOMETRICS') {
+                    <span class="timeline-origin">
+                      <i class="pi pi-id-card" aria-hidden="true"></i> {{ originLabels[event.origin] }}
+                    </span>
+                  } @else if (event.origin !== 'MANUAL') {
+                    <span class="timeline-origin">
+                      <i class="pi pi-file-edit" aria-hidden="true"></i> {{ originLabels[event.origin] }}
+                    </span>
+                  }
+                  @if (isVoided(event) && event.voidReason) {
+                    <span class="timeline-note">Reason: {{ event.voidReason }}</span>
+                  }
+                </div>
+                @if (isAdmin() && !isVoided(event)) {
+                  <p-button
+                    class="timeline-action"
+                    label="Void"
+                    size="small"
+                    severity="secondary"
+                    [text]="true"
+                    [ariaLabel]="'Void ' + eventTypeLabel(event.eventType) + ' at ' + (event.timestamp | date: 'h:mm a')"
+                    (onClick)="openCorrection('VOID_PUNCH', event)"
+                  />
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <div class="map-section">
+      <div class="map-wrapper">
+        <header class="map-overlay-header">
+          <span class="map-overlay-title">
+            <i class="pi pi-map-marker"></i> Punch Locations
+          </span>
+          <span class="map-overlay-status">
+            {{ markerEvents().length }} located
+          </span>
+        </header>
+
+        <div #mapContainer class="map-container"></div>
+
+        @if (!hasLocatedEvents()) {
+          <p class="map-empty">No location data for this day's events.</p>
+        }
+
+        <ul class="map-legend">
+          <li><span class="legend-dot legend-dot--field"></span> Field</li>
+          <li><span class="legend-dot legend-dot--wfh"></span> WFH</li>
+          <li><span class="legend-dot legend-dot--office"></span> Office</li>
+          <li><span class="legend-dot legend-dot--biometric"></span> Biometric</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="recent-section" aria-labelledby="recent-days-heading">
+    <header class="section-header">
+      <h2 id="recent-days-heading" class="section-title">Recent days</h2>
+    </header>
+    <div class="recent-panel">
+      <app-recent-days
+        [days]="recentDays()"
+        [selectedDate]="dayKey()"
+        caption="Recent attendance days. Pick a day to see its timeline."
+        (daySelected)="selectDay($event)"
+      />
+    </div>
+  </section>
+</main>
+
+@if (isAdmin()) {
+  <app-correction-dialog
+    [(visible)]="correctionVisible"
+    mode="admin"
+    [employeeId]="employeeId"
+    [employeeName]="employeeName()"
+    [initialKind]="correctionKind()"
+    [initialDate]="dayKey()"
+    [targetEvent]="correctionTarget()"
+    (saved)="onCorrected($event)"
+  />
+}

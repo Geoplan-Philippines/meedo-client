@@ -1,0 +1,193 @@
+.activity-dot {
+  font-size: 0.45rem;
+}
+
+/* ── Avatar bubble (palette classes .avatar-* are global in styles.css) ── */
+.avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-family: var(--font-body);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* ── Threaded comments ─────────────────────────────────
+   Flat, like the rest of ticket detail: no card per thread. Threads are split
+   by hairlines; replies indent under the parent's text column. */
+.thread-list {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--divider);
+}
+
+.thread {
+  padding-block: 0.25rem;
+  border-top: 1px solid var(--divider);
+}
+
+.c-row {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+}
+
+.c-body {
+  flex: 1 1 auto;
+  min-width: 0; /* let long words wrap instead of overflowing the row */
+}
+
+.c-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+.c-author {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.c-time {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.c-text {
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.c-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.c-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.c-link:focus-visible {
+  outline: 2px solid var(--color-ring, var(--color-primary));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Row actions reveal on hover / keyboard focus (desk power-user pattern). */
+.c-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.c-row:hover .c-actions,
+.c-row:focus-within .c-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .c-actions {
+    opacity: 1;
+  }
+}
+
+.c-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.c-action:hover {
+  color: var(--color-heading);
+  background: color-mix(in srgb, var(--color-heading) 8%, transparent);
+}
+
+.c-action--danger:hover {
+  color: var(--color-destructive);
+}
+
+.c-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Replies: indented to the parent's text column (avatar + gap). */
+.replies,
+.reply-foot {
+  padding-left: 2.5rem;
+}
+
+.replies .c-row {
+  padding-block: 0.5rem;
+}
+
+/* Collapsed reply trigger: a quiet text action under the thread, opens the
+   inline composer. */
+.reply-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+  padding: 0.25rem 0.375rem;
+  margin-left: -0.375rem;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.reply-open:hover {
+  color: var(--text-heading);
+  background: var(--hover);
+}
+
+.reply-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.reply-open .pi {
+  font-size: 0.75rem;
+}
+
+/* ── New-comment composer ──────────────────────────────── */
+.composer {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-actions,
+  .c-action,
+  .reply-open {
+    transition: none;
+  }
+}

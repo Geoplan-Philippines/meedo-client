@@ -1,13 +1,15 @@
 import { Routes } from '@angular/router';
-import { MainLayout } from './layout/main-layout/main-layout';
-import { Home } from './modules/home/home';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
+
+/** The app chrome (header, sidebar, notifications) loads with the first signed-in page, not at startup. */
+const loadMainLayout = () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout);
 
 export const routes: Routes = [
   {
-    path: '',
-    component: Home
+    path: 'notifications', loadComponent: loadMainLayout, canActivate: [authGuard], data: { preload: true },
+    loadChildren: () => import('./modules/notifications/notifications.routes').then(m => m.notificationsRoutes),
   },
+  { path: '', pathMatch: 'full', redirectTo: 'timekeeping' },
   {
     path: 'auth',
     canActivate: [guestGuard],
@@ -16,30 +18,72 @@ export const routes: Routes = [
   },
   {
     path: 'tickets',
-    component: MainLayout,
+    loadComponent: loadMainLayout,
     canActivate: [authGuard],
+    data: { preload: true },
     loadChildren: () =>
       import('./modules/tickets/tickets.routes').then((m) => m.ticketsRoutes),
   },
   {
-    path: 'timekeeping',
-    component: MainLayout,
+    path: 'clients',
+    loadComponent: loadMainLayout,
     canActivate: [authGuard],
+    data: { preload: true },
+    loadChildren: () =>
+      import('./modules/clients/clients.routes').then((m) => m.clientsRoutes),
+  },
+  {
+    path: 'timekeeping',
+    loadComponent: loadMainLayout,
+    canActivate: [authGuard],
+    data: { preload: true },
     loadChildren: () =>
       import('./modules/timekeeping/timekeeping.routes').then((m) => m.timekeepingRoutes)
   },
   {
     path: 'crm',
-    component: MainLayout,
+    loadComponent: loadMainLayout,
     canActivate: [authGuard],
+    data: { preload: true },
     loadChildren: () =>
       import('./modules/crm/crm.routes').then((m) => m.crmRoutes),
   },
   {
-    path: 'maintenance',
-    component: MainLayout,
+    path: 'settings',
+    loadComponent: loadMainLayout,
     canActivate: [authGuard],
+    data: { preload: true },
     loadChildren: () =>
-      import('./modules/maintenance/maintenance.routes').then((m) => m.maintenanceRoutes),
+      import('./modules/settings/settings.routes').then((m) => m.settingsRoutes),
+  },
+
+  {
+    path: 'invite/:id',
+    loadComponent: () =>
+      import('./modules/auth/accept-invitation/accept-invitation').then((m) => m.AcceptInvitation),
+  },
+  {
+    path: 'unsubscribe/:token',
+    loadComponent: () =>
+      import('./modules/public/unsubscribe/unsubscribe').then((m) => m.UnsubscribePage),
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./modules/public/privacy/privacy').then((m) => m.PrivacyPage),
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./modules/public/terms/terms').then((m) => m.TermsPage),
+  },
+  {
+    path: '404',
+    loadComponent: () =>
+      import('./modules/not-found/not-found').then((m) => m.NotFound),
+  },
+  {
+    path: '**',
+    redirectTo: '404',
   },
 ];

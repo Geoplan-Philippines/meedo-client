@@ -1,0 +1,198 @@
+<app-page heading="Weekly schedules" subtitle="A schedule maps a shift to each weekday. The default applies to anyone without a team or personal override.">
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <a routerLink="/settings/attendance" class="hover:text-primary transition-colors">Attendance</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Weekly schedules</span>
+  </nav>
+
+  <a pageBreadcrumb routerLink="/settings/attendance" class="back-link inline-flex items-center gap-1.5 w-fit font-medium text-muted hover:text-primary transition-colors">
+    <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+    Back to Attendance settings
+  </a>
+  <p-button pageActions label="New schedule" icon="pi pi-plus" (onClick)="openCreate()" />
+
+
+  @if (error() || schedules.error()) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>{{ error() || 'Couldn\'t load schedules. Try again.' }}</span>
+      <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="load()" [disabled]="schedules.loading()" />
+    </p-message>
+  }
+
+  @if (!schedules.loaded()) {
+    <div class="ds-table-skeleton" role="status">
+      <span class="ds-sr-only">Loading schedules…</span>
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton-row"><p-skeleton width="10rem" height="0.75rem" /><p-skeleton width="16rem" height="0.75rem" /></div>
+      }
+    </div>
+  } @else if (schedules.total() === 0) {
+    <app-empty-state icon="pi pi-calendar" heading="No schedules yet" description="Create a schedule, then open it to set which days are working days and which shift each one uses.">
+      <p-button label="New schedule" icon="pi pi-plus" (onClick)="openCreate()" />
+    </app-empty-state>
+  } @else {
+    <div>
+    <ul class="ds-rows" aria-label="Weekly schedules">
+      @for (schedule of schedules.rows(); track schedule.id) {
+        <li class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div class="flex flex-col gap-2 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-medium text-heading truncate">{{ schedule.name }}</span>
+              @if (schedule.isDefault) {
+                <p-tag value="Default" icon="pi pi-star-fill" [rounded]="true" />
+              }
+              @if (!schedule.isActive) {
+                <p-tag value="Inactive" severity="secondary" [rounded]="true" />
+              }
+              @if (inUseCount(schedule) > 0) {
+                <p-tag value="In use" icon="pi pi-link" severity="info" [rounded]="true" [pTooltip]="'Assigned to ' + inUseCount(schedule) + ' team(s)/employee(s)'" tooltipPosition="top" />
+              }
+            </div>
+
+            @if (isConfigured(schedule)) {
+              <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-1" role="img" [attr.aria-label]="workingCount(schedule) + ' working days per week'">
+                  @for (dot of dayDots(schedule); track dot.day) {
+                    <span
+                      class="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-medium border transition-colors"
+                      [class.text-body]="!dot.working"
+                      [class.border-border]="!dot.working"
+                      [style.background-color]="dot.working ? (dot.color ?? 'var(--primary)') : 'transparent'"
+                      [style.color]="dot.working ? '#fff' : null"
+                      [style.border-color]="dot.working ? 'transparent' : null"
+                      [pTooltip]="dot.short + (dot.working ? ' · working' : ' · rest')"
+                      tooltipPosition="top"
+                    >{{ dot.short.charAt(0) }}</span>
+                  }
+                </div>
+                <span class="text-sm text-muted">{{ workingCount(schedule) }} working days</span>
+              </div>
+            } @else {
+              <span class="inline-flex items-center gap-1.5 text-sm text-muted-warning-foreground">
+                <i class="pi pi-exclamation-triangle text-xs" aria-hidden="true"></i>
+                Not set up yet. Open it to configure the week.
+              </span>
+            }
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            @if (!schedule.isDefault) {
+              <p-button
+                label="Set default"
+                icon="pi pi-star"
+                severity="secondary"
+                text size="small"
+                [loading]="settingDefaultId() === schedule.id"
+                [disabled]="settingDefaultId() !== null && settingDefaultId() !== schedule.id"
+                (onClick)="setDefault(schedule)"
+              />
+            }
+            <p-button
+              label="Edit week"
+              icon="pi pi-calendar"
+              [outlined]="true"
+              severity="secondary"
+              size="small"
+              [routerLink]="[schedule.id]"
+            />
+            <p-button
+              icon="pi pi-pencil"
+              severity="secondary"
+              text rounded size="small"
+              [ariaLabel]="'Rename ' + schedule.name"
+              pTooltip="Rename" tooltipPosition="top"
+              (onClick)="openEdit(schedule)"
+            />
+            <p-button
+              icon="pi pi-trash"
+              severity="danger"
+              text rounded size="small"
+              [ariaLabel]="'Delete ' + schedule.name"
+              [pTooltip]="inUseCount(schedule) > 0 ? 'Assigned to a team or employee; reassign before deleting' : 'Delete'"
+              tooltipPosition="top"
+              [disabled]="inUseCount(schedule) > 0"
+              (onClick)="askDelete(schedule)"
+            />
+          </div>
+        </li>
+      }
+    </ul>
+    <app-list-paginator
+      [total]="schedules.total()"
+      [page]="list.page()"
+      [pageSize]="list.pageSize()"
+      itemLabel="schedules"
+      (pageChange)="list.onPage($event)"
+    />
+    </div>
+  }
+</app-page>
+
+<p-dialog
+  [visible]="isDialogOpen()"
+  (visibleChange)="$event ? null : closeDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSaving()"
+  [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '90vh' }"
+  [header]="dialogMode() === 'create' ? 'New schedule' : 'Rename schedule'"
+>
+  <form id="schedule-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <label for="schedule-name" class="text-sm font-medium text-heading">Name</label>
+        <span class="text-xs text-muted" aria-live="polite">{{ nameLength() }} / 100</span>
+      </div>
+      <input id="schedule-name" pInputText formControlName="name" autocomplete="off" maxlength="100" placeholder="e.g. Standard week" />
+      @if (form.controls.name.invalid && form.controls.name.touched) {
+        <small class="text-destructive">Name is required.</small>
+      }
+    </div>
+
+    @if (dialogMode() === 'create') {
+      <label for="schedule-default" class="flex items-center justify-between gap-3 cursor-pointer">
+        <span class="flex flex-col">
+          <span class="text-sm font-medium text-heading">Make this the default</span>
+          <span class="text-xs text-muted">Applied to anyone without a team or personal schedule.</span>
+        </span>
+        <p-toggleSwitch inputId="schedule-default" formControlName="isDefault" />
+      </label>
+
+      <p class="text-xs text-muted">You'll set up the working days and shifts next.</p>
+    }
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="closeDialog()" [disabled]="isSaving()" />
+    <button pButton type="submit" form="schedule-form" [label]="dialogMode() === 'create' ? 'Create schedule' : 'Save changes'" [loading]="isSaving()" [disabled]="isSaving()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="!!scheduleToDelete()"
+  (visibleChange)="$event ? null : cancelDelete()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isDeleting()"
+  [style]="{ width: '440px', maxWidth: '95vw' }"
+  header="Delete schedule"
+>
+  <div class="flex flex-col gap-3 text-sm text-body">
+    <p>
+      Delete <strong class="text-heading">{{ scheduleToDelete()?.name }}</strong>? Its working days are removed too. This can't be undone.
+    </p>
+    @if (deleteError()) {
+      <p role="alert" class="rounded-base border border-destructive/30 bg-muted-destructive text-destructive p-3">
+        {{ deleteError() }}
+      </p>
+    }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="cancelDelete()" [disabled]="isDeleting()" />
+    <p-button label="Delete schedule" severity="danger" (onClick)="confirmDelete()" [loading]="isDeleting()" />
+  </ng-template>
+</p-dialog>

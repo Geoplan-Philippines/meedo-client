@@ -1,0 +1,211 @@
+<app-page [heading]="routeClientId() ? (routeClientName()?.name ?? 'Projects') : 'Projects'" [subtitle]="subtitle()">
+  @if (routeClientId()) {
+    <app-workspace-breadcrumb pageBreadcrumb [clientId]="routeClientId()" [projectId]="routeProjectId()" />
+  } @else {
+    <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+      <a routerLink="/clients" class="hover:text-primary">Clients</a>
+      <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+      <span class="text-heading" aria-current="page">Projects</span>
+    </nav>
+  }
+
+  @if (tabsClientId(); as clientId) {
+    <app-client-tabs pageTabs [clientId]="clientId" />
+  }
+
+  @if (isAdmin()) {
+    <p-button pageActions label="Add project" icon="pi pi-plus" (onClick)="creating.set(true)" />
+  } @else {
+    <span pageActions class="ds-readonly-note"><i class="pi pi-lock" aria-hidden="true"></i> Read-only. Ask an admin to rename or reassign projects.</span>
+  }
+
+  <form pageToolbar class="toolbar" (submit)="$event.preventDefault()" role="search" aria-label="Filter projects">
+    <p-iconfield class="ds-search toolbar-search">
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="search"
+        [value]="list.searchInput()"
+        (input)="onSearch($event)"
+        placeholder="Search project or client name, quote subject or WO number"
+        aria-label="Search projects by project or client name, quote subject or WO number"
+        autocomplete="off"
+        maxlength="100"
+      />
+    </p-iconfield>
+    @if (!routeClientId()) {
+    <app-client-typeahead label="Filter by customer" placeholder="Search customers" [value]="list.filters().clientId" [includeArchived]="true" (valueChange)="setClientFilter($event?.id ?? null)" />
+    }
+    <p-select
+      [ngModel]="list.filters().status"
+      (ngModelChange)="setStatus($event)"
+      name="status"
+      [options]="statusOptions()"
+      [showClear]="true"
+      placeholder="All statuses"
+      ariaLabel="Filter by status"
+      appendTo="body"
+      styleClass="toolbar-select"
+    />
+    <p-select
+      [ngModel]="sortIndex()"
+      (ngModelChange)="setSort($event)"
+      name="sort"
+      [options]="sortOptions"
+      optionLabel="label"
+      optionValue="value"
+      ariaLabel="Sort projects"
+      appendTo="body"
+      styleClass="toolbar-select"
+    />
+    <label class="ds-toggle"><input type="checkbox" class="toolbar-check" [checked]="list.filters().includeClosed" (change)="setIncludeClosed($any($event.target).checked)" /> Show closed</label>
+    <label class="ds-toggle" for="projects-show-archived">
+      <p-toggleSwitch inputId="projects-show-archived" name="includeArchived" [ngModel]="list.filters().includeArchived" (ngModelChange)="setIncludeArchived($event)" />
+      <span>Show archived</span>
+    </label>
+  </form>
+
+
+  @switch (!projects.loaded() && !projects.error() ? 'loading' : projects.error() && !projects.loaded() ? 'error' : 'ready') {
+    @case ('loading') {
+      <div class="ds-table-skeleton" role="status">
+        <span class="ds-sr-only">Loading projects…</span>
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="skeleton-row">
+            <p-skeleton width="16rem" height="0.75rem" />
+            <p-skeleton width="6rem" height="0.75rem" />
+            <p-skeleton width="5rem" height="0.75rem" />
+          </div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <p-message severity="error" styleClass="ds-message">
+        <span><i class="pi pi-exclamation-circle mr-2" aria-hidden="true"></i>Couldn't load projects. Try again.</span>
+        <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="reload()" />
+      </p-message>
+    }
+    @default {
+      @if (projects.total() === 0) {
+        <app-empty-state icon="pi pi-briefcase" [heading]="hasActiveFilters() ? 'No projects match these filters' : 'No projects yet'">
+          @if (hasActiveFilters()) {
+            <p-button label="Clear filters" text (onClick)="clearFilters()" />
+          } @else {
+            <p class="empty-copy">
+              @if (isAdmin()) { Run a sync to import work orders from Apptivo. } @else { An admin can import them from Apptivo. }
+            </p>
+          }
+        </app-empty-state>
+      } @else {
+        <p class="list-caption" aria-live="polite">
+          {{ projects.total() }} {{ projects.total() === 1 ? 'project' : 'projects' }} across {{ clientCount() }}
+          {{ clientCount() === 1 ? 'customer' : 'customers' }}
+        </p>
+
+        <div class="ds-table-scroll">
+          <p-table
+            class="ds-table projects-table"
+            [value]="groupedRows()"
+            [loading]="projects.loading()"
+            dataKey="id"
+            rowGroupMode="subheader"
+            groupRowsBy="client.id"
+            [rowHover]="true"
+            [tableStyle]="{ 'min-width': '44rem' }"
+          >
+            <ng-template #header>
+              <tr>
+                <th scope="col">Project</th>
+                <th scope="col" class="col-status">Status</th>
+                <th scope="col" class="col-num text-right">Total</th>
+                <th scope="col" class="col-date text-right">Reported</th>
+                <th scope="col" class="col-actions"><span class="ds-sr-only">Actions</span></th>
+              </tr>
+            </ng-template>
+            <ng-template #groupheader let-project>
+              @let group = groupOf(project);
+              <tr class="group-row">
+                <th scope="colgroup" colspan="5">
+                  <span class="group-header">
+                    <span class="group-title">{{ group.name }}</span>
+                    @if (group.isArchived) { <app-archived-tag /> }
+                    <span class="group-count">{{ groupTotal(group.clientId) }}</span>
+                  </span>
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-project>
+              <tr class="ds-row-link" [class.row--archived]="project.isArchived" (click)="openProject(project)">
+                <td>
+                  <button
+                    type="button"
+                    class="row"
+                    [attr.aria-label]="'Open ' + project.name"
+                    [appPrefetch]="projectTicketsLink(project)"
+                    (click)="openProject(project); $event.stopPropagation()"
+                  >
+                    <span class="row-title">
+                      <span class="row-name">{{ project.name }}</span>
+                      @if (project.isClosed) { <p-tag value="Closed" severity="secondary" [rounded]="true" /> }
+                      @if (!project.apptivoId) { <p-tag value="Internal" [rounded]="true" /> }
+                      @if (isAdmin() && project.missingFromApptivoAt) { <span class="missing-apptivo">Missing from Apptivo</span> }
+                      @if (project.isArchived) { <app-archived-tag /> }
+                    </span>
+                    <span class="row-sub">
+                      @if (project.quoteSubject && project.quoteSubject !== project.name) {
+                        <span class="row-quote" [title]="project.quoteSubject">{{ project.quoteSubject }}</span>
+                        <span aria-hidden="true">·</span>
+                      }
+                      <span class="row-wo">{{ project.workOrderNumber }}</span>
+                    </span>
+                  </button>
+                </td>
+                <td class="col-status">{{ project.status }}</td>
+                <td class="col-num text-right">{{ project.total | number: '1.2-2' }}</td>
+                <td class="col-date text-right">{{ project.reportedDate ? (project.reportedDate | date: 'mediumDate') : 'No date' }}</td>
+                <td class="col-actions text-right" (click)="$event.stopPropagation()">
+                  @if (isAdmin()) {
+                    <p-button
+                      styleClass="row-manage"
+                      icon="pi pi-pencil"
+                      severity="secondary"
+                      text
+                      rounded
+                      size="small"
+                      data-action="manage-project"
+                      [ariaLabel]="'Manage project ' + project.name"
+                      pTooltip="Manage project"
+                      tooltipPosition="left"
+                      tooltipEvent="both"
+                      (onClick)="manageProject(project, $event)"
+                    />
+                  } @else {
+                    <i class="pi pi-angle-right row-chevron" aria-hidden="true"></i>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+        <app-list-paginator
+          [total]="projects.total()"
+          [page]="list.page()"
+          [pageSize]="list.pageSize()"
+          itemLabel="projects"
+          (pageChange)="list.onPage($event)"
+        />
+      }
+    }
+  }
+</app-page>
+
+<app-project-detail-drawer
+  [projectId]="selectedProjectId()"
+  [isAdmin]="isAdmin()"
+  (closed)="closeDrawer()"
+  (changed)="onProjectChanged($event)"
+/>
+
+@if (isAdmin()) {
+  <app-new-internal-record-dialog kind="project" [client]="newProjectClient()" [(visible)]="creating" (saved)="onCreated()" />
+}

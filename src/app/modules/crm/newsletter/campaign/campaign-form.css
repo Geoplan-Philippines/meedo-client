@@ -1,0 +1,53 @@
+/* Campaign form on app-page: fields sit on the page, no card around the form.
+   The column is capped for reading width and stays aligned with the title. */
+.campaign-form,
+.form-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 48rem;
+}
+
+.form-skeleton { gap: 1.25rem; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.field-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.field-hint {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.field .p-inputtext { width: 100%; }
+
+.feedback {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  font-size: 0.75rem;
+}
+
+.feedback-error { color: var(--muted-destructive-foreground); }
+.counter { margin-left: auto; color: var(--text-muted); }
+
+/* The editor draws its own border; only its colour changes when invalid. */
+.campaign-body { display: block; }
+:host ::ng-deep .campaign-body--invalid .rte-content { border-color: var(--destructive); }
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--toolbar-gap);
+  margin-top: 0.5rem;
+}

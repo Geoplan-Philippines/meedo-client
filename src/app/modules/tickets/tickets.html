@@ -1,6 +1,930 @@
-<main class="p-4 md:p-8">
-  <h1>Tickets</h1>
-  <p-button 
-    label="Create Ticket" 
-  />
-</main>
+<p-toast />
+
+<app-page heading="Tickets" subtitle="Open, assign, and follow tickets.">
+  @if (scopeProjectId()) {
+    <app-workspace-breadcrumb pageBreadcrumb [clientId]="scopeClientId()" [projectId]="scopeProjectId()" [tickets]="true" />
+  }
+
+  <button pageActions pButton type="button" class="add-btn" icon="pi pi-plus" label="Create ticket" (click)="openCreateDialog()" [disabled]="!departmentLoaded()"></button>
+
+  <p-tabs pageTabs #viewTabs [value]="view()" (valueChange)="setView($any($event))" [scrollable]="true" [showNavigators]="false">
+    <p-tablist aria-label="Ticket views">
+      @for (tab of viewTabOptions; track tab.value) {
+        <p-tab
+          [value]="tab.value"
+          [pTooltip]="tab.tooltip ?? ''"
+          [tooltipDisabled]="!tab.tooltip"
+          tooltipEvent="both"
+          tooltipPosition="bottom"
+          [attr.aria-label]="tab.tooltip ? tab.label + ': ' + tab.tooltip : tab.label"
+        >
+          {{ tab.label }}
+          <p-badge [value]="viewCount(tab.value)" [severity]="view() === tab.value ? null : 'secondary'" />
+        </p-tab>
+      }
+    </p-tablist>
+  </p-tabs>
+
+  <p-iconfield pageToolbar class="ds-search">
+    <p-inputicon class="pi pi-search" />
+    <input
+      pInputText
+      type="search"
+      placeholder="Search by title or description…"
+      aria-label="Search tickets"
+      autocomplete="off"
+      [value]="list.searchInput()"
+      (input)="onSearch($event)"
+    />
+  </p-iconfield>
+  <button
+    pageToolbar
+    pButton
+    type="button"
+    class="filter-btn"
+    severity="secondary"
+    [outlined]="true"
+    [class.filter-btn--active]="activeFilterCount() > 0"
+    (click)="filterPopover.toggle($event)"
+    aria-haspopup="true"
+    aria-label="Add filter"
+  >
+    <i pButtonIcon class="pi pi-filter" aria-hidden="true"></i>
+    <span pButtonLabel>Filter</span>
+    @if (activeFilterCount() > 0) {
+      <p-badge class="filter-btn-count" [value]="activeFilterCount()" />
+    }
+  </button>
+  @if (currentMemberId()) {
+    <button
+      pageToolbar
+      pButton
+      type="button"
+      class="my-issues-toggle"
+      severity="secondary"
+      [outlined]="!myIssues()"
+      [class.my-issues-toggle--active]="myIssues()"
+      [attr.aria-pressed]="myIssues()"
+      (click)="toggleMyIssues()"
+    >
+      <i pButtonIcon class="pi pi-user" aria-hidden="true"></i>
+      <span pButtonLabel>My tickets</span>
+    </button>
+  }
+  @if (activeFilterCount() > 0) {
+    <div pageToolbar class="active-filters" aria-label="Active filters">
+      @for (status of selectedStatusChips(); track status.id) {
+        <button
+          class="filter-chip"
+          type="button"
+          (click)="removeStatus(status.id)"
+          [attr.aria-label]="'Remove status filter: ' + status.name"
+        >
+          <span class="chip-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+          {{ status.name }}
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
+      @for (priority of selectedPriorityChips(); track priority.value) {
+        <button
+          class="filter-chip"
+          type="button"
+          (click)="removePriority(priority.value)"
+          [attr.aria-label]="'Remove priority filter: ' + priority.label"
+        >
+          <span [class]="'chip-dot ds-dot ds-dot--' + priority.value.toLowerCase()" aria-hidden="true"></span>
+          {{ priority.label }}
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
+      @for (team of selectedTeamChips(); track team.id) {
+        <button
+          class="filter-chip"
+          type="button"
+          (click)="removeTeam(team.id)"
+          [attr.aria-label]="'Remove team filter: ' + team.name"
+        >
+          <i class="pi pi-users chip-icon" aria-hidden="true"></i>
+          {{ team.name }}
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
+      <button class="clear-filters" type="button" (click)="clearFilters()">Clear all</button>
+    </div>
+  }
+
+  <p-selectbutton
+    pageToolbarEnd
+    aria-label="Ticket layout"
+    [options]="layoutOptions"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+    [ngModel]="layout()"
+    (ngModelChange)="setLayout($event)"
+  >
+    <ng-template #item let-option>
+      <i [class]="option.icon" aria-hidden="true"></i>
+      <span>{{ option.label }}</span>
+    </ng-template>
+  </p-selectbutton>
+
+  @if (noDepartments()) {
+    <p-message severity="info" icon="pi pi-info-circle" styleClass="ds-message">
+      You are not assigned to a department.
+      You can create your own tickets without a department. Existing department tickets still follow your access.
+    </p-message>
+  }
+
+  <div
+    class="tickets-panel"
+    role="tabpanel"
+    [id]="viewTabs.id() + '_tabpanel_' + view()"
+    [attr.aria-labelledby]="viewTabs.id() + '_tab_' + view()"
+  >
+    @if (layout() === 'board') {
+      @if (!awaitingMember()) {
+        <app-tickets-board [statuses]="statuses()" [filters]="boardFilters()" [revision]="boardRevision()"
+          (openTicket)="openDetail($event)" (moved)="onBoardMove()" />
+      }
+    } @else {
+      <p-table
+        class="ds-table tickets-table"
+        [value]="tickets()"
+        dataKey="id"
+        [lazy]="true"
+        [loading]="isLoading()"
+        [sortField]="list.sortField()"
+        [sortOrder]="list.tableSortOrder()"
+        [tableStyle]="{ 'width': '100%', 'table-layout': 'fixed' }"
+        [rowHover]="true"
+        (onLazyLoad)="list.onLazyLoad($event)"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="title" scope="col" style="width: 30%">
+              Title <p-sortIcon field="title" />
+            </th>
+            <th scope="col" style="width: 14%">Status</th>
+            <th pSortableColumn="priority" scope="col" style="width: 12%">
+              Priority <p-sortIcon field="priority" />
+            </th>
+            <th scope="col" class="hide-lg" style="width: 18%">Project</th>
+            <th scope="col" class="hide-md" style="width: 12%">Assignees</th>
+            <th pSortableColumn="dueDate" scope="col" style="width: 14%">
+              Due date <p-sortIcon field="dueDate" />
+            </th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-ticket>
+          <tr class="ticket-row ds-row-link" (click)="openDetail(ticket)">
+            <td class="title-cell">
+              <button
+                class="ticket-title-btn"
+                type="button"
+                [attr.aria-label]="'Open ticket #' + ticket.ticketNumber + ': ' + ticket.title"
+                [appPrefetch]="'/tickets/' + ticket.id"
+              >
+                <span class="ticket-number">#{{ ticket.ticketNumber }}</span>
+                <span class="ticket-title" [title]="ticket.title">{{ ticket.title }}</span>
+              </button>
+            </td>
+            <td>
+              @if (ticket.ticketStatus) {
+                <span class="status-cell">
+                  <span
+                    class="status-dot"
+                    [style.background-color]="safeStatusColor(ticket.ticketStatus.color)"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="status-name">{{ ticket.ticketStatus.name }}</span>
+                </span>
+              } @else {
+                <span class="muted">None</span>
+              }
+            </td>
+            <td>
+              <span [class]="priorityCellClass(ticket.priority)">
+                <span [class]="'ds-dot ds-dot--' + ticket.priority.toLowerCase()" aria-hidden="true"></span>
+                {{ ticket.priority | titlecase }}
+              </span>
+            </td>
+            <td class="hide-lg">
+              @if (ticket.project; as project) {
+                <span class="project-cell">
+                  <span class="project-customer" [title]="projectName(project)">{{ projectName(project) }}</span>
+                  <span class="project-wo">
+                    <span data-testid="ticket-client">{{ clientName(project) }}</span>
+                    @if (project.workOrderNumber && project.workOrderNumber !== projectName(project)) {
+                      <span> · {{ project.workOrderNumber }}</span>
+                    }
+                  </span>
+                </span>
+              } @else {
+                <span class="muted">None</span>
+              }
+            </td>
+            <td class="hide-md">
+              @let avatars = visibleAssignees(ticket);
+              @if (avatars.length) {
+                <div class="avatar-stack" role="img" [attr.aria-label]="'Assigned to ' + getMemberNames(ticket)">
+                  @for (assignee of avatars; track $index) {
+                    <span [class]="assignee.className" [title]="assignee.name" aria-hidden="true">{{ assignee.initials }}</span>
+                  }
+                  @if (extraAssigneeCount(ticket) > 0) {
+                    <span class="avatar avatar-more" aria-hidden="true">+{{ extraAssigneeCount(ticket) }}</span>
+                  }
+                </div>
+              } @else {
+                <span class="muted">Unassigned</span>
+              }
+            </td>
+            <td class="date-cell">
+              @if (ticket.dueDate) {
+                <span [class.due-overdue]="isOverdue(ticket)">{{ ticket.dueDate | date: 'MMM d, y' }}</span>
+              } @else {
+                <span class="muted">No date</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6">
+              <app-empty-state icon="pi pi-ticket" heading="No tickets found">
+                <p class="empty-copy">
+                  @if (searchTerm()) {
+                    No tickets match "{{ searchTerm() }}". Try different keywords.
+                  } @else {
+                    Get started by creating your first ticket.
+                  }
+                </p>
+              </app-empty-state>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <app-list-paginator
+        [total]="totalRecords()"
+        [page]="list.page()"
+        [pageSize]="list.pageSize()"
+        itemLabel="tickets"
+        (pageChange)="list.onPage($event)"
+      />
+    }
+  </div>
+</app-page>
+
+<p-dialog
+  [modal]="true"
+  [visible]="createDialogVisible()"
+  (onHide)="closeCreateDialog()"
+  [style]="{ width: '640px', maxWidth: '94vw' }"
+  [maximizable]="true"
+  [draggable]="false"
+  styleClass="ticket-compose"
+>
+  <ng-template pTemplate="header">
+    <span class="compose-chip">
+      <i class="pi pi-ticket" aria-hidden="true"></i>
+      New ticket
+    </span>
+  </ng-template>
+
+  <form [formGroup]="ticketForm" class="compose-form" (ngSubmit)="saveTicket()">
+    <!-- Plain-text title -->
+    <input
+      type="text"
+      class="compose-title"
+      formControlName="title"
+      [maxLength]="titleMaxLength"
+      aria-describedby="create-title-feedback"
+      [attr.aria-invalid]="ticketForm.controls.title.invalid && (ticketForm.controls.title.dirty || ticketForm.controls.title.touched)"
+      placeholder="Ticket title"
+      aria-label="Ticket title"
+      aria-required="true"
+      autocomplete="off"
+      enterkeyhint="next"
+    />
+
+    <app-input-feedback feedbackId="create-title-feedback" label="Title" [required]="true"
+      [value]="ticketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="ticketForm.controls.title.touched" />
+    <!-- Markdown body — WYSIWYG editor; type "/" for a block menu -->
+    <app-markdown-editor
+      class="compose-body"
+      [value]="composeDescription()"
+      [upload]="uploadAttachment"
+      placeholder="Add description…"
+      ariaLabel="Ticket description"
+      [maxLength]="descriptionMaxLength"
+      (contentChange)="onComposeDescription($event)"
+    />
+
+    <!-- Minimalist pill selectors -->
+    <div class="compose-pills">
+      <button
+        type="button"
+        class="compose-pill"
+        [class.compose-pill--set]="selectedStatus()"
+        (click)="statusPop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="'Status: ' + (selectedStatus()?.name ?? 'not set')"
+      >
+        @if (selectedStatus(); as status) {
+          <span class="pill-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+          <span class="pill-label">{{ status.name }}</span>
+        } @else {
+          <i class="pi pi-circle pill-icon" aria-hidden="true"></i>
+          <span class="pill-label">Status</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="compose-pill compose-pill--set"
+        (click)="priorityPop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="'Priority: ' + selectedPriorityOption().label"
+      >
+        <span [class]="'pill-dot prio-dot-' + selectedPriorityOption().value.toLowerCase()" aria-hidden="true"></span>
+        <span class="pill-label">{{ selectedPriorityOption().label }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="compose-pill"
+        [class.compose-pill--set]="selectedTeam()"
+        (click)="teamPop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="'Team: ' + (selectedTeam()?.name ?? 'not set')"
+      >
+        <i class="pi pi-users pill-icon" aria-hidden="true"></i>
+        <span class="pill-label">{{ selectedTeam()?.name ?? 'Team (optional)' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="compose-pill"
+        [class.compose-pill--set]="selectedAssignees().length"
+        (click)="assigneePop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="selectedAssignees().length + ' assignee(s)'"
+      >
+        @if (selectedAssignees().length) {
+          <span class="pill-avatars" aria-hidden="true">
+            @for (avatar of composeAssigneeAvatars(); track $index) {
+              <span [class]="avatar.className" [title]="avatar.name">{{ avatar.initials }}</span>
+            }
+          </span>
+          @if (selectedAssignees().length === 1) {
+            <span class="pill-label">{{ selectedAssignees()[0].displayName }}</span>
+          } @else {
+            <span class="pill-label">{{ selectedAssignees().length }} assignees</span>
+          }
+        } @else {
+          <i class="pi pi-user pill-icon" aria-hidden="true"></i>
+          <span class="pill-label">Assignee</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="compose-pill"
+        [class.compose-pill--set]="selectedProject()"
+        (click)="projectPop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="'Project: ' + (selectedProject()?.displayName ?? 'not set')"
+      >
+        <i class="pi pi-box pill-icon" aria-hidden="true"></i>
+        <span class="pill-label">{{ selectedProject()?.customerName ?? 'Project' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="compose-pill"
+        [class.compose-pill--set]="selectedCategory()"
+        (click)="categoryPop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="'Category: ' + (selectedCategory()?.name ?? 'not set')"
+      >
+        <i class="pi pi-tag pill-icon" aria-hidden="true"></i>
+        <span class="pill-label">{{ selectedCategory()?.name ?? 'Category' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="compose-pill"
+        [class.compose-pill--set]="composeDueDate()"
+        (click)="dueDatePop.toggle($event)"
+        aria-haspopup="true"
+        [attr.aria-label]="'Due date: ' + (composeDueDate() ? (composeDueDate() | date: 'MMM d, y') : 'not set')"
+      >
+        <i class="pi pi-calendar pill-icon" aria-hidden="true"></i>
+        <span class="pill-label">{{ composeDueDate() ? (composeDueDate() | date: 'MMM d') : 'Due date' }}</span>
+      </button>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="compose-actions">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [text]="true"
+        (onClick)="closeCreateDialog()"
+        [disabled]="isSaving()"
+      />
+      <p-button
+        label="Create ticket"
+        (onClick)="saveTicket()"
+        [loading]="isSaving()"
+        [disabled]="!canCreate()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ─── Compose pill pickers ───────────────────────────── -->
+<p-popover #statusPop styleClass="filter-popover">
+  <div class="filter-menu">
+    <div class="filter-menu-header"><span class="filter-menu-title">Status</span></div>
+    <ul class="filter-list" role="menu">
+      @for (status of filterableStatuses(); track status.id) {
+        <li>
+          <button
+            class="filter-option"
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="selectedStatus()?.id === status.id"
+            (click)="setStatusValue(status.id); statusPop.hide()"
+          >
+            <span class="status-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+            <span class="option-label">{{ status.name }}</span>
+            @if (selectedStatus()?.id === status.id) {
+              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="filter-empty">No statuses yet</li>
+      }
+    </ul>
+  </div>
+</p-popover>
+
+<p-popover #priorityPop styleClass="filter-popover">
+  <div class="filter-menu">
+    <div class="filter-menu-header"><span class="filter-menu-title">Priority</span></div>
+    <ul class="filter-list" role="menu">
+      @for (priority of priorities; track priority.value) {
+        <li>
+          <button
+            class="filter-option"
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="selectedPriorityOption().value === priority.value"
+            (click)="setPriorityValue(priority.value); priorityPop.hide()"
+          >
+            <span [class]="'prio-dot prio-dot-' + priority.value.toLowerCase()" aria-hidden="true"></span>
+            <span class="option-label">{{ priority.label }}</span>
+            @if (selectedPriorityOption().value === priority.value) {
+              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+</p-popover>
+
+<p-popover #assigneePop styleClass="filter-popover" (onShow)="composeAssignees.open()">
+  <div class="filter-menu">
+    <div class="picker-search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search members…"
+        aria-label="Search members"
+        [value]="composeAssignees.term()"
+        (input)="composeAssignees.search($any($event.target).value)"
+      />
+      @if (filteredMembers().length > 0) {
+        <button
+          type="button"
+          class="picker-selectall"
+          (click)="toggleAllAssignees()"
+          [attr.aria-pressed]="allFilteredAssigneesSelected()"
+          [attr.aria-label]="allFilteredAssigneesSelected() ? 'Deselect all' : 'Select all'"
+          title="Select all"
+        >
+          <span
+            class="selectall-box"
+            [class.selectall-box--checked]="allFilteredAssigneesSelected()"
+            [class.selectall-box--partial]="someFilteredAssigneesSelected()"
+            aria-hidden="true"
+          >
+            @if (allFilteredAssigneesSelected()) {
+              <svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            } @else if (someFilteredAssigneesSelected()) {
+              <svg viewBox="0 0 16 16" fill="none"><path d="M4 8h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            }
+          </span>
+        </button>
+      }
+    </div>
+    @if (selectedTeam()) {
+      <div class="picker-team-ctx">
+        <i class="pi pi-users" aria-hidden="true"></i>
+        <span>{{ selectedTeam()!.name }}</span>
+      </div>
+    }
+    <ul class="filter-list filter-list--scroll" role="menu">
+      @for (member of filteredMembers(); track member.id) {
+        <li>
+          <button
+            class="filter-option"
+            type="button"
+            role="menuitemcheckbox"
+            [attr.aria-checked]="isAssigneeChosen(member.id)"
+            (click)="toggleAssigneeValue(member.id)"
+          >
+            <span [class]="memberAvatarClass(member)" aria-hidden="true">{{ memberInitials(member) }}</span>
+            <span class="option-label">{{ member.displayName }}</span>
+            @if (isAssigneeChosen(member.id)) {
+              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="filter-empty">
+          @if (composeAssignees.loading()) { Loading members… }
+          @else if (composeAssignees.failed()) { Could not load members. }
+          @else { {{ selectedTeam() ? 'No members in this team' : 'No members found' }} }
+        </li>
+      }
+    </ul>
+    @if (composeAssignees.hasMore()) {
+      <button type="button" class="filter-option filter-more" [disabled]="composeAssignees.loading()" (click)="composeAssignees.loadMore()">
+        Show more ({{ composeAssignees.items().length }} of {{ composeAssignees.total() }})
+      </button>
+    }
+  </div>
+</p-popover>
+
+<p-popover #projectPop styleClass="filter-popover" (onShow)="composeProjects.open()">
+  <div class="filter-menu">
+    <div class="picker-search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search projects…"
+        aria-label="Search projects"
+        [value]="composeProjects.term()"
+        (input)="composeProjects.search($any($event.target).value)"
+      />
+    </div>
+    <ul class="filter-list filter-list--scroll" role="menu">
+      @for (project of composeProjects.items(); track project.id) {
+        <li>
+          <button
+            class="filter-option"
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="selectedProject()?.id === project.id"
+            (click)="setProjectValue(project); projectPop.hide()"
+          >
+            <span class="option-stack">
+              <span class="option-label">{{ project.name }}</span>
+              <span class="option-sub">{{ project.clientName || 'No client' }} · {{ project.workOrderNumber }}</span>
+            </span>
+            @if (selectedProject()?.id === project.id) {
+              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="filter-empty">
+          @if (composeProjects.loading()) { Loading projects… }
+          @else if (composeProjects.failed()) { Could not load projects. }
+          @else { No projects found }
+        </li>
+      }
+    </ul>
+    @if (composeProjects.hasMore()) {
+      <button type="button" class="filter-option filter-more" [disabled]="composeProjects.loading()" (click)="composeProjects.loadMore()">
+        Show more ({{ composeProjects.items().length }} of {{ composeProjects.total() }})
+      </button>
+    }
+  </div>
+</p-popover>
+
+<p-popover #categoryPop styleClass="filter-popover">
+  <div class="filter-menu">
+    <div class="filter-menu-header"><span class="filter-menu-title">Category</span></div>
+    <ul class="filter-list filter-list--scroll" role="menu">
+      @for (category of categories(); track category.id) {
+        <li>
+          <button
+            class="filter-option"
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="selectedCategory()?.id === category.id"
+            (click)="setCategoryValue(category.id); categoryPop.hide()"
+          >
+            <span class="option-label">{{ category.name }}</span>
+            @if (selectedCategory()?.id === category.id) {
+              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="filter-empty">No categories yet</li>
+      }
+    </ul>
+  </div>
+</p-popover>
+
+<p-popover #teamPop styleClass="filter-popover">
+  <div class="filter-menu">
+    <div class="filter-menu-header"><span class="filter-menu-title">Team</span></div>
+    <ul class="filter-list filter-list--scroll" role="menu">
+      @for (team of teams(); track team.id) {
+        <li>
+          <button
+            class="filter-option"
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="selectedTeam()?.id === team.id"
+            (click)="setTeamValue(team.id); teamPop.hide()"
+          >
+            <span class="option-label">{{ team.name }}</span>
+            @if (selectedTeam()?.id === team.id) {
+              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="filter-empty">No teams yet</li>
+      }
+    </ul>
+  </div>
+</p-popover>
+
+<p-popover #dueDatePop styleClass="filter-popover">
+  <div class="filter-menu filter-menu--date">
+    <p-datepicker
+      [ngModel]="composeDueDate()"
+      (ngModelChange)="ticketForm.controls.dueDate.setValue($event)"
+      [ngModelOptions]="{ standalone: true }"
+      [inline]="true"
+      [minDate]="minDueDate"
+      (onSelect)="dueDatePop.hide()"
+    />
+    @if (composeDueDate()) {
+      <button class="picker-clear" type="button" (click)="clearDueDate(); dueDatePop.hide()">
+        <i class="pi pi-times" aria-hidden="true"></i> Clear due date
+      </button>
+    }
+  </div>
+</p-popover>
+
+<p-dialog
+  header="Edit Ticket"
+  [modal]="true"
+  [visible]="editDialogVisible()"
+  (onHide)="closeEditDialog()"
+  [style]="{ width: '560px' }"
+  [draggable]="false"
+>
+  <form id="edit-ticket-form" [formGroup]="editTicketForm" (ngSubmit)="updateTicket()" class="dialog-form" novalidate>
+
+    <div class="form-field">
+      <label class="form-label" for="edit-ticket-title">Title <span class="required" aria-hidden="true">*</span></label>
+      <input id="edit-ticket-title" pInputText formControlName="title" placeholder="Ticket title" class="w-full" aria-required="true"
+        [maxLength]="titleMaxLength" aria-describedby="edit-title-feedback" [attr.aria-invalid]="editTicketForm.controls.title.invalid && (editTicketForm.controls.title.dirty || editTicketForm.controls.title.touched)" />
+      <app-input-feedback feedbackId="edit-title-feedback" label="Title" [required]="true"
+        [value]="editTicketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="editTicketForm.controls.title.touched" />
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="edit-ticket-description">Description</label>
+      <textarea id="edit-ticket-description" pTextarea formControlName="description" placeholder="Ticket description" rows="3" class="w-full"
+        [maxLength]="descriptionMaxLength" aria-describedby="edit-description-feedback"></textarea>
+      <app-input-feedback feedbackId="edit-description-feedback" label="Description"
+        [value]="editTicketForm.controls.description.value" [maxLength]="descriptionMaxLength" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label class="form-label" for="edit-ticket-priority">Priority</label>
+        <p-select inputId="edit-ticket-priority" formControlName="priority" [options]="priorities" optionLabel="label" optionValue="value" placeholder="Select priority" class="w-full" appendTo="body" />
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="edit-ticket-due-date">Due Date</label>
+        <p-datepicker inputId="edit-ticket-due-date" formControlName="dueDate" placeholder="Select due date" [showIcon]="true" [minDate]="minDueDate" class="w-full" appendTo="body" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label class="form-label" for="edit-ticket-status">Status</label>
+        <p-select inputId="edit-ticket-status" formControlName="ticketStatusId" [options]="statuses()" optionLabel="name" optionValue="id" placeholder="Select status" class="w-full" [loading]="isLoadingDropdowns()" appendTo="body" />
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="edit-ticket-category">Category</label>
+        <p-select inputId="edit-ticket-category" formControlName="categoryId" [options]="categories()" optionLabel="name" optionValue="id" placeholder="Select category" class="w-full" [loading]="isLoadingDropdowns()" appendTo="body" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field form-field--flex">
+        <label class="form-label" for="edit-ticket-project">Project</label>
+        @if (editProjectReadOnly()) {
+          @if (selectedTicket()?.project; as project) {
+            <div data-testid="edit-ticket-project-context">
+              <span>{{ projectName(project) }}</span> · <span>{{ clientName(project) }}</span>
+            </div>
+          }
+        } @else {
+        <p-select inputId="edit-ticket-project" formControlName="projectId" [options]="editProjectOptions()" optionLabel="label" optionValue="id" placeholder="Select project" class="w-full" [loading]="editProjects.loading()" [filter]="true" filterBy="label" (onFilter)="editProjects.search($event.filter)" (onShow)="editProjects.open()" [showClear]="true" appendTo="body">
+          <ng-template #selectedItem let-project>
+            <span class="project-option">
+              <span class="project-option__name">{{ project.name }}</span>
+              @if (project.isArchived) { <app-archived-tag /> }
+            </span>
+          </ng-template>
+          <ng-template #item let-project>
+            <span class="project-option">
+              <span class="project-option__text">
+                <span class="project-option__name">{{ project.name }}</span>
+                <span class="project-option__sub">{{ project.clientName || 'No client' }} · {{ project.workOrderNumber }}</span>
+              </span>
+              @if (project.isArchived) { <app-archived-tag /> }
+            </span>
+          </ng-template>
+        </p-select>
+        }
+      </div>
+      <div class="form-field form-field--flex">
+        <label class="form-label" for="edit-ticket-team">Team (optional)</label>
+        <p-select inputId="edit-ticket-team" formControlName="teamId" [options]="teams()" optionLabel="name" optionValue="id" placeholder="Select team" class="w-full" [loading]="isLoadingDropdowns()" appendTo="body" />
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="edit-ticket-assignee">Assigned to</label>
+      <p-multiSelect inputId="edit-ticket-assignee" formControlName="assigneeIds" [options]="editAssigneeOptions()" optionLabel="displayName" optionValue="id" placeholder="Select members" display="chip" class="w-full" [loading]="editAssignees.loading()" [filter]="true" filterBy="displayName" (onFilter)="editAssignees.search($event.filter)" (onPanelShow)="editAssignees.open()" appendTo="body" />
+    </div>
+
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="closeEditDialog()"
+      [disabled]="isUpdating()"
+    />
+    <button pButton type="submit" form="edit-ticket-form" label="Save changes" icon="pi pi-check" [loading]="isUpdating()" [disabled]="isUpdating()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-popover #filterPopover styleClass="filter-popover" (onHide)="onFilterPopoverHide()">
+  <div class="filter-menu">
+    @switch (filterPanel()) {
+      @case ('status') {
+        <div class="filter-menu-header">
+          <button class="filter-back" type="button" (click)="backToFilterRoot()" aria-label="Back to filters">
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <span class="filter-menu-title">Status</span>
+        </div>
+        <ul class="filter-list" role="menu">
+          @for (status of filterableStatuses(); track status.id) {
+            <li>
+              <button
+                class="filter-option"
+                type="button"
+                role="menuitemcheckbox"
+                [attr.aria-checked]="isStatusSelected(status.id)"
+                (click)="toggleStatus(status.id)"
+              >
+                <span class="option-check" [class.option-check--on]="isStatusSelected(status.id)" aria-hidden="true">
+                  <svg class="option-check-icon" viewBox="0 0 16 16" fill="none">
+                    <path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="status-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+                <span class="option-label">{{ status.name }}</span>
+                <span class="option-count">{{ statusCount(status.id) }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="filter-empty">No statuses yet</li>
+          }
+        </ul>
+      }
+      @case ('priority') {
+        <div class="filter-menu-header">
+          <button class="filter-back" type="button" (click)="backToFilterRoot()" aria-label="Back to filters">
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <span class="filter-menu-title">Priority</span>
+        </div>
+        <ul class="filter-list" role="menu">
+          @for (priority of priorities; track priority.value) {
+            <li>
+              <button
+                class="filter-option"
+                type="button"
+                role="menuitemcheckbox"
+                [attr.aria-checked]="isPrioritySelected(priority.value)"
+                (click)="togglePriority(priority.value)"
+              >
+                <span class="option-check" [class.option-check--on]="isPrioritySelected(priority.value)" aria-hidden="true">
+                  <svg class="option-check-icon" viewBox="0 0 16 16" fill="none">
+                    <path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span [class]="'prio-dot prio-dot-' + priority.value.toLowerCase()" aria-hidden="true"></span>
+                <span class="option-label">{{ priority.label }}</span>
+                <span class="option-count">{{ priorityCount(priority.value) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @case ('team') {
+        <div class="filter-menu-header">
+          <button class="filter-back" type="button" (click)="backToFilterRoot()" aria-label="Back to filters">
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <span class="filter-menu-title">Team</span>
+        </div>
+        <ul class="filter-list" role="menu">
+          @for (team of teams(); track team.id) {
+            <li>
+              <button
+                class="filter-option"
+                type="button"
+                role="menuitemcheckbox"
+                [attr.aria-checked]="isTeamSelected(team.id)"
+                (click)="toggleTeam(team.id)"
+              >
+                <span class="option-check" [class.option-check--on]="isTeamSelected(team.id)" aria-hidden="true">
+                  <svg class="option-check-icon" viewBox="0 0 16 16" fill="none">
+                    <path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <i class="pi pi-users facet-icon facet-icon--sm" aria-hidden="true"></i>
+                <span class="option-label">{{ team.name }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="filter-empty">No teams yet</li>
+          }
+        </ul>
+      }
+      @default {
+        <div class="filter-menu-header">
+          <span class="filter-menu-title">Filter</span>
+        </div>
+        <ul class="filter-list" role="menu">
+          <li>
+            <button class="filter-facet" type="button" role="menuitem" (click)="openFilterPanel('status')">
+              <i class="pi pi-circle facet-icon" aria-hidden="true"></i>
+              <span class="facet-label">Status</span>
+              @if (selectedStatusIds().length) {
+                <span class="facet-count">{{ selectedStatusIds().length }}</span>
+              }
+              <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
+            </button>
+          </li>
+          <li>
+            <button class="filter-facet" type="button" role="menuitem" (click)="openFilterPanel('priority')">
+              <i class="pi pi-flag facet-icon" aria-hidden="true"></i>
+              <span class="facet-label">Priority</span>
+              @if (selectedPriorities().length) {
+                <span class="facet-count">{{ selectedPriorities().length }}</span>
+              }
+              <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
+            </button>
+          </li>
+          <li>
+            <button class="filter-facet" type="button" role="menuitem" (click)="openFilterPanel('team')">
+              <i class="pi pi-users facet-icon" aria-hidden="true"></i>
+              <span class="facet-label">Team</span>
+              @if (selectedTeamIds().length) {
+                <span class="facet-count">{{ selectedTeamIds().length }}</span>
+              }
+              <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
+            </button>
+          </li>
+        </ul>
+      }
+    }
+  </div>
+</p-popover>

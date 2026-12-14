@@ -1,0 +1,161 @@
+<app-page heading="Ticket overview" subtitle="The ticket queue at a glance.">
+  <a pageActions pButton routerLink="/tickets" severity="secondary" [outlined]="true" label="All tickets" icon="pi pi-arrow-right" iconPos="right"></a>
+  <button pageActions pButton type="button" icon="pi pi-plus" label="New ticket" (click)="newTicket()"></button>
+
+  @if (!hasError() && !isLoading() && hasTickets()) {
+    <app-stat-strip pageSummary label="Ticket summary" [items]="metrics()" />
+  }
+
+  @if (hasError()) {
+    <app-empty-state
+      role="alert"
+      icon="pi pi-exclamation-triangle"
+      heading="Couldn't load the ticket overview"
+      description="The ticket counts could not be loaded."
+    >
+      <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-refresh" label="Retry" (click)="load()"></button>
+    </app-empty-state>
+  } @else if (isLoading()) {
+    <div class="overview-skeleton" role="status">
+      <span class="ds-sr-only">Loading ticket overview…</span>
+      <div class="skeleton-strip" aria-hidden="true">
+        @for (i of skeletonMetrics; track i) {
+          <div class="skeleton-stat">
+            <p-skeleton width="3.5rem" height="0.75rem" />
+            <p-skeleton width="2.5rem" height="1.5rem" />
+          </div>
+        }
+      </div>
+      <div class="overview-grid" aria-hidden="true">
+        @for (col of [0, 1]; track col) {
+          <div class="overview-section">
+            <p-skeleton width="8rem" height="0.875rem" />
+            @for (i of skeletonRows; track i) {
+              <p-skeleton width="100%" height="0.75rem" />
+            }
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (!hasTickets()) {
+    <app-empty-state
+      icon="pi pi-ticket"
+      heading="No tickets yet"
+      description="Open a ticket and this page will show volume, status, and what needs attention."
+    >
+      <button pButton type="button" icon="pi pi-plus" label="New ticket" (click)="newTicket()"></button>
+    </app-empty-state>
+  } @else {
+    <div class="overview-grid">
+      <section class="overview-section" aria-labelledby="status-heading">
+        <header class="section-head">
+          <h2 id="status-heading" class="ds-section-title">Queue by status</h2>
+          <span class="section-meta">{{ statusTotal() }} tickets</span>
+        </header>
+
+        @if (statusSegments().length) {
+          <div class="stack-bar" role="img" [attr.aria-label]="statusAriaLabel()">
+            @for (seg of statusSegments(); track seg.id) {
+              <span class="stack-seg" [style.width.%]="seg.percent" [style.background]="seg.color"></span>
+            }
+          </div>
+
+          <ul class="legend">
+            @for (seg of statusSegments(); track seg.id) {
+              <li class="legend-row">
+                <span class="ds-dot" [style.background]="seg.color" aria-hidden="true"></span>
+                <span class="legend-name">{{ seg.name }}</span>
+                <span class="legend-count">{{ seg.count }}</span>
+                <span class="legend-pct">{{ seg.percent | number: '1.0-0' }}%</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty-copy">No tickets have a status yet.</p>
+        }
+      </section>
+
+      <section class="overview-section" aria-labelledby="priority-heading">
+        <header class="section-head">
+          <h2 id="priority-heading" class="ds-section-title">By priority</h2>
+          <span class="section-meta">{{ priorityTotal() }} tickets</span>
+        </header>
+
+        <ul class="priority-list">
+          @for (p of prioritySegments(); track p.value) {
+            <li class="priority-row">
+              <span [class]="'ds-dot ds-dot--' + p.value.toLowerCase()" aria-hidden="true"></span>
+              <span class="priority-label">{{ p.label }}</span>
+              <span class="priority-track" aria-hidden="true">
+                <span class="priority-fill" [style.width.%]="p.percent" [style.background]="p.color"></span>
+              </span>
+              <span class="priority-count">{{ p.count }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <section class="attention" aria-labelledby="attention-heading">
+      <header class="section-head">
+        <div>
+          <h2 id="attention-heading" class="ds-section-title">Needs attention</h2>
+          <p class="ds-section-sub">Urgent and high-priority open tickets</p>
+        </div>
+        <a class="section-link" routerLink="/tickets">
+          View all
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </header>
+
+      @if (attention().length) {
+        <ul class="ds-rows attention-rows">
+          @for (t of attention(); track t.id) {
+            <li>
+              <button type="button" class="attention-row" (click)="openDetail(t)">
+                <span [class]="'ds-dot ds-dot--' + t.priority.toLowerCase()" aria-hidden="true"></span>
+                <span class="ds-sr-only">{{ t.priority | titlecase }} priority:</span>
+                <span class="attn-main">
+                  <span class="attn-title">{{ t.title }}</span>
+                  <span class="attn-number">#{{ t.ticketNumber }}</span>
+                </span>
+                @if (t.ticketStatus) {
+                  <span class="attn-status">
+                    <span class="ds-dot" [style.background]="statusColorOf(t)" aria-hidden="true"></span>
+                    {{ t.ticketStatus.name }}
+                  </span>
+                }
+                <span class="attn-due" [class.attn-due--overdue]="isOverdue(t)">
+                  @if (t.dueDate) {
+                    @if (isOverdue(t)) {
+                      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                      <span class="ds-sr-only">Overdue, due</span>
+                    }
+                    {{ t.dueDate | date: 'MMM d' }}
+                  } @else {
+                    <span class="ds-muted">No due date</span>
+                  }
+                </span>
+                <span class="avatar-stack">
+                  @for (a of visibleAssignees(t); track $index) {
+                    <span [class]="a.className" [title]="a.name">{{ a.initials }}</span>
+                  }
+                  @if (extraAssigneeCount(t) > 0) {
+                    <span class="avatar avatar-more">+{{ extraAssigneeCount(t) }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state
+          class="empty-state--compact"
+          icon="pi pi-check-circle"
+          heading="Queue clear"
+          description="Nothing urgent or overdue right now."
+        />
+      }
+    </section>
+  }
+</app-page>
