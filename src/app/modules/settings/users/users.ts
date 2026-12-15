@@ -131,8 +131,24 @@ export class Users {
   // ---------------------------------------------------------------------------
 
   readonly biometricUsers = signal<HikvisionDirectoryUser[]>([]);
+  readonly biometricUsersLastSyncedAt = signal<string | null>(null);
+  readonly hasLoadedBiometricUsers = signal(false);
   readonly isLoadingBiometricUsers = signal(false);
   readonly biometricUsersError = signal<string | null>(null);
+  private readonly biometricSyncDateFormat = new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  readonly biometricUsersSyncedLabel = computed(() => {
+    const syncedAt = this.biometricUsersLastSyncedAt();
+    if (!syncedAt) return null;
+    const parsed = new Date(syncedAt);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return `Synced from device · ${this.biometricSyncDateFormat.format(parsed)}`;
+  });
 
   // ---------------------------------------------------------------------------
   // Invite dialog
@@ -540,8 +556,10 @@ export class Users {
       .getHikvisionUsers()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (users) => {
-          this.biometricUsers.set(users);
+        next: (snapshot) => {
+          this.biometricUsers.set(snapshot.users);
+          this.biometricUsersLastSyncedAt.set(snapshot.lastSyncedAt);
+          this.hasLoadedBiometricUsers.set(true);
           this.isLoadingBiometricUsers.set(false);
         },
         error: () => {
@@ -552,7 +570,7 @@ export class Users {
   }
 
   private ensureBiometricUsers(): void {
-    if (this.biometricUsers().length === 0 && !this.biometricUsersError()) this.loadBiometricUsers();
+    if (!this.hasLoadedBiometricUsers() && !this.biometricUsersError()) this.loadBiometricUsers();
   }
 
   private formatRole(role: OrganizationMemberRole): string {

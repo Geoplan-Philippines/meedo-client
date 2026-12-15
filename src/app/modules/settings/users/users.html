@@ -388,7 +388,7 @@
           rounded
           size="small"
           styleClass="field-label-action"
-          ariaLabel="Refresh Hikvision users"
+          ariaLabel="Refresh synced Hikvision users"
           [loading]="isLoadingBiometricUsers()"
           (onClick)="loadBiometricUsers()"
         />
@@ -414,6 +414,10 @@
       }
       @if (biometricUsersError()) {
         <small class="text-muted">{{ biometricUsersError() }}</small>
+      } @else if (biometricUsersSyncedLabel()) {
+        <small class="text-muted">{{ biometricUsersSyncedLabel() }}</small>
+      } @else if (hasLoadedBiometricUsers() && !isLoadingBiometricUsers() && biometricUsers().length === 0) {
+        <small class="text-muted">No device users synced yet. Start the Hikvision Sync Agent or enter the ID manually.</small>
       }
     </div>
 

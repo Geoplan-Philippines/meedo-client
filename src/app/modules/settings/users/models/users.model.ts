@@ -42,6 +42,11 @@ export interface HikvisionDirectoryUser {
   displayName: string;
 }
 
+export interface HikvisionDirectorySnapshot {
+  users: HikvisionDirectoryUser[];
+  lastSyncedAt: string | null;
+}
+
 export interface OnboardMemberPayload {
   name: string;
   email: string;

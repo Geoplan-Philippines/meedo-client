@@ -5,6 +5,7 @@ import { map, Observable, timeout } from 'rxjs';
 import { environment } from '../../../../../environments/environment.dev';
 import { ApiResponse } from '../../../../shared/interface/api-response.interface';
 import {
+  HikvisionDirectorySnapshot,
   HikvisionDirectoryUser,
   Invitation,
   InviteMemberPayload,
@@ -27,11 +28,10 @@ export const USERS_LIST: ListStateConfig = {
 };
 
 /**
- * How long the biometrics picker waits for the device list. The server gives
- * the Hikvision device 8 s per request (two with the digest retry), so this
- * leaves room for its own 503 before the picker gives up and says "unavailable".
+ * Timeout for loading the synced Hikvision user directory from `meedo-server`.
+ * The list is served from the server's synced cache pushed by the on-premise agent.
  */
-export const BIOMETRIC_USERS_TIMEOUT_MS = 20_000;
+export const BIOMETRIC_USERS_TIMEOUT_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -39,20 +39,23 @@ export class UserService {
   private readonly adminUrl = `${environment.apiBaseUrl}/admin`;
   private readonly attendanceUrl = `${environment.apiBaseUrl}/attendance`;
 
-  getHikvisionUsers(): Observable<HikvisionDirectoryUser[]> {
+  getHikvisionUsers(): Observable<HikvisionDirectorySnapshot> {
     return this.http
-      .get<ApiResponse<{ users: Omit<HikvisionDirectoryUser, 'displayName'>[] }>>(
+      .get<ApiResponse<{ users: Omit<HikvisionDirectoryUser, 'displayName'>[]; lastSyncedAt?: string | null }>>(
         `${this.attendanceUrl}/biometrics/users`,
         { withCredentials: true },
       )
       .pipe(
         timeout({ first: BIOMETRIC_USERS_TIMEOUT_MS }),
-        map((response) => response.data.users.map((user) => ({
-          ...user,
-          displayName: user.name
-            ? `${user.employeeNo} - ${user.name}`
-            : user.employeeNo,
-        }))),
+        map((response) => ({
+          users: response.data.users.map((user) => ({
+            ...user,
+            displayName: user.name
+              ? `${user.employeeNo} - ${user.name}`
+              : user.employeeNo,
+          })),
+          lastSyncedAt: response.data.lastSyncedAt ?? null,
+        })),
       );
   }
 

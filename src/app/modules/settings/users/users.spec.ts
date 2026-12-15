@@ -50,7 +50,7 @@ describe('Users', () => {
     directory.list.mockReset().mockReturnValue(of({ data: [member, deployedMember], meta: { total: 40, page: 1, limit: 25, lastPage: 2 } }));
     deployments.getClientOptions.mockReset().mockReturnValue(of([{ id: 'client-1', name: 'Manila Electric Company' }]));
     teams.list.mockReset().mockReturnValue(of({ data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 0 } }));
-    users.getHikvisionUsers.mockReset().mockReturnValue(of([]));
+    users.getHikvisionUsers.mockReset().mockReturnValue(of({ users: [], lastSyncedAt: null }));
     users.getMember.mockReset().mockReturnValue(of(memberDetails));
     users.updateMember.mockReset().mockReturnValue(of(memberDetails));
     users.inviteMember.mockReset().mockReturnValue(of({
@@ -112,11 +112,25 @@ describe('Users', () => {
     expect(directory.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, deployment: 'client-1' }));
   });
 
-  it('does not call the slow Hikvision device until the edit dialog opens', () => {
+  it('does not load synced Hikvision users until the edit dialog opens', () => {
     expect(users.getHikvisionUsers).not.toHaveBeenCalled();
     component.openEditDialog(member);
     expect(users.getHikvisionUsers).toHaveBeenCalledTimes(1);
     expect(component.editDialogVisible()).toBe(true);
+    expect(component.hasLoadedBiometricUsers()).toBe(true);
+    expect(component.biometricUsersSyncedLabel()).toBeNull();
+  });
+
+  it('tracks the synced timestamp returned by the biometric directory endpoint', () => {
+    const syncedAt = '2026-12-15T00:30:00.000Z';
+    users.getHikvisionUsers.mockReturnValue(of({
+      users: [{ employeeNo: '42', name: 'Ada', userType: 'normal', enabled: true, displayName: '42 - Ada' }],
+      lastSyncedAt: syncedAt,
+    }));
+    component.openEditDialog(member);
+    expect(component.biometricUsers()).toHaveLength(1);
+    expect(component.biometricUsersLastSyncedAt()).toBe(syncedAt);
+    expect(component.biometricUsersSyncedLabel()).toContain('Synced from device · ');
   });
 
   it('does not send an invite without a valid email', () => {
