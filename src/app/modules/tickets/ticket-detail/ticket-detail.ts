@@ -27,7 +27,11 @@ import { MessageService } from 'primeng/api';
 import { TicketsService } from '../services/tickets.service';
 import { TicketDepartmentService } from '../services/ticket-department.service';
 import { TicketAttachmentsService } from '../services/attachments.service';
-import { TicketCategoriesService } from '../services/ticket-categories.service';
+import { TicketCategoryStore } from '../services/ticket-category-store';
+import { TicketCategoryDialog } from '../ticket-category-dialog/ticket-category-dialog';
+import { TicketCategoryMenu } from '../ticket-category-menu/ticket-category-menu';
+import { retitleForCategory } from '../utils/ticket-title-prefix';
+import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 import { StatusesService } from '../services/statuses.service';
 import { ProjectsService, withCurrentProject } from '../services/projects.service';
 import { SlaBadge } from '../sla-badge/sla-badge';
@@ -84,6 +88,8 @@ type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     TicketTitleEditor,
     SlaBadge,
     ArchivedTag,
+    TicketCategoryDialog,
+    TicketCategoryMenu,
   ],
   providers: [MessageService],
   templateUrl: './ticket-detail.html',
@@ -96,7 +102,7 @@ export class TicketDetail {
   private readonly ticketsService = inject(TicketsService);
   private readonly departmentService = inject(TicketDepartmentService);
   private readonly attachmentsService = inject(TicketAttachmentsService);
-  private readonly categoriesService = inject(TicketCategoriesService);
+  private readonly categoryStore = inject(TicketCategoryStore);
   private readonly statusesService = inject(StatusesService);
   private readonly projectsService = inject(ProjectsService);
   private readonly directory = inject(MemberDirectoryService);
@@ -113,7 +119,11 @@ export class TicketDetail {
   private currentId: string | null = null;
 
   readonly statuses = signal<Status[]>([]);
-  readonly categories = signal<TicketCategory[]>([]);
+  readonly categories = this.categoryStore.categories;
+  readonly categoriesLoading = this.categoryStore.loading;
+  readonly canManageCategories = computed(() => this.authService.isAdmin());
+  readonly categoryDialogOpen = signal(false);
+  readonly categoryDialogName = signal('');
   readonly teams = signal<Team[]>([]);
 
   /** Assignee picker: the ticket's team members when it has a team, else the organization; searched on the server. */
@@ -171,8 +181,7 @@ export class TicketDetail {
   );
 
   readonly categoryName = computed(() => {
-    const id = this.ticket()?.categoryId;
-    return id ? this.categories().find((category) => category.id === id)?.name ?? null : null;
+    return this.categoryStore.find(this.ticket()?.categoryId)?.name ?? null;
   });
 
   readonly teamName = computed(() => {
@@ -264,16 +273,15 @@ export class TicketDetail {
     this.loadState.set(hasSeed ? 'ready' : 'loading');
 
     // Options for the inline editors (projects and assignees are searched when their pickers open).
+    this.categoryStore.refresh();
     forkJoin({
       statuses: this.statusesService.options(),
-      categories: this.categoriesService.options(),
       department: this.departmentService.load(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.statuses.set(res.statuses);
-          this.categories.set(res.categories);
           this.teams.set(res.department.teams);
         },
         error: (err: unknown) => console.error('Error loading ticket options:', err),
@@ -315,7 +323,12 @@ export class TicketDetail {
   readonly canEditProject = computed(() => this.canEdit() && (!this.ticket()?.projectId || this.projectVisible()));
   readonly clientName = computed(() => clientDisplayName(this.ticket()?.project?.client) || 'No client');
 
-  private applyPatch(payload: UpdateTicketPayload, optimistic: Partial<Ticket>): void {
+  /**
+   * Shows the change at once and saves it. `fromServer` picks fields to take
+   * from the saved ticket; everything else keeps the optimistic value, since
+   * the PATCH response may omit joined relations.
+   */
+  private applyPatch(payload: UpdateTicketPayload, optimistic: Partial<Ticket>, fromServer?: (saved: Ticket) => Partial<Ticket>): void {
     if (!this.canEdit()) return;
     const previous = this.ticket();
     if (!previous) return;
@@ -324,12 +337,14 @@ export class TicketDetail {
       .updateTicket(previous.id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        // Keep the optimistic value (the PATCH response may omit joined relations).
-        next: () => {},
+        next: (saved) => {
+          const current = this.ticket();
+          if (fromServer && saved && current?.id === saved.id) this.ticket.set({ ...current, ...fromServer(saved) });
+        },
         error: (err: unknown) => {
           console.error('Error updating ticket:', err);
           this.ticket.set(previous);
-          this.messageService.add({ severity: 'error', summary: 'Change not saved', detail: 'Try again.' });
+          this.messageService.add({ severity: 'error', summary: 'Change not saved', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -345,8 +360,33 @@ export class TicketDetail {
     this.applyPatch({ priority: value }, { priority: value });
   }
 
+  /** A new category also swaps the title prefix; the server's title is kept once saved. */
   setCategory(category: TicketCategory): void {
-    this.applyPatch({ categoryId: category.id }, { categoryId: category.id });
+    const ticket = this.ticket();
+    if (!ticket || ticket.categoryId === category.id) return;
+    const title = retitleForCategory(ticket.title, {
+      appliedTitlePrefix: ticket.appliedTitlePrefix,
+      previousPrefix: this.categoryStore.find(ticket.categoryId)?.titlePrefix,
+      nextPrefix: category.titlePrefix ?? null,
+      organizationPrefixes: this.categoryStore.prefixes(),
+    });
+    this.applyPatch(
+      { categoryId: category.id },
+      { categoryId: category.id, title, appliedTitlePrefix: category.titlePrefix ?? null },
+      (saved) => ({ title: saved.title, appliedTitlePrefix: saved.appliedTitlePrefix ?? null }),
+    );
+  }
+
+  openCategoryCreate(name: string): void {
+    if (!this.canManageCategories() || !this.canEdit()) return;
+    this.categoryDialogName.set(name);
+    this.categoryDialogOpen.set(true);
+  }
+
+  /** A category created here goes straight onto the ticket. */
+  onCategorySaved(category: TicketCategory): void {
+    this.categoryDialogOpen.set(false);
+    this.setCategory(category);
   }
 
   setTeam(team: Team): void {

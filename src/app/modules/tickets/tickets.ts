@@ -46,13 +46,28 @@ import { clientDisplayName, projectDisplayName } from '../../shared/utils/displa
 import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH, MY_TICKETS_QUERY_PARAMS } from './tickets.constants';
 import { trimmedRequired } from './utils/ticket-validation';
 import { TicketAttachmentsService } from './services/attachments.service';
-import { TicketCategoriesService } from './services/ticket-categories.service';
+import { TicketCategoryStore } from './services/ticket-category-store';
+import { TicketCategoryDialog } from './ticket-category-dialog/ticket-category-dialog';
+import { TicketCategoryMenu } from './ticket-category-menu/ticket-category-menu';
+import { applyTitlePrefix, retitleForCategory } from './utils/ticket-title-prefix';
+import {
+  DEFAULT_TICKET_PRIORITY,
+  NEW_TICKET_DRAFT,
+  TicketDraft,
+  fromDateKey,
+  isBlankTicketDraft,
+  readTicketDraft,
+  stripAttachments,
+  toDateKey,
+} from './utils/ticket-draft';
+import { DraftStore, injectDraftAutosave } from '../../core/drafts/draft-store';
 import { StatusesService } from './services/statuses.service';
 import { ProjectsService, toPickerProject, withCurrentProject } from './services/projects.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiCache } from '../../core/http/api-cache';
 import { MemberDirectoryService, OrgMember, withDisplayName } from '../../core/members/member-directory.service';
 import { injectListState } from '../../shared/data/url-list-state';
+import { apiErrorMessage } from '../../shared/utils/api-error.utils';
 import { pagedList } from '../../shared/data/paged-list';
 import { pagedSearch } from '../../shared/data/paged-search';
 
@@ -114,6 +129,8 @@ import { TooltipModule } from 'primeng/tooltip';
     ListPaginator,
     EmptyState,
     PrefetchLink,
+    TicketCategoryDialog,
+    TicketCategoryMenu,
   ],
   providers: [MessageService],
   templateUrl: './tickets.html',
@@ -124,7 +141,9 @@ export class Tickets implements OnInit {
   private readonly ticketsService = inject(TicketsService);
   private readonly departmentService = inject(TicketDepartmentService);
   private readonly attachmentsService = inject(TicketAttachmentsService);
-  private readonly categoriesService = inject(TicketCategoriesService);
+  private readonly categoryStore = inject(TicketCategoryStore);
+  private readonly drafts = inject(DraftStore);
+  private readonly draftAutosave = injectDraftAutosave();
   private readonly statusesService = inject(StatusesService);
   private readonly projectsService = inject(ProjectsService);
   private readonly directory = inject(MemberDirectoryService);
@@ -257,7 +276,21 @@ export class Tickets implements OnInit {
   readonly editDialogVisible = signal(false);
   readonly isUpdating = signal(false);
 
-  readonly categories = signal<TicketCategory[]>([]);
+  readonly categories = this.categoryStore.categories;
+  readonly categoriesLoading = this.categoryStore.loading;
+  /** Owners and admins can create categories from the pickers. */
+  readonly canManageCategories = this.authService.isAdmin;
+  /** Which form a category created from a picker goes into; null while the create dialog is closed. */
+  readonly categoryDialogFor = signal<'compose' | 'edit' | null>(null);
+  readonly categoryDialogName = signal('');
+  /** What was typed in the edit dialog's category search. */
+  readonly editCategoryFilter = signal('');
+  readonly editCategoryNoMatch = computed(() => {
+    const term = this.editCategoryFilter().trim().toLowerCase();
+    return !!term && !this.categories().some((category) => category.name.toLowerCase().includes(term));
+  });
+  /** Set while a restored draft is on screen. */
+  readonly draftNotice = signal<{ hadAttachments: boolean } | null>(null);
   readonly statuses = signal<Status[]>([]);
   readonly teams = signal<Team[]>([]);
   readonly departmentAdmin = signal(false);
@@ -292,7 +325,7 @@ export class Tickets implements OnInit {
   readonly descriptionMaxLength = TICKET_DESCRIPTION_MAX_LENGTH;
   readonly canCreate = computed(() => {
     this.composeValue();
-    return this.departmentLoaded() && this.ticketForm.valid;
+    return this.departmentLoaded() && this.ticketForm.valid && !this.composeTitleTooLong();
   });
 
   readonly selectedStatus = computed(() => {
@@ -304,10 +337,32 @@ export class Tickets implements OnInit {
     () => this.priorities.find((p) => p.value === this.composeValue().priority) ?? this.priorities[1],
   );
 
-  readonly selectedCategory = computed(() => {
-    const id = this.composeValue().categoryId;
-    return id ? this.categories().find((category) => category.id === id) ?? null : null;
+  readonly selectedCategory = computed(() => this.categoryStore.find(this.composeValue().categoryId));
+
+  /** The title as it will be saved: the category prefix goes in front, replacing any other prefix. */
+  readonly composeTitlePreview = computed(() => {
+    const prefix = this.selectedCategory()?.titlePrefix;
+    const title = (this.composeValue().title ?? '').trim();
+    return prefix && title ? applyTitlePrefix(title, prefix, this.categoryStore.prefixes()) : null;
   });
+  readonly composeTitleTooLong = computed(() => (this.composeTitlePreview()?.length ?? 0) > TICKET_TITLE_MAX_LENGTH);
+
+  /** The edited title after a category change swaps or removes the prefix; null when nothing changes. */
+  readonly editTitlePreview = computed(() => {
+    const ticket = this.selectedTicket();
+    const value = this.editValue();
+    const title = (value.title ?? '').trim();
+    const nextId = value.categoryId || null;
+    if (!ticket || !title || nextId === (ticket.categoryId ?? null)) return null;
+    const result = retitleForCategory(title, {
+      appliedTitlePrefix: ticket.appliedTitlePrefix,
+      previousPrefix: this.categoryStore.find(ticket.categoryId)?.titlePrefix,
+      nextPrefix: this.categoryStore.find(nextId)?.titlePrefix ?? null,
+      organizationPrefixes: this.categoryStore.prefixes(),
+    });
+    return result === title ? null : result;
+  });
+  readonly editTitleTooLong = computed(() => (this.editTitlePreview()?.length ?? 0) > TICKET_TITLE_MAX_LENGTH);
 
   readonly selectedTeam = computed(() => {
     const id = this.composeValue().teamId;
@@ -419,6 +474,22 @@ export class Tickets implements OnInit {
       untracked(() => this.rememberMembers(found));
     });
 
+    // A category deleted elsewhere can't stay selected.
+    effect(() => {
+      if (!this.categoryStore.loaded()) return;
+      const composeId = this.composeValue().categoryId;
+      const editId = this.editValue().categoryId;
+      untracked(() => {
+        if (composeId && !this.categoryStore.find(composeId)) this.ticketForm.controls.categoryId.setValue('');
+        if (editId && !this.categoryStore.find(editId)) this.editTicketForm.controls.categoryId.setValue('');
+      });
+    });
+
+    // Unsent new-ticket fields are kept as a draft while the dialog is open.
+    this.ticketForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.createDialogVisible() && !this.isSaving()) this.draftAutosave.schedule(NEW_TICKET_DRAFT, this.composeDraft());
+    });
+
     // A changed compose team re-scopes the assignee search.
     effect(() => {
       this.selectedTeam();
@@ -446,6 +517,7 @@ export class Tickets implements OnInit {
   }
 
   ngOnInit(): void {
+    this.categoryStore.refresh();
     this.loadDropdowns();
     this.openEditFromQueryParam();
     this.openCreateFromQueryParam();
@@ -585,14 +657,12 @@ export class Tickets implements OnInit {
     this.isLoadingDropdowns.set(true);
 
     forkJoin({
-      categories: this.categoriesService.options(),
       statuses: this.statusesService.options(),
       department: this.departmentService.load(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          this.categories.set(res.categories);
           this.statuses.set(res.statuses);
           this.teams.set(res.department.teams);
           this.departmentAdmin.set(res.department.isAdmin);
@@ -649,11 +719,87 @@ export class Tickets implements OnInit {
 
   openCreateDialog(): void {
     this.resetCreateForm();
+    this.restoreComposeDraft();
     this.createDialogVisible.set(true);
   }
 
+  /** Closing by any route (Cancel, X, Esc, the backdrop) keeps what was typed as a draft. */
   closeCreateDialog(): void {
+    this.draftAutosave.flush();
     this.createDialogVisible.set(false);
+    this.draftNotice.set(null);
+  }
+
+  /** Throws the restored draft away and starts a blank ticket. */
+  discardDraft(): void {
+    this.draftAutosave.discard(NEW_TICKET_DRAFT);
+    this.draftNotice.set(null);
+    this.resetCreateForm();
+  }
+
+  // ─── Create a category from a picker ────────────────────
+  openCategoryCreate(target: 'compose' | 'edit', name: string): void {
+    if (!this.canManageCategories()) return;
+    this.categoryDialogName.set(name);
+    this.categoryDialogFor.set(target);
+  }
+
+  /** A category created from a picker is selected at once; the ticket dialog stays open. */
+  onCategorySaved(category: TicketCategory): void {
+    const target = this.categoryDialogFor();
+    this.categoryDialogFor.set(null);
+    const form = target === 'compose' ? this.ticketForm : target === 'edit' ? this.editTicketForm : null;
+    form?.controls.categoryId.setValue(category.id);
+    form?.controls.categoryId.markAsDirty();
+    this.messageService.add({ severity: 'success', summary: 'Category created', detail: `${category.name} is selected.` });
+  }
+
+  closeCategoryDialog(): void {
+    this.categoryDialogFor.set(null);
+  }
+
+  private composeDraft(): TicketDraft | null {
+    const value = this.ticketForm.getRawValue();
+    const description = stripAttachments(value.description);
+    const draft: TicketDraft = {
+      title: value.title,
+      description: description.text,
+      priority: value.priority,
+      ticketStatusId: value.ticketStatusId,
+      categoryId: value.categoryId,
+      projectId: value.projectId,
+      teamId: value.teamId,
+      assigneeIds: value.assigneeIds,
+      dueDate: value.dueDate ? toDateKey(value.dueDate) : null,
+      project: this.selectedProject(),
+      assignees: this.selectedAssignees(),
+      hadAttachments: description.removed,
+    };
+    return isBlankTicketDraft(draft, this.scopeProjectId()) ? null : draft;
+  }
+
+  private restoreComposeDraft(): void {
+    const draft = readTicketDraft(this.drafts.read(NEW_TICKET_DRAFT));
+    if (!draft || isBlankTicketDraft(draft, this.scopeProjectId())) {
+      this.draftNotice.set(null);
+      return;
+    }
+    const dueDate = fromDateKey(draft.dueDate);
+    if (draft.project?.id === draft.projectId) this.chosenProject.set(draft.project);
+    this.rememberMembers(draft.assignees);
+    this.ticketForm.patchValue({
+      title: draft.title,
+      description: draft.description,
+      priority: draft.priority,
+      ticketStatusId: draft.ticketStatusId,
+      categoryId: draft.categoryId,
+      projectId: draft.projectId,
+      teamId: draft.teamId,
+      assigneeIds: draft.assigneeIds,
+      // A due date that has passed since can't be picked again.
+      dueDate: dueDate && dueDate >= startOfToday() ? dueDate : null,
+    });
+    this.draftNotice.set({ hadAttachments: draft.hadAttachments });
   }
 
   /** The markdown editor autosaves its content back into the compose form control. */
@@ -669,7 +815,7 @@ export class Tickets implements OnInit {
     this.ticketForm.reset({
       title: '',
       description: '',
-      priority: 'MEDIUM',
+      priority: DEFAULT_TICKET_PRIORITY,
       dueDate: null,
       ticketStatusId: '',
       categoryId: '',
@@ -775,6 +921,7 @@ export class Tickets implements OnInit {
     })] : [])));
     this.editProjects.reset();
     this.editAssignees.reset();
+    this.editCategoryFilter.set('');
     this.editTicketForm.controls.teamId.setValidators(!this.departmentAdmin() && ticket.teamId ? [Validators.required] : []);
     this.editTicketForm.controls.teamId.updateValueAndValidity();
     this.editTicketForm.reset({
@@ -798,7 +945,7 @@ export class Tickets implements OnInit {
   updateTicket(): void {
     if (this.isUpdating()) return;
     if (!this.departmentLoaded()) return;
-    if (this.editTicketForm.invalid) {
+    if (this.editTicketForm.invalid || this.editTitleTooLong()) {
       this.editTicketForm.markAllAsTouched();
       return;
     }
@@ -833,7 +980,7 @@ export class Tickets implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Error updating ticket:', err);
-          this.messageService.add({ severity: 'error', summary: 'Ticket not updated', detail: 'Try again.' });
+          this.messageService.add({ severity: 'error', summary: 'Ticket not updated', detail: apiErrorMessage(err, 'Try again.') });
           this.isUpdating.set(false);
         },
       });
@@ -842,7 +989,7 @@ export class Tickets implements OnInit {
   saveTicket(): void {
     if (this.isSaving()) return;
     if (!this.departmentLoaded()) return;
-    if (this.ticketForm.invalid) {
+    if (this.ticketForm.invalid || this.composeTitleTooLong()) {
       this.ticketForm.markAllAsTouched();
       return;
     }
@@ -867,13 +1014,15 @@ export class Tickets implements OnInit {
       .subscribe({
         next: () => {
           this.messageService.add({ severity: 'success', summary: 'Ticket created' });
+          this.draftAutosave.discard(NEW_TICKET_DRAFT);
+          this.draftNotice.set(null);
           this.createDialogVisible.set(false);
           this.isSaving.set(false);
           this.refreshList(true);
         },
         error: (err: unknown) => {
           console.error('Error creating ticket:', err);
-          this.messageService.add({ severity: 'error', summary: 'Ticket not created', detail: 'Try again.' });
+          this.messageService.add({ severity: 'error', summary: 'Ticket not created', detail: apiErrorMessage(err, 'Try again.') });
           this.isSaving.set(false);
         },
       });

@@ -11,10 +11,15 @@
     @if (activities().length) {
       <ul class="flex flex-col gap-2 mb-4" aria-label="Activity timeline">
         @for (activity of activities(); track activity.id) {
-          <li class="flex items-center gap-2 text-xs text-body">
+          <li class="activity-row text-xs text-body">
             <i class="pi pi-circle-fill text-primary activity-dot" aria-hidden="true"></i>
-            <span><strong class="text-heading font-medium">{{ actorName(activity) }}</strong> {{ activityLabel(activity) }}</span>
-            <span class="ml-auto text-muted">{{ activity.createdAt | date: 'MMM d, h:mm a' }}</span>
+            <div class="activity-main">
+              <span><strong class="text-heading font-medium">{{ actorName(activity) }}</strong> {{ activityLabel(activity) }}</span>
+              @if (activity.comment; as comment) {
+                <app-comment-body class="activity-excerpt" [body]="comment.body" [mentions]="comment.mentions" />
+              }
+            </div>
+            <span class="activity-time text-muted">{{ activity.createdAt | date: 'MMM d, h:mm a' }}</span>
           </li>
         }
       </ul>
@@ -48,8 +53,9 @@
           </div>
 
           @if (editingCommentId() === comment.id) {
-            <textarea pTextarea [formControl]="editCommentControl" rows="2" [autoResize]="true" class="w-full mt-1" aria-label="Edit comment" (keydown)="onEditCommentKeydown($event, comment)"
-              [maxLength]="commentMaxLength" [attr.aria-describedby]="'edit-comment-feedback-' + comment.id" [attr.aria-invalid]="editCommentControl.invalid"></textarea>
+            <app-mention-textarea class="mt-1" [formControl]="editCommentControl" [ticketId]="ticketId()" [rows]="2" ariaLabel="Edit comment"
+              [maxLength]="commentMaxLength" [describedBy]="'edit-comment-feedback-' + comment.id" [invalid]="editCommentControl.invalid"
+              (submitted)="isSavingComment() ? null : saveEditComment(comment)" (escaped)="cancelEditComment()" />
             <app-input-feedback [feedbackId]="'edit-comment-feedback-' + comment.id" label="Comment" [required]="true"
               [value]="editCommentControl.value" [maxLength]="commentMaxLength" [showRequired]="editCommentControl.touched" />
             <div class="flex justify-end gap-2 mt-2">
@@ -57,15 +63,7 @@
               <p-button label="Save" icon="pi pi-check" size="small" (onClick)="saveEditComment(comment)" [loading]="isSavingComment()" [disabled]="editCommentControl.invalid || isSavingComment()" />
             </div>
           } @else {
-            <!-- Segments wrapped in inline elements so template indentation never
-                 leaks as stray whitespace under the .c-text pre-wrap. -->
-            <p class="c-text">@for (part of comment.body | linkify; track $index) {
-              @if (part.href) {
-                <a class="c-link" [href]="part.href" target="_blank" rel="noopener noreferrer nofollow">{{ part.text }}</a>
-              } @else {
-                <span>{{ part.text }}</span>
-              }
-            }</p>
+            <app-comment-body class="c-text" [body]="comment.body" [mentions]="comment.mentions ?? []" />
           }
         </div>
       </article>
@@ -90,8 +88,9 @@
                 <div class="c-row">
                   <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
                   <div class="c-body">
-                    <textarea #replyBox pTextarea [formControl]="replyControl" rows="1" [autoResize]="true" class="w-full" placeholder="Write a reply…" aria-label="Write a reply" (keydown)="onReplyKeydown($event, comment)"
-                      [maxLength]="commentMaxLength" [attr.aria-describedby]="'reply-feedback-' + comment.id" [attr.aria-invalid]="replyControl.invalid && (replyControl.dirty || replyControl.touched)"></textarea>
+                    <app-mention-textarea #replyBox [formControl]="replyControl" [ticketId]="ticketId()" placeholder="Write a reply… Type @ to mention someone" ariaLabel="Write a reply"
+                      [maxLength]="commentMaxLength" [describedBy]="'reply-feedback-' + comment.id" [invalid]="replyControl.invalid && (replyControl.dirty || replyControl.touched)"
+                      (submitted)="isPostingReply() ? null : postReply(comment)" (escaped)="cancelReply()" />
                     <app-input-feedback [feedbackId]="'reply-feedback-' + comment.id" label="Reply" [required]="true"
                       [value]="replyControl.value" [maxLength]="commentMaxLength" [showRequired]="replyControl.touched" />
                     <div class="flex items-center justify-between gap-2 mt-2">
@@ -129,12 +128,13 @@
     <div class="composer">
       <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
       <div class="c-body">
-        <textarea id="ticket-comment" pTextarea [formControl]="commentControl" placeholder="Leave a comment…" rows="1" [autoResize]="true" class="w-full" aria-label="Add a comment" (keydown)="onCommentKeydown($event)"
-          [maxLength]="commentMaxLength" [attr.aria-describedby]="'comment-feedback-' + ticketId()" [attr.aria-invalid]="commentControl.invalid && (commentControl.dirty || commentControl.touched)"></textarea>
+        <app-mention-textarea inputId="ticket-comment" [formControl]="commentControl" [ticketId]="ticketId()" placeholder="Leave a comment… Type @ to mention someone" ariaLabel="Add a comment"
+          [maxLength]="commentMaxLength" [describedBy]="'comment-feedback-' + ticketId()" [invalid]="commentControl.invalid && (commentControl.dirty || commentControl.touched)"
+          (submitted)="isPostingComment() ? null : postComment()" />
         <app-input-feedback [feedbackId]="'comment-feedback-' + ticketId()" label="Comment" [required]="true"
           [value]="commentControl.value" [maxLength]="commentMaxLength" [showRequired]="commentControl.touched" />
         <div class="flex items-center justify-between gap-2 mt-2">
-          <span class="text-muted text-xs">Enter to send · Shift+Enter for a new line</span>
+          <span class="text-muted text-xs">Enter to send · Shift+Enter for a new line · &#64; to mention</span>
           <p-button icon="pi pi-arrow-up" [rounded]="true" size="small" ariaLabel="Post comment" (onClick)="postComment()" [loading]="isPostingComment()" [disabled]="commentControl.invalid || isPostingComment()" />
         </div>
       </div>

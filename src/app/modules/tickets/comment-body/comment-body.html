@@ -1,0 +1,2 @@
+<!-- One line on purpose: the host uses pre-wrap, so template whitespace would show. -->
+@for (piece of pieces(); track $index) {@if (piece.kind === 'mention') {<span class="mention" [class.mention--me]="piece.userId === currentUserId()" [attr.title]="piece.userId === currentUserId() ? 'You were mentioned' : null">&#64;{{ piece.name }}</span>} @else {@for (part of piece.parts; track $index) {@if (part.href) {<a class="link" [href]="part.href" target="_blank" rel="noopener noreferrer nofollow">{{ part.text }}</a>} @else {<span>{{ part.text }}</span>}}}}

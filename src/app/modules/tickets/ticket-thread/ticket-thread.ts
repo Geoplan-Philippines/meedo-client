@@ -2,12 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   computed,
   effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +16,6 @@ import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { forkJoin, finalize } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
-import { TextareaModule } from 'primeng/textarea';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -30,12 +29,17 @@ import { THREAD_PAGE_SIZE, TICKET_COMMENT_MAX_LENGTH } from '../tickets.constant
 import { trimmedRequired } from '../utils/ticket-validation';
 import { InputFeedback } from '../../../shared/ui/input-feedback/input-feedback';
 import { getAvatarClass } from '../../../shared/utils/avatar.utils';
-import { LinkifyPipe } from '../../../shared/pipes/linkify';
 import { initialsFrom, relativeTime } from '../utils/ticket.utils';
+import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
+import { DraftStore, injectDraftAutosave } from '../../../core/drafts/draft-store';
+import { MentionTextarea } from '../mention-textarea/mention-textarea';
+import { CommentBody } from '../comment-body/comment-body';
+import { extractMentionUserIds, relabelMentions } from '../utils/comment-mentions';
+import { commentDraftName, replyDraftName } from '../utils/ticket-draft';
 
 @Component({
   selector: 'app-ticket-thread',
-  imports: [ButtonModule, TextareaModule, SkeletonModule, ConfirmDialogModule, DatePipe, NgTemplateOutlet, ReactiveFormsModule, LinkifyPipe, InputFeedback],
+  imports: [ButtonModule, SkeletonModule, ConfirmDialogModule, DatePipe, NgTemplateOutlet, ReactiveFormsModule, InputFeedback, MentionTextarea, CommentBody],
   // Own ConfirmationService instance drives this component's <p-confirmDialog>;
   // MessageService is intentionally inherited from the parent (see below).
   providers: [ConfirmationService],
@@ -52,6 +56,8 @@ export class TicketThread {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly drafts = inject(DraftStore);
+  private readonly draftAutosave = injectDraftAutosave();
 
   readonly ticketId = input.required<string>();
   readonly commentMaxLength = TICKET_COMMENT_MAX_LENGTH;
@@ -96,7 +102,7 @@ export class TicketThread {
     validators: [trimmedRequired, Validators.maxLength(TICKET_COMMENT_MAX_LENGTH)],
   });
 
-  private readonly replyBox = viewChild<ElementRef<HTMLTextAreaElement>>('replyBox');
+  private readonly replyBox = viewChild<MentionTextarea>('replyBox');
 
   constructor() {
     // The dialog keeps this component alive and rebinds [ticketId] when another
@@ -104,12 +110,21 @@ export class TicketThread {
     // ngOnInit (which would leave the previous ticket's thread on screen).
     effect(() => {
       this.ticketId();
-      this.reload();
+      untracked(() => this.reload());
     });
 
     // Move focus into the reply box as soon as it appears (composer opens).
     effect(() => {
-      this.replyBox()?.nativeElement.focus();
+      this.replyBox()?.focus();
+    });
+
+    // Unsent comment and reply text is kept per ticket as a draft.
+    this.commentControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) =>
+      this.draftAutosave.schedule(commentDraftName(this.ticketId()), value.trim() ? value : null),
+    );
+    this.replyControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      const parentId = this.replyingToId();
+      if (parentId) this.draftAutosave.schedule(replyDraftName(this.ticketId(), parentId), value.trim() ? value : null);
     });
   }
 
@@ -118,7 +133,11 @@ export class TicketThread {
     this.commentsPage = 1;
     this.activitiesPage = 1;
     this.editingCommentId.set(null);
+    // Save what was typed on the previous ticket before switching boxes over.
+    this.draftAutosave.flush();
     this.replyingToId.set(null);
+    this.replyControl.reset('', { emitEvent: false });
+    this.commentControl.reset(this.drafts.read<string>(commentDraftName(ticketId)) ?? '', { emitEvent: false });
     this.isLoading.set(true);
 
     forkJoin({
@@ -174,40 +193,7 @@ export class TicketThread {
       });
   }
 
-  /** Enter posts the comment; Shift+Enter inserts a newline. */
-  onCommentKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      // Guard the keyboard path too: [disabled] only blocks the button, so a rapid
-      // double-Enter could fire twice before the request settles and re-renders.
-      if (this.isPostingComment()) return;
-      this.postComment();
-    }
-  }
-
-  /** Enter saves the edit; Shift+Enter inserts a newline. */
-  onEditCommentKeydown(event: KeyboardEvent, comment: TicketComment): void {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      if (this.isSavingComment()) return;
-      this.saveEditComment(comment);
-    }
-  }
-
-  /** Enter sends the reply; Shift+Enter inserts a newline; Escape closes the composer. */
-  onReplyKeydown(event: KeyboardEvent, parent: TicketComment): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.cancelReply();
-      return;
-    }
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      if (this.isPostingReply()) return;
-      this.postReply(parent);
-    }
-  }
-
+  /** Enter (without Shift, and with the @ list closed) posts; the box handles the key itself. */
   postComment(): void {
     if (this.isPostingComment()) return;
     if (this.commentControl.invalid) {
@@ -217,12 +203,14 @@ export class TicketThread {
     const body = this.commentControl.getRawValue().trim();
     if (!body) return;
 
+    const ticketId = this.ticketId();
     this.isPostingComment.set(true);
-    this.commentsService.addComment(this.ticketId(), { body })
+    this.commentsService.addComment(ticketId, { body, mentionUserIds: extractMentionUserIds(body) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isPostingComment.set(false)))
       .subscribe({
         next: (comment) => {
-          this.commentControl.reset('');
+          this.commentControl.reset('', { emitEvent: false });
+          this.draftAutosave.discard(commentDraftName(ticketId));
           // Comments read oldest → newest, so a new top-level comment lands at the bottom.
           this.comments.update((current) => [...current, comment]);
           this.commentsTotal.update((total) => total + 1);
@@ -231,19 +219,23 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error posting comment:', err);
-          this.messageService.add({ severity: 'error', summary: 'Comment not posted', detail: 'Try again.' });
+          this.messageService.add({ severity: 'error', summary: 'Comment not posted', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
 
+  /** Opens the reply box with any unsent reply to this comment. */
   startReply(comment: TicketComment): void {
+    this.draftAutosave.flush();
     this.replyingToId.set(comment.id);
-    this.replyControl.reset('');
+    this.replyControl.reset(this.drafts.read<string>(replyDraftName(this.ticketId(), comment.id)) ?? '', { emitEvent: false });
   }
 
+  /** Closes the reply box; what was typed stays as a draft. */
   cancelReply(): void {
+    this.draftAutosave.flush();
     this.replyingToId.set(null);
-    this.replyControl.reset('');
+    this.replyControl.reset('', { emitEvent: false });
   }
 
   postReply(parent: TicketComment): void {
@@ -255,11 +247,13 @@ export class TicketThread {
     const body = this.replyControl.getRawValue().trim();
     if (!body) return;
 
+    const draftName = replyDraftName(this.ticketId(), parent.id);
     this.isPostingReply.set(true);
-    this.commentsService.addComment(this.ticketId(), { body, parentId: parent.id })
+    this.commentsService.addComment(this.ticketId(), { body, parentId: parent.id, mentionUserIds: extractMentionUserIds(body) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isPostingReply.set(false)))
       .subscribe({
         next: (reply) => {
+          this.draftAutosave.discard(draftName);
           // Replies don't create activity entries, so only patch the thread locally.
           this.comments.update((current) =>
             current.map((c) => (c.id === parent.id ? { ...c, replies: [...(c.replies ?? []), reply] } : c)),
@@ -268,14 +262,15 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error posting reply:', err);
-          this.messageService.add({ severity: 'error', summary: 'Reply not posted', detail: 'Try again.' });
+          this.messageService.add({ severity: 'error', summary: 'Reply not posted', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
 
   startEditComment(comment: TicketComment): void {
     this.editingCommentId.set(comment.id);
-    this.editCommentControl.setValue(comment.body);
+    // Show mentions with today's names.
+    this.editCommentControl.setValue(relabelMentions(comment.body, comment.mentions));
   }
 
   cancelEditComment(): void {
@@ -293,7 +288,7 @@ export class TicketThread {
     if (!body) return;
 
     this.isSavingComment.set(true);
-    this.commentsService.updateComment(this.ticketId(), comment.id, { body })
+    this.commentsService.updateComment(this.ticketId(), comment.id, { body, mentionUserIds: extractMentionUserIds(body) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isSavingComment.set(false)))
       .subscribe({
         next: (updated) => {
@@ -304,7 +299,7 @@ export class TicketThread {
         },
         error: (err: unknown) => {
           console.error('Error updating comment:', err);
-          this.messageService.add({ severity: 'error', summary: 'Comment not updated', detail: 'Try again.' });
+          this.messageService.add({ severity: 'error', summary: 'Comment not updated', detail: apiErrorMessage(err, 'Try again.') });
         },
       });
   }
@@ -352,15 +347,14 @@ export class TicketThread {
 
   /** Patch a single comment/reply body in the thread tree, leaving the rest untouched. */
   private patchInThread(comment: TicketComment, updated: TicketComment): TicketComment {
+    const patch = { body: updated.body, mentions: updated.mentions, updatedAt: updated.updatedAt };
     if (comment.id === updated.id) {
-      return { ...comment, body: updated.body, updatedAt: updated.updatedAt };
+      return { ...comment, ...patch };
     }
     if (comment.replies?.some((r) => r.id === updated.id)) {
       return {
         ...comment,
-        replies: comment.replies.map((r) =>
-          r.id === updated.id ? { ...r, body: updated.body, updatedAt: updated.updatedAt } : r,
-        ),
+        replies: comment.replies.map((r) => (r.id === updated.id ? { ...r, ...patch } : r)),
       };
     }
     return comment;

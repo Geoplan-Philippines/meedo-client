@@ -1,0 +1,58 @@
+<textarea
+  #field
+  pTextarea
+  class="mention-input"
+  [rows]="rows()"
+  [attr.maxlength]="maxLength()"
+  [attr.id]="inputId()"
+  [attr.placeholder]="placeholder() || null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-describedby]="describedBy()"
+  [attr.aria-invalid]="invalid()"
+  aria-autocomplete="list"
+  [attr.aria-controls]="activeOptionId() ? listId : null"
+  [attr.aria-activedescendant]="activeOptionId()"
+  [disabled]="disabled()"
+  (input)="onInput()"
+  (keydown)="onKeydown($event)"
+  (click)="updateTrigger()"
+  (blur)="onBlur()"
+></textarea>
+
+@if (open()) {
+  <div class="mention-panel" [class.mention-panel--above]="placement() === 'above'">
+    @if (atLimit()) {
+      <p class="mention-note">You can mention up to {{ maxMentions }} people in one comment.</p>
+    } @else if (candidates().length) {
+      <ul class="mention-list" role="listbox" [id]="listId" aria-label="People to mention">
+        @for (person of candidates(); track person.userId; let index = $index) {
+          <li
+            role="option"
+            class="mention-option"
+            [id]="optionId(index)"
+            [class.mention-option--active]="index === activeIndex()"
+            [attr.aria-selected]="index === activeIndex()"
+            (mousedown)="$event.preventDefault()"
+            (click)="choose(person)"
+            (mouseenter)="activeIndex.set(index)"
+          >
+            <span [class]="avatarClass(person)" aria-hidden="true">{{ initials(person) }}</span>
+            <span class="mention-option__text">
+              <span class="mention-option__name">{{ displayName(person) }}</span>
+              @if (person.name?.trim()) {
+                <span class="mention-option__email">{{ person.email }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    } @else if (searching()) {
+      <p class="mention-note">Searching…</p>
+    } @else if (failed()) {
+      <p class="mention-note">Couldn't load people. Keep typing to try again.</p>
+    } @else {
+      <p class="mention-note">No one who can open this ticket matches "{{ query() }}".</p>
+    }
+  </div>
+}
+<span class="mention-sr-only" aria-live="polite">{{ announcement() }}</span>

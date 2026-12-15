@@ -1,13 +1,16 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Navigation, provideRouter, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { NotificationsSocketService } from '../../../core/notifications/notifications-socket.service';
 import { Team } from '../../settings/teams/models/teams.model';
 import { MemberDirectoryService } from '../../../core/members/member-directory.service';
 import { WorkspaceService } from '../../clients/services/workspace.service';
+import { TicketCategory } from '../models/ticket-categories.model';
 import { Ticket } from '../models/ticket.model';
 import { ProjectsService } from '../services/projects.service';
 import { StatusesService } from '../services/statuses.service';
@@ -19,6 +22,10 @@ import { TicketDetail } from './ticket-detail';
 const seed: Ticket = { id: 'ticket', title: 'Seeded confidential ticket', ticketNumber: 123456,
   organizationId: 'org', teamId: 'own', priority: 'HIGH', createdAt: '', updatedAt: '' };
 const own = { id: 'own', name: 'Own department', organizationId: 'org' } as Team;
+const bugFix: TicketCategory = { id: 'bug-fix', name: 'Bug Fix', titlePrefix: 'BUG', organizationId: 'org', createdAt: '', updatedAt: '' };
+const improvement: TicketCategory = { id: 'improvement', name: 'Improvement', titlePrefix: 'IMPROV', organizationId: 'org', createdAt: '', updatedAt: '' };
+const general: TicketCategory = { id: 'general', name: 'General', titlePrefix: null, organizationId: 'org', createdAt: '', updatedAt: '' };
+const categories = [bugFix, improvement, general];
 
 describe('TicketDetail department access', () => {
   let response: Subject<Ticket>;
@@ -43,7 +50,8 @@ describe('TicketDetail department access', () => {
       { provide: WorkspaceService, useValue: { project: () => of(null) } },
       { provide: ProjectsService, useValue: { search: projectSearch } },
       { provide: StatusesService, useValue: { options: () => of([]) } },
-      { provide: TicketCategoriesService, useValue: { options: () => of([]) } },
+      { provide: TicketCategoriesService, useValue: { options: () => of(categories) } },
+      { provide: NotificationsSocketService, useValue: { categoryChanges: new Subject(), connected: signal(true) } },
     ] }).compileComponents();
     vi.spyOn(TestBed.inject(Router), 'getCurrentNavigation').mockReturnValue({ extras: { state: { ticket: seed } } } as unknown as Navigation);
   });
@@ -105,6 +113,23 @@ describe('TicketDetail department access', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(directoryList).toHaveBeenCalledWith({ page: 1, limit: 20, sortField: 'name', sortOrder: 'asc', teamId: 'own' });
     expect(projectSearch).toHaveBeenCalledWith({ page: 1, limit: 20 });
+    fixture.destroy();
+  });
+
+  it('swaps the bracketed prefix when the category changes, and removes it for a category without one', async () => {
+    const fixture = TestBed.createComponent(TicketDetail);
+    const prefixed = { ...seed, title: '[BUG] Login fails', categoryId: 'bug-fix', appliedTitlePrefix: 'BUG' };
+    response.next(prefixed);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    update.mockReturnValueOnce(of({ ...prefixed, title: '[IMPROV] Login fails', categoryId: 'improvement', appliedTitlePrefix: 'IMPROV' }));
+    fixture.componentInstance.setCategory(improvement);
+    expect(update).toHaveBeenLastCalledWith(seed.id, { categoryId: 'improvement' });
+    expect(fixture.componentInstance.ticket()?.title).toBe('[IMPROV] Login fails');
+
+    update.mockReturnValueOnce(of({ ...prefixed, title: 'Login fails', categoryId: 'general', appliedTitlePrefix: null }));
+    fixture.componentInstance.setCategory(general);
+    expect(fixture.componentInstance.ticket()).toMatchObject({ title: 'Login fails', appliedTitlePrefix: null });
     fixture.destroy();
   });
 });

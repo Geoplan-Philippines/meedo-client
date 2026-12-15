@@ -38,6 +38,8 @@ export interface Ticket {
   ticketStatusId?: string | null;
   team?: { id: string; name: string } | null;
   categoryId?: string;
+  /** The category prefix the server last put on the title, e.g. BUG. */
+  appliedTitlePrefix?: string | null;
   projectId?: string;
   teamId?: string;
   organizationId: string;

@@ -5,7 +5,12 @@ import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 
+import { By } from '@angular/platform-browser';
 import { AuthService } from '../../core/auth/auth.service';
+import { DRAFT_SAVE_DELAY_MS } from '../../core/drafts/draft-storage';
+import { NotificationsSocketService } from '../../core/notifications/notifications-socket.service';
+import { TicketCategory, TicketCategoryEvent } from './models/ticket-categories.model';
+import { TicketCategoryDialog } from './ticket-category-dialog/ticket-category-dialog';
 import { ActiveMember, MemberDirectoryService, OrgMember } from '../../core/members/member-directory.service';
 import { WorkspaceService } from '../clients/services/workspace.service';
 import { Ticket, TicketFacets } from './models/ticket.model';
@@ -31,6 +36,11 @@ const ticket: Ticket = {
 const facets: TicketFacets = {
   views: { all: 0, open: 0, closed: 0 }, statuses: [], priorities: [],
 };
+const category = (id: string, name: string, titlePrefix: string | null): TicketCategory => ({
+  id, name, titlePrefix, organizationId: 'org-id', createdAt: '', updatedAt: '',
+});
+const bugFix = category('bug-fix', 'Bug Fix', 'BUG');
+const improvement = category('improvement', 'Improvement', 'IMPROV');
 const page = <T>(data: T[], total = data.length) => ({ statusCode: 200, message: 'Success', data, meta: { total, page: 1, limit: 25, lastPage: Math.ceil(total / 25) } });
 
 // The page renders many PrimeNG components (tabs, select button, icon field, paginator, dialogs),
@@ -50,6 +60,8 @@ describe('Tickets', { timeout: 15_000 }, () => {
   let workspace: { project: ReturnType<typeof vi.fn<(id: string) => Observable<ProjectRecord | null>>>; client: ReturnType<typeof vi.fn> };
   let projects: { search: ReturnType<typeof vi.fn>; invalidate: ReturnType<typeof vi.fn> };
   const admin = signal(true);
+  let categoryChanges: Subject<TicketCategoryEvent>;
+  let categoriesApi: { options: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
 
   const settle = async () => {
     fixture.detectChanges();
@@ -66,6 +78,9 @@ describe('Tickets', { timeout: 15_000 }, () => {
   };
 
   beforeEach(async () => {
+    localStorage.clear();
+    categoryChanges = new Subject();
+    categoriesApi = { options: vi.fn().mockReturnValue(of([])), create: vi.fn().mockReturnValue(of(bugFix)), update: vi.fn() };
     department = { isAdmin: true, teams: [] };
     directory = {
       list: vi.fn().mockReturnValue(of(page([member]))),
@@ -94,7 +109,8 @@ describe('Tickets', { timeout: 15_000 }, () => {
         { provide: WorkspaceService, useValue: workspace },
         { provide: ProjectsService, useValue: projects },
         { provide: StatusesService, useValue: { options: () => of([]) } },
-        { provide: TicketCategoriesService, useValue: { options: () => of([]) } },
+        { provide: TicketCategoriesService, useValue: categoriesApi },
+        { provide: NotificationsSocketService, useValue: { categoryChanges, connected: signal(true) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(Tickets);
@@ -409,5 +425,136 @@ describe('Tickets', { timeout: 15_000 }, () => {
     previous.next({ ...facets, views: { ...facets.views, all: 99 } });
     expect(component.facets()).toEqual(facets);
     previous.complete();
+  });
+
+  describe('categories in the ticket dialogs', () => {
+    const createdDialog = () => fixture.debugElement.query(By.directive(TicketCategoryDialog)).componentInstance as TicketCategoryDialog;
+
+    it('creates "Bug Fix" with the BUG prefix from the empty picker, selects it and keeps the new-ticket dialog open', async () => {
+      component.openCreateDialog();
+      await settle();
+      expect(component.categories()).toEqual([]);
+      component.openCategoryCreate('compose', '');
+      await settle();
+      const dialog = createdDialog();
+      dialog.form.controls.name.setValue('Bug Fix');
+      expect(dialog.form.controls.titlePrefix.value).toBe('BUG');
+      dialog.save();
+      await settle();
+
+      expect(categoriesApi.create).toHaveBeenCalledWith({ name: 'Bug Fix', description: '', titlePrefix: 'BUG' });
+      expect(component.ticketForm.controls.categoryId.value).toBe('bug-fix');
+      expect(component.createDialogVisible()).toBe(true);
+      expect(component.categoryDialogFor()).toBeNull();
+
+      component.ticketForm.controls.title.setValue('Login fails');
+      await settle();
+      expect(component.composeTitlePreview()).toBe('[BUG] Login fails');
+      expect(fixture.nativeElement.textContent).toContain('Saved as [BUG] Login fails');
+    });
+
+    it('does not let members create categories', () => {
+      admin.set(false);
+      component.openCategoryCreate('compose', 'Anything');
+      expect(component.categoryDialogFor()).toBeNull();
+    });
+
+    it('shows categories created, renamed or deleted by other users without a refresh', () => {
+      categoryChanges.next({ type: 'created', category: bugFix });
+      expect(component.categories()).toEqual([bugFix]);
+      component.setCategoryValue('bug-fix');
+      categoryChanges.next({ type: 'updated', category: { ...bugFix, name: 'Bugs' } });
+      expect(component.selectedCategory()?.name).toBe('Bugs');
+      categoryChanges.next({ type: 'deleted', id: 'bug-fix' });
+      fixture.detectChanges();
+      expect(component.categories()).toEqual([]);
+      expect(component.ticketForm.controls.categoryId.value).toBe('');
+    });
+
+    it('previews the single prefix swap when the edit dialog changes category', () => {
+      categoryChanges.next({ type: 'created', category: bugFix });
+      categoryChanges.next({ type: 'created', category: improvement });
+      component.openEditDialog({ ...ticket, title: '[BUG] Login fails', categoryId: 'bug-fix', appliedTitlePrefix: 'BUG' });
+      expect(component.editTitlePreview()).toBeNull();
+      component.editTicketForm.controls.categoryId.setValue('improvement');
+      expect(component.editTitlePreview()).toBe('[IMPROV] Login fails');
+      component.editTicketForm.controls.categoryId.setValue('');
+      expect(component.editTitlePreview()).toBe('Login fails');
+    });
+
+    it('blocks a create whose prefix would push the title past the limit', () => {
+      categoryChanges.next({ type: 'created', category: bugFix });
+      component.ticketForm.patchValue({ title: 'x'.repeat(TICKET_TITLE_MAX_LENGTH), categoryId: 'bug-fix' });
+      expect(component.composeTitleTooLong()).toBe(true);
+      expect(component.canCreate()).toBe(false);
+      component.saveTicket();
+      expect(service.createTicket).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('new-ticket drafts', () => {
+    const fillAndClose = async () => {
+      component.openCreateDialog();
+      component.ticketForm.patchValue({
+        title: 'Half written',
+        description: 'Steps\n\n![screenshot](https://res.example.test/a.png)',
+        priority: 'HIGH',
+        assigneeIds: [member.id],
+      });
+      component.toggleAssigneeValue(member.id);
+      component.toggleAssigneeValue(member.id);
+      component.closeCreateDialog();
+      await settle();
+    };
+
+    it('restores what was typed after the dialog closes, even after a reload, and notes dropped attachments', async () => {
+      await fillAndClose();
+      await recreate();
+      component.openCreateDialog();
+      await settle();
+      expect(component.ticketForm.getRawValue()).toMatchObject({ title: 'Half written', description: 'Steps', priority: 'HIGH', assigneeIds: [member.id] });
+      expect(component.draftNotice()).toEqual({ hadAttachments: true });
+      expect(document.body.textContent).toContain('Draft restored.');
+      expect(document.body.textContent).toContain('add them again');
+    });
+
+    it('saves while typing without waiting for the dialog to close', async () => {
+      vi.useFakeTimers();
+      component.openCreateDialog();
+      component.ticketForm.controls.title.setValue('Typed');
+      vi.advanceTimersByTime(DRAFT_SAVE_DELAY_MS);
+      vi.useRealTimers();
+      await recreate();
+      component.openCreateDialog();
+      expect(component.ticketForm.controls.title.value).toBe('Typed');
+    });
+
+    it('Discard clears the draft and the form', async () => {
+      await fillAndClose();
+      component.openCreateDialog();
+      component.discardDraft();
+      expect(component.ticketForm.controls.title.value).toBe('');
+      expect(component.draftNotice()).toBeNull();
+      component.closeCreateDialog();
+      component.openCreateDialog();
+      expect(component.ticketForm.controls.title.value).toBe('');
+    });
+
+    it('creating the ticket clears the draft', async () => {
+      await fillAndClose();
+      component.openCreateDialog();
+      component.saveTicket();
+      expect(service.createTicket).toHaveBeenCalledWith(expect.objectContaining({ title: 'Half written', priority: 'HIGH' }));
+      component.openCreateDialog();
+      expect(component.ticketForm.controls.title.value).toBe('');
+      expect(component.draftNotice()).toBeNull();
+    });
+
+    it('keeps one user\'s draft away from another user', async () => {
+      await fillAndClose();
+      const key = Object.keys(localStorage).find((name) => name.startsWith('meedo:draft:'));
+      expect(key).toContain(encodeURIComponent(member.userId));
+      expect(key).toContain(encodeURIComponent(member.organizationId));
+    });
   });
 });

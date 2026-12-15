@@ -1,0 +1,122 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSaving()"
+  [dismissableMask]="!isSaving()"
+  appendTo="body"
+  [style]="{ width: '440px', maxWidth: '94vw' }"
+  [header]="isEdit() ? 'Edit category' : 'New category'"
+>
+  <form id="ticket-category-form" [formGroup]="form" (ngSubmit)="save()" class="category-form" novalidate>
+    @if (error()) {
+      <p-message severity="error" styleClass="ds-message" role="alert">{{ error() }}</p-message>
+    }
+
+    <div class="field">
+      <div class="field-head">
+        <label for="ticket-category-name" class="field-label">Name</label>
+        <span class="field-count" aria-hidden="true">{{ nameLength() }} / {{ nameMaxLength }}</span>
+      </div>
+      <input
+        id="ticket-category-name"
+        pInputText
+        formControlName="name"
+        autocomplete="off"
+        [maxLength]="nameMaxLength"
+        aria-required="true"
+        aria-describedby="ticket-category-name-error"
+        [attr.aria-invalid]="(form.controls.name.invalid && form.controls.name.touched) || !!nameError()"
+      />
+      <small id="ticket-category-name-error" class="field-error" aria-live="polite">
+        @if (nameError()) {
+          {{ nameError() }}
+        } @else if (form.controls.name.invalid && form.controls.name.touched) {
+          Name is required.
+        }
+      </small>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="ticket-category-prefix" class="field-label">Title prefix <span class="field-optional">(optional)</span></label>
+      </div>
+      <div class="prefix-row">
+        <input
+          id="ticket-category-prefix"
+          pInputText
+          class="prefix-input"
+          [value]="prefix()"
+          (input)="onPrefixInput($event)"
+          (blur)="form.controls.titlePrefix.markAsTouched()"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          [maxLength]="prefixMaxLength"
+          placeholder="e.g. BUG"
+          aria-describedby="ticket-category-prefix-help ticket-category-prefix-error"
+          [attr.aria-invalid]="(form.controls.titlePrefix.invalid && form.controls.titlePrefix.touched) || !!prefixError()"
+        />
+        @if (showSuggestion()) {
+          <p-button
+            type="button"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            [label]="'Use ' + suggestion()"
+            [ariaLabel]="'Use suggested prefix ' + suggestion()"
+            (onClick)="useSuggestion()"
+          />
+        }
+      </div>
+      <small id="ticket-category-prefix-help" class="field-help">Added to the start of ticket titles, e.g. BUG becomes [BUG]</small>
+      @if (prefix() && !form.controls.titlePrefix.invalid) {
+        <small class="field-help prefix-preview">New tickets: <span class="prefix-tag">[{{ prefix() }}]</span> Ticket title</small>
+      }
+      @if (isEdit() && form.controls.titlePrefix.dirty) {
+        <small class="field-help">Existing ticket titles keep their current prefix.</small>
+      }
+      <small id="ticket-category-prefix-error" class="field-error" aria-live="polite">
+        @if (prefixError()) {
+          {{ prefixError() }}
+        } @else if (form.controls.titlePrefix.invalid && form.controls.titlePrefix.touched) {
+          Use 2 to 10 letters or digits, like BUG.
+        }
+      </small>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="ticket-category-description" class="field-label">Description <span class="field-optional">(optional)</span></label>
+        <span class="field-count" aria-hidden="true">{{ descriptionLength() }} / {{ descriptionMaxLength }}</span>
+      </div>
+      <textarea
+        id="ticket-category-description"
+        pTextarea
+        formControlName="description"
+        rows="3"
+        [maxLength]="descriptionMaxLength"
+        aria-describedby="ticket-category-description-error"
+      ></textarea>
+      <small id="ticket-category-description-error" class="field-error" aria-live="polite">
+        @if (form.controls.description.invalid && form.controls.description.touched) {
+          Description must be {{ descriptionMaxLength }} characters or fewer.
+        }
+      </small>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="close()" [disabled]="isSaving()" />
+    <button
+      pButton
+      type="submit"
+      form="ticket-category-form"
+      [label]="isEdit() ? 'Save changes' : 'Create category'"
+      [loading]="isSaving()"
+      [disabled]="isSaving()"
+    ></button>
+  </ng-template>
+</p-dialog>

@@ -191,3 +191,39 @@
     transition: none;
   }
 }
+
+/* ─── Activity rows: a comment entry shows a short excerpt ── */
+.activity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.activity-row .activity-dot { margin-top: 0.3125rem; }
+
+.activity-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.activity-time {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.activity-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-muted);
+}
+
+@media (max-width: 480px) {
+  .activity-row { flex-wrap: wrap; }
+  .activity-time { width: 100%; margin-left: 1.25rem; }
+}

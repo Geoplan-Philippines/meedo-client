@@ -3,10 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment.dev';
-import { CreateCommentPayload, TicketComment, UpdateCommentPayload } from '../models/ticket-comment.model';
+import { CreateCommentPayload, MentionCandidate, TicketComment, UpdateCommentPayload } from '../models/ticket-comment.model';
 import { ApiResponse } from '../../../shared/interface/api-response.interface';
 import { PaginatedApiResponse } from '../../../shared/interface/paginated-response.interface';
 import { THREAD_PAGE_SIZE } from '../tickets.constants';
+
+/** Suggestions shown in the @ list at once. */
+export const MENTION_CANDIDATE_LIMIT = 8;
 
 @Injectable({ providedIn: 'root' })
 export class CommentsService {
@@ -18,6 +21,17 @@ export class CommentsService {
       params: { page, limit },
       withCredentials: true,
     });
+  }
+
+  /** People who can open the ticket, for the @ list, filtered by name or email. */
+  mentionCandidates(ticketId: string, search: string, limit = MENTION_CANDIDATE_LIMIT) {
+    const term = search.trim();
+    return this.http
+      .get<ApiResponse<MentionCandidate[]>>(`${this.baseUrl}/${ticketId}/mention-candidates`, {
+        params: term ? { search: term, limit } : { limit },
+        withCredentials: true,
+      })
+      .pipe(map(res => res.data));
   }
 
   addComment(ticketId: string, payload: CreateCommentPayload) {
