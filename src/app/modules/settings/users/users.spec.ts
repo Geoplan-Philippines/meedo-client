@@ -13,12 +13,14 @@ import { Users } from './users';
 
 const member: OrgMember = {
   id: 'member-1', userId: 'user-1', organizationId: 'org-1', role: 'member', createdAt: '2026-01-01', displayName: 'Ada',
+  jobTitle: 'System Developer', onboardingRequired: true, onboardingCompletedAt: '2026-01-05T08:00:00Z',
   user: { id: 'user-1', name: 'Ada', email: 'ada@example.com', image: null },
   deployments: [],
 };
 
 const deployedMember: OrgMember = {
   id: 'member-2', userId: 'user-2', organizationId: 'org-1', role: 'member', createdAt: '2026-01-02', displayName: 'Grace',
+  onboardingRequired: true, onboardingCompletedAt: null,
   user: { id: 'user-2', name: 'Grace', email: 'grace@example.com', image: null },
   deployments: [{
     deploymentId: 'dep-1', deploymentName: 'GIS support 2026', clientId: 'client-1', clientName: 'Manila Electric Company', endDate: '2026-06-30',
@@ -27,6 +29,7 @@ const deployedMember: OrgMember = {
 
 const memberDetails: MemberDetails = {
   id: 'member-1', organizationId: 'org-1', userId: 'user-1', role: 'member', createdAt: '2026-01-01', teamId: null, team: null,
+  jobTitle: 'System Developer', onboardingRequired: true, onboardingCompletedAt: '2026-01-05T08:00:00Z', isLead: false,
   user: { id: 'user-1', name: 'Ada', email: 'ada@example.com', employeeCode: 'E-1', biometricsId: '42' },
 };
 
@@ -40,6 +43,7 @@ describe('Users', () => {
     getHikvisionUsers: vi.fn(),
     getMember: vi.fn(),
     updateMember: vi.fn(),
+    uploadMemberPhoto: vi.fn(),
     inviteMember: vi.fn(),
     listInvitations: vi.fn(),
     cancelInvitation: vi.fn(),
@@ -53,6 +57,7 @@ describe('Users', () => {
     users.getHikvisionUsers.mockReset().mockReturnValue(of({ users: [], lastSyncedAt: null }));
     users.getMember.mockReset().mockReturnValue(of(memberDetails));
     users.updateMember.mockReset().mockReturnValue(of(memberDetails));
+    users.uploadMemberPhoto.mockReset().mockReturnValue(of({ url: 'https://res.cloudinary.com/demo/avatar.jpg' }));
     users.inviteMember.mockReset().mockReturnValue(of({
       id: 'invite-1', email: 'rene@example.com', role: 'member', status: 'pending', expiresAt: '2026-12-20',
       acceptUrl: 'https://meedo.test/accept/invite-1', emailSent: true,
@@ -96,10 +101,13 @@ describe('Users', () => {
     expect(component.list.searchInput()).toBe('ada');
   });
 
-  it('shows who is deployed and until when, and Internal for everyone else', () => {
+  it('shows who is deployed and until when, job titles, and onboarding statuses', () => {
     const rows = [...fixture.nativeElement.querySelectorAll('tbody tr')] as HTMLElement[];
     expect(rows[0].textContent).toContain('Internal');
+    expect(rows[0].textContent).toContain('System Developer');
+    expect(rows[0].textContent).toContain('Completed');
     expect(rows[1].textContent).toContain('Manila Electric Company · until Jun 30, 2026');
+    expect(rows[1].textContent).toContain('Pending');
   });
 
   it('filters by deployment through the URL', async () => {
@@ -141,23 +149,47 @@ describe('Users', () => {
     expect(component.isSendingInvite()).toBe(false);
   });
 
-  it('sends an invite with a lowercase email and trimmed name, then shows the result', () => {
+  it('sends an invite with a lowercase email, trimmed name, and optional job title', () => {
     component.openInviteDialog();
-    component.inviteForm.patchValue({ email: 'Rene@Example.com', name: ' Rene ' });
+    component.inviteForm.patchValue({ email: 'Rene@Example.com', name: ' Rene ', jobTitle: ' Audio Visual Engineer ' });
     component.sendInvite();
-    expect(users.inviteMember).toHaveBeenCalledWith({ email: 'rene@example.com', role: 'member', name: 'Rene', teamId: undefined });
+    expect(users.inviteMember).toHaveBeenCalledWith({
+      email: 'rene@example.com',
+      role: 'member',
+      name: 'Rene',
+      teamId: undefined,
+      jobTitle: 'Audio Visual Engineer',
+    });
     expect(component.inviteLink()).toBe('https://meedo.test/accept/invite-1');
     expect(component.inviteEmailSent()).toBe(true);
     expect(component.isSendingInvite()).toBe(false);
   });
 
-  it('saves an edit when the biometrics select was cleared to null', () => {
+  it('saves an edit when the biometrics select was cleared to null and supports job title, department head, and orientation reset', () => {
     component.openEditDialog(member);
-    component.editMemberForm.patchValue({ name: ' Ada ', employeeCode: ' E-2 ' });
+    expect(component.editMemberForm.controls.isLead.disabled).toBe(true);
+
+    component.editMemberForm.patchValue({
+      name: ' Ada ',
+      jobTitle: ' Senior Developer ',
+      employeeCode: ' E-2 ',
+      teamId: 'team-1',
+    });
+    expect(component.editMemberForm.controls.isLead.enabled).toBe(true);
+    component.editMemberForm.controls.isLead.setValue(true);
+    component.editMemberForm.controls.resetOnboarding.setValue(true);
     component.editMemberForm.controls.biometricsId.setValue(null);
     component.saveMember();
     expect(users.updateMember).toHaveBeenCalledWith('member-1', {
-      name: 'Ada', email: 'ada@example.com', employeeCode: 'E-2', biometricsId: null, teamId: null, role: 'member',
+      name: 'Ada',
+      email: 'ada@example.com',
+      employeeCode: 'E-2',
+      biometricsId: null,
+      teamId: 'team-1',
+      jobTitle: 'Senior Developer',
+      isLead: true,
+      resetOnboarding: true,
+      role: 'member',
     });
     expect(component.isSaving()).toBe(false);
     expect(component.editDialogVisible()).toBe(false);
@@ -173,5 +205,21 @@ describe('Users', () => {
     component.confirmRolePromotion();
     expect(users.updateMember).toHaveBeenCalledWith('member-1', expect.objectContaining({ role: 'admin' }));
     expect(component.rolePromoteConfirmVisible()).toBe(false);
+  });
+
+  it('uploads a member photo to Cloudinary and falls back to the default placeholder when cleared', () => {
+    expect(component.resolvePhoto(null)).toBe('/avatars/default-avatar.svg');
+
+    component.openEditDialog(member);
+    const file = new File(['img'], 'portrait.jpg', { type: 'image/jpeg' });
+    const fakeInput = { files: [file], value: 'portrait.jpg' } as unknown as HTMLInputElement;
+    component.onMemberPhotoSelect({ target: fakeInput } as unknown as Event);
+
+    expect(users.uploadMemberPhoto).toHaveBeenCalledWith('member-1', file);
+    expect(component.editMemberForm.controls.image.value).toBe('https://res.cloudinary.com/demo/avatar.jpg');
+
+    component.clearMemberPhoto();
+    expect(component.editMemberForm.controls.image.value).toBe('');
+    expect(component.resolvePhoto(component.editMemberForm.controls.image.value)).toBe('/avatars/default-avatar.svg');
   });
 });

@@ -1,0 +1,843 @@
+<p-toast />
+
+<div
+  class="ed-root"
+  [attr.data-world]="canvasWorld()"
+  [attr.data-step]="currentSlideIndex() % 6"
+  [class.ed-root--dark]="isDarkWorld()"
+>
+  <!-- Crisp Swiss architectural grid hairlines & sliding solid partition planes (ZERO blur / ZERO orbs) -->
+  <div class="ed-backdrop" aria-hidden="true">
+    <div class="ed-grid-columns">
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <div class="ed-slab ed-slab--a"></div>
+  </div>
+
+  <!-- Concentric sonar wave ripple + radial iris transition -->
+  @if (sonarActive()) {
+    @if (sonarParity()) {
+      <div
+        class="ed-sonar-stage"
+        [class.ed-sonar-stage--fwd]="sonarDirection() === 'forward'"
+        [class.ed-sonar-stage--bwd]="sonarDirection() === 'backward'"
+        [attr.data-tone]="canvasWorld()"
+        aria-hidden="true"
+      >
+        <span class="ed-sonar-iris"></span>
+        <span class="ed-sonar-ring ed-sonar-ring--1"></span>
+        <span class="ed-sonar-ring ed-sonar-ring--2"></span>
+        <span class="ed-sonar-ring ed-sonar-ring--3"></span>
+      </div>
+    } @else {
+      <div
+        class="ed-sonar-stage"
+        [class.ed-sonar-stage--fwd]="sonarDirection() === 'forward'"
+        [class.ed-sonar-stage--bwd]="sonarDirection() === 'backward'"
+        [attr.data-tone]="canvasWorld()"
+        aria-hidden="true"
+      >
+        <span class="ed-sonar-iris"></span>
+        <span class="ed-sonar-ring ed-sonar-ring--1"></span>
+        <span class="ed-sonar-ring ed-sonar-ring--2"></span>
+        <span class="ed-sonar-ring ed-sonar-ring--3"></span>
+      </div>
+    }
+  }
+
+  @if (loading()) {
+    <div class="ed-loading" aria-busy="true" aria-label="Loading orientation presentation">
+      <div class="ed-loading-inner">
+        <p-skeleton width="14rem" height="1.5rem" />
+        <p-skeleton width="70%" height="3.25rem" />
+        <p-skeleton width="100%" height="14rem" />
+      </div>
+    </div>
+  } @else if (error(); as errMsg) {
+    <div class="ed-loading">
+      <div class="ed-loading-inner">
+        <p-message severity="error" styleClass="ds-message">
+          <span>{{ errMsg }}</span>
+          <p-button
+            label="Retry"
+            icon="pi pi-refresh"
+            size="small"
+            severity="danger"
+            [text]="true"
+            (onClick)="loadGuide()"
+          />
+        </p-message>
+        <p-button
+          label="Back to Company Guide"
+          icon="pi pi-arrow-left"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="backToCompanyGuide()"
+        />
+      </div>
+    </div>
+  } @else if (guide(); as g) {
+    <!-- Flush top 3px chapter progress hairline -->
+    <div class="ed-top-progress" role="tablist" aria-label="Presentation chapters">
+      @for (chapter of chapters; track chapter.id) {
+        <button
+          type="button"
+          role="tab"
+          class="ed-progress-seg"
+          [attr.aria-selected]="activeChapter().id === chapter.id"
+          [attr.aria-label]="chapter.label"
+          (click)="goToChapter(chapter.id)"
+        >
+          <span class="ed-progress-track">
+            <span
+              class="ed-progress-fill"
+              [class.ed-progress-fill--active]="activeChapter().id === chapter.id"
+              [style.width.%]="chapterFillPercent(chapter.id)"
+            ></span>
+          </span>
+        </button>
+      }
+    </div>
+
+    <!-- Whisper-quiet floating top corner controls (NO footer bar!) -->
+    <header class="ed-chrome">
+      <div class="ed-brand">
+        @if (g.organization.logo) {
+          <img
+            [src]="g.organization.logo"
+            [alt]="g.organization.name + ' logo'"
+            class="ed-org-logo"
+          />
+        } @else {
+          <span class="ed-org-mark" aria-hidden="true">
+            <i class="pi pi-building"></i>
+          </span>
+        }
+        <span class="ed-org-name">{{ g.organization.name }}</span>
+        <span class="ed-sep" aria-hidden="true">/</span>
+        <span class="ed-counter ds-num">{{ slideNumberLabel() }} — {{ totalSlidesLabel() }}</span>
+        @if (activeSlide(); as slide) {
+          <span class="ed-slide-tag">{{ slide.label }}</span>
+        }
+      </div>
+
+      <div class="ed-actions">
+        <button
+          type="button"
+          class="ed-ctrl-btn"
+          [class.ed-ctrl-btn--active]="isPlaying()"
+          [attr.aria-pressed]="isPlaying()"
+          [attr.aria-label]="isPlaying() ? 'Pause auto-play' : 'Play presentation automatically'"
+          (click)="togglePlay()"
+        >
+          <i [class]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'" aria-hidden="true"></i>
+          <span class="hidden sm:inline">{{ isPlaying() ? 'Pause' : 'Play' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="ed-ctrl-btn ed-ctrl-btn--icon hidden sm:inline-flex"
+          [attr.aria-label]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
+          (click)="toggleFullscreen()"
+        >
+          <i
+            [class]="isFullscreen() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        @if (showRemindLater()) {
+          <button
+            type="button"
+            class="ed-ctrl-btn"
+            [disabled]="dismissing()"
+            (click)="remindLater()"
+          >
+            <span class="hidden sm:inline">Remind me later</span>
+            <span class="sm:hidden">Later</span>
+            <i class="pi pi-times text-xs" aria-hidden="true"></i>
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="ed-ctrl-btn"
+            aria-label="Exit presentation to Company Guide"
+            (click)="backToCompanyGuide()"
+          >
+            <span class="hidden sm:inline">Exit</span>
+            <i class="pi pi-times text-xs" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </header>
+
+    <!-- Full-viewport edge-to-edge presentation canvas -->
+    <main class="ed-stage" [attr.aria-label]="activeSlide()?.label || 'Orientation slide'">
+      @if (!isFirstSlide()) {
+        <button
+          type="button"
+          class="ed-edge-arrow ed-edge-arrow--prev"
+          aria-label="Previous slide"
+          (click)="prevSlide()"
+        >
+          <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        </button>
+      }
+
+      @if (!isLastSlide()) {
+        <button
+          type="button"
+          class="ed-edge-arrow ed-edge-arrow--next"
+          aria-label="Next slide"
+          (click)="nextSlide()"
+        >
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </button>
+      }
+
+      @if (activeSlide(); as slide) {
+        <div class="ed-frame" [class.ed-frame--wide]="slide.kind === 'org-tour'">
+          @switch (slide.kind) {
+            <!-- 1. MONUMENTAL COBALT POSTER OPENING -->
+            @case ('title') {
+              <section
+                class="ed-slide ed-poster"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="ed-poster-content">
+                  <div class="ed-mask">
+                    <h1 class="ed-poster-title">{{ g.content.welcomeHeadline }}</h1>
+                  </div>
+
+                  <div class="ed-rule ed-rule--light" aria-hidden="true"></div>
+
+                  <p class="ed-poster-sub ed-rise" [style.--d]="2">
+                    {{ g.content.welcomeSubheadline }}
+                  </p>
+
+                  <div class="ed-poster-actions ed-rise" [style.--d]="3">
+                    <button type="button" class="ed-btn-solid" (click)="nextSlide()">
+                      <span>Begin Orientation</span>
+                      <i class="pi pi-arrow-right text-sm" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="ed-btn-outline" (click)="togglePlay()">
+                      <i [class]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'" aria-hidden="true"></i>
+                      <span>{{ isPlaying() ? 'Pause Auto-Play' : 'Watch Auto-Play' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            }
+
+            <!-- 2. KINFOLK / KEYNOTE EDITORIAL LEADERSHIP PORTRAIT -->
+            @case ('leadership') {
+              <section
+                class="ed-slide ed-leadership"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <figure class="ed-portrait-figure ed-curtain">
+                  @if (executivePerson(); as exec) {
+                    <img [src]="resolvePhoto(exec.image)" [alt]="exec.name" class="ed-portrait-img" />
+                  } @else {
+                    <img [src]="resolvePhoto(null)" [alt]="g.content.ceoName" class="ed-portrait-img" />
+                  }
+                  <figcaption class="ed-portrait-caption">
+                    <span class="font-semibold text-heading">{{ executivePerson()?.name || g.content.ceoName }}</span>
+                    <span class="text-muted">{{ executivePerson()?.jobTitle || g.content.ceoTitle }}</span>
+                  </figcaption>
+                </figure>
+
+                <div class="ed-leadership-copy">
+                  <div class="ed-mask">
+                    <h1 class="ed-display">A Note from Leadership</h1>
+                  </div>
+                  <div class="ed-rule" aria-hidden="true"></div>
+                  <blockquote class="ed-pullquote ed-rise" [style.--d]="2">
+                    “{{ g.content.ceoMessage }}”
+                  </blockquote>
+                  <p class="ed-sig ed-rise" [style.--d]="3">
+                    {{ g.content.ceoName }} · {{ g.content.ceoTitle }}
+                  </p>
+                </div>
+              </section>
+            }
+
+            <!-- 3. ASYMMETRICAL SWISS STORY, MISSION & VISION -->
+            @case ('mission') {
+              <section
+                class="ed-slide ed-mission"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="ed-mission-lead">
+                  <div class="ed-mask">
+                    <h1 class="ed-display">Who We Are</h1>
+                  </div>
+                  <div class="ed-rule" aria-hidden="true"></div>
+                  @if (g.content.companyStory) {
+                    <p class="ed-lead-prose ed-rise" [style.--d]="1">
+                      {{ g.content.companyStory }}
+                    </p>
+                  }
+                </div>
+
+                <div class="ed-mission-pillars">
+                  @if (g.content.mission) {
+                    <article class="ed-pillar-row ed-rise" [style.--d]="2">
+                      <span class="ed-pillar-num ds-num" aria-hidden="true">01</span>
+                      <div>
+                        <h2 class="ed-pillar-title">Our Mission</h2>
+                        <p class="ed-pillar-body">{{ g.content.mission }}</p>
+                      </div>
+                    </article>
+                  }
+                  @if (g.content.vision) {
+                    <article class="ed-pillar-row ed-rise" [style.--d]="3">
+                      <span class="ed-pillar-num ds-num" aria-hidden="true">02</span>
+                      <div>
+                        <h2 class="ed-pillar-title">Our Vision</h2>
+                        <p class="ed-pillar-body">{{ g.content.vision }}</p>
+                      </div>
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+
+            <!-- 4. MATTE CHARCOAL INK CORE VALUES SPREAD -->
+            @case ('values') {
+              <section
+                class="ed-slide ed-values"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="ed-values-head">
+                  <div class="ed-mask">
+                    <h1 class="ed-display ed-display--light">How We Work Together</h1>
+                  </div>
+                  <div class="ed-rule ed-rule--light" aria-hidden="true"></div>
+                </div>
+
+                <div class="ed-values-grid">
+                  @for (val of g.content.coreValues; track val.id; let i = $index) {
+                    <article class="ed-value-col ed-rise" [style.--d]="i + 1">
+                      <div class="ed-value-top">
+                        <span class="ed-value-num ds-num" aria-hidden="true">{{ formatIndex(i + 1) }}</span>
+                        <i [class]="iconClass(val.icon, 'pi-verified') + ' ed-value-icon'" aria-hidden="true"></i>
+                      </div>
+                      <h2 class="ed-value-title">{{ val.title }}</h2>
+                      <p class="ed-value-desc">{{ val.description }}</p>
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+
+            <!-- 5. PAN-AND-ZOOM ORG CHART CAMERA TOUR ON ARCHITECTURAL PAPER -->
+            @case ('org-tour') {
+              <section class="ed-org-stage">
+                <app-org-chart-camera-tour
+                  [departments]="g.orgChart"
+                  [organizationName]="g.organization.name"
+                  [highlightTeamIds]="g.me.teamIds"
+                  [currentMemberId]="g.me.memberId"
+                  [stopIndex]="slide.stopIndex"
+                  [direction]="slideDirection()"
+                  (selectStop)="onOrgTourSelectStop($event)"
+                  (interacted)="pausePlayback()"
+                />
+              </section>
+            }
+
+            <!-- 6. MEET YOUR TEAM & INTRODUCE YOURSELF -->
+            @case ('my-team') {
+              <section
+                class="ed-slide ed-myteam"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="ed-myteam-roster">
+                  <div class="ed-mask">
+                    <h1 class="ed-display">
+                      {{ activeMyTeam()?.name || 'Meet Your Team' }}
+                    </h1>
+                  </div>
+                  <div class="ed-rule" aria-hidden="true"></div>
+
+                  @if (activeMyTeam(); as team) {
+                    @if (g.myTeams.length > 1) {
+                      <div class="flex flex-wrap gap-2 mt-4">
+                        @for (t of g.myTeams; track t.id; let idx = $index) {
+                          <button
+                            type="button"
+                            class="ed-team-tab"
+                            [class.ed-team-tab--active]="selectedTeamIndex() === idx"
+                            (click)="selectMyTeam(idx)"
+                          >
+                            {{ t.name }}
+                          </button>
+                        }
+                      </div>
+                    }
+
+                    @if (team.welcomeMessage || team.description) {
+                      <p class="ed-lead-prose mt-4 ed-rise" [style.--d]="1">
+                        {{ team.welcomeMessage || team.description }}
+                      </p>
+                    }
+
+                    <div class="ed-roster-grid mt-6">
+                      @for (lead of team.leads; track lead.memberId; let li = $index) {
+                        <div class="ed-person-tile ed-person-tile--lead ed-rise" [style.--d]="li + 2">
+                          <img [src]="resolvePhoto(lead.image)" [alt]="lead.name" class="ed-person-img" />
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="text-sm font-semibold text-heading">{{ lead.name }}</span>
+                              <span class="ed-badge ed-badge--brass">Department Head</span>
+                            </div>
+                            @if (lead.jobTitle) {
+                              <p class="text-xs font-medium text-primary m-0 mt-0.5">{{ lead.jobTitle }}</p>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      @for (member of nonLeadMembers(team); track member.memberId; let mi = $index) {
+                        <div class="ed-person-tile ed-rise" [style.--d]="mi + 3">
+                          <img [src]="resolvePhoto(member.image)" [alt]="member.name" class="ed-person-img" />
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="text-sm font-medium text-heading">{{ member.name }}</span>
+                              @if (member.memberId === g.me.memberId) {
+                                <span class="ed-badge ed-badge--cobalt">You</span>
+                              }
+                            </div>
+                            @if (member.jobTitle) {
+                              <p class="text-xs text-muted m-0 mt-0.5">{{ member.jobTitle }}</p>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="mt-6">
+                      <app-empty-state
+                        icon="pi pi-users"
+                        heading="No department assigned yet"
+                        description="You haven't been assigned to a department yet — explore the Org Chart or ask Admin to assign your team."
+                      />
+                    </div>
+                  }
+                </div>
+
+                <form
+                  class="ed-bio-sheet ed-rise"
+                  [style.--d]="2"
+                  [formGroup]="bioForm"
+                  (ngSubmit)="saveIntroBio()"
+                  novalidate
+                >
+                  <div class="flex items-center gap-3.5">
+                    <img [src]="resolvePhoto(g.me.image)" [alt]="g.me.name" class="ed-bio-photo" />
+                    <div class="min-w-0">
+                      <label for="onboarding-bio" class="block text-base font-semibold text-heading">
+                        Introduce Yourself
+                      </label>
+                      <p class="text-xs text-muted m-0 mt-0.5 truncate">
+                        {{ g.me.name }} · {{ g.me.jobTitle || g.me.role }}
+                      </p>
+                    </div>
+                  </div>
+                  <p class="text-xs text-muted m-0">
+                    You can upload your profile photo and edit personal details anytime under Settings → My profile.
+                  </p>
+
+                  <textarea
+                    id="onboarding-bio"
+                    pTextarea
+                    formControlName="bio"
+                    rows="5"
+                    [maxlength]="bioMaxLength"
+                    placeholder="Write 1–2 lines about your role or background for your teammates…"
+                    class="w-full"
+                    (focus)="pausePlayback()"
+                    [attr.aria-invalid]="bioForm.controls.bio.invalid && bioForm.controls.bio.touched"
+                  ></textarea>
+
+                  <div class="flex items-center justify-between gap-2">
+                    <span
+                      class="ds-num text-xs"
+                      [class.text-muted]="bioLength() <= bioMaxLength"
+                      [class.text-muted-destructive-foreground]="bioLength() > bioMaxLength"
+                    >
+                      {{ bioLength() }} / {{ bioMaxLength }}
+                    </span>
+                    <p-button
+                      type="submit"
+                      label="Save intro"
+                      icon="pi pi-check"
+                      size="small"
+                      [loading]="savingBio()"
+                      [disabled]="savingBio() || bioForm.invalid"
+                    />
+                  </div>
+                </form>
+              </section>
+            }
+
+            <!-- 7. SWISS ARCHITECTURAL TIMETABLE SCHEDULE -->
+            @case ('schedule') {
+              <section
+                class="ed-slide ed-schedule"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <div class="ed-mask">
+                      <h1 class="ed-display">Your Work Schedule</h1>
+                    </div>
+                    <div class="ed-rule" aria-hidden="true"></div>
+                  </div>
+                  @if (g.attendanceSummary.schedule; as sched) {
+                    <span class="ed-badge ed-badge--cobalt">
+                      {{ sched.name }} · {{ scheduleSourceLabel(sched.source) }}
+                    </span>
+                  }
+                </div>
+
+                @if (sortedScheduleDays().length > 0) {
+                  <div class="ed-timetable" role="list" aria-label="Weekly schedule days">
+                    @for (day of sortedScheduleDays(); track day.dayOfWeek; let i = $index) {
+                      <div
+                        role="listitem"
+                        class="ed-day-col ed-rise"
+                        [class.ed-day-col--rest]="!day.isWorkingDay"
+                        [style.--d]="i"
+                      >
+                        <span class="ed-day-name">{{ dayShort(day.dayOfWeek) }}</span>
+                        @if (day.isWorkingDay) {
+                          @if (day.shift; as shift) {
+                            <span class="ed-day-hours ds-num">
+                              {{ shiftTime(shift.startTime) }}<br />{{ shiftTime(shift.endTime) }}
+                            </span>
+                          } @else {
+                            <span class="ed-day-hours">Working</span>
+                          }
+                          <span [class]="'ed-badge mt-auto ' + expectedSourceTone(day.expectedSource)">
+                            {{ expectedSourceText(day.expectedSource) }}
+                          </span>
+                        } @else {
+                          <span class="ed-day-rest">Rest day</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="ed-rise" [style.--d]="1">
+                    <app-empty-state
+                      icon="pi pi-calendar-clock"
+                      heading="No work schedule assigned yet"
+                      description="Your organization or HR admin hasn't assigned a weekly schedule yet. You can check Timekeeping once it's configured."
+                    />
+                  </div>
+                }
+
+                @if (g.attendanceSummary.policy; as policy) {
+                  <dl class="ed-policy-strip ed-rise" [style.--d]="3">
+                    <div>
+                      <dt>Standard Hours</dt>
+                      <dd class="ds-num">{{ policy.standardHoursPerDay }}h/day · {{ policy.standardHoursPerWeek }}h/wk</dd>
+                    </div>
+                    <div>
+                      <dt>Grace Period</dt>
+                      <dd class="ds-num">{{ policy.graceMinutes }} min</dd>
+                    </div>
+                    <div>
+                      <dt>Lunch Break</dt>
+                      <dd class="ds-num">{{ policy.lunchMinutes }} min ({{ policy.lunchIsPaid ? 'Paid' : 'Unpaid' }})</dd>
+                    </div>
+                    <div>
+                      <dt>Overtime &amp; Rest</dt>
+                      <dd class="ds-num">{{ policy.overtimeMultiplier }}× / {{ policy.restDayMultiplier }}×</dd>
+                    </div>
+                    <div>
+                      <dt>Night Window</dt>
+                      <dd class="ds-num">{{ shiftTime(policy.nightDifferentialStart) }}–{{ shiftTime(policy.nightDifferentialEnd) }}</dd>
+                    </div>
+                  </dl>
+                }
+              </section>
+            }
+
+            <!-- 8. ASYMMETRICAL SWISS SINGLE-RULE SPREAD (NO BOX CLUTTER!) -->
+            @case ('rule') {
+              @if (slideAnimFlip()) {
+                <section
+                  class="ed-slide ed-editorial-spread"
+                  [class.ed-slide--forward]="slideDirection() === 'forward'"
+                  [class.ed-slide--backward]="slideDirection() === 'backward'"
+                >
+                  <div class="ed-spread-left">
+                    <span class="ed-giant-num ds-num ed-rise" [style.--d]="0" aria-hidden="true">
+                      {{ formatIndex(slide.ruleIndex + 1) }}
+                    </span>
+                    <div class="flex items-center gap-2.5 mt-2 ed-rise" [style.--d]="1">
+                      <i [class]="iconClass(slide.rule.icon, 'pi-shield') + ' text-primary'" aria-hidden="true"></i>
+                      <span class="text-xs font-semibold text-primary">
+                        {{ slide.rule.category || 'Company Policy' }} · {{ slide.ruleIndex + 1 }} / {{ g.content.rules.length }}
+                      </span>
+                    </div>
+                    <div class="ed-mask mt-3">
+                      <h1 class="ed-display">{{ slide.rule.title }}</h1>
+                    </div>
+                    <div class="ed-rule" aria-hidden="true"></div>
+                    <p class="ed-lead-prose mt-4 ed-rise" [style.--d]="2">{{ slide.rule.summary }}</p>
+                  </div>
+
+                  <ul class="ed-spread-list">
+                    @for (point of slide.rule.points; track $index; let pi = $index) {
+                      <li class="ed-rise" [style.--d]="pi + 2">
+                        <span class="ed-list-idx ds-num" aria-hidden="true">{{ formatIndex(pi + 1) }}</span>
+                        <span>{{ point }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              } @else {
+                <section
+                  class="ed-slide ed-editorial-spread"
+                  [class.ed-slide--forward]="slideDirection() === 'forward'"
+                  [class.ed-slide--backward]="slideDirection() === 'backward'"
+                >
+                  <div class="ed-spread-left">
+                    <span class="ed-giant-num ds-num ed-rise" [style.--d]="0" aria-hidden="true">
+                      {{ formatIndex(slide.ruleIndex + 1) }}
+                    </span>
+                    <div class="flex items-center gap-2.5 mt-2 ed-rise" [style.--d]="1">
+                      <i [class]="iconClass(slide.rule.icon, 'pi-shield') + ' text-primary'" aria-hidden="true"></i>
+                      <span class="text-xs font-semibold text-primary">
+                        {{ slide.rule.category || 'Company Policy' }} · {{ slide.ruleIndex + 1 }} / {{ g.content.rules.length }}
+                      </span>
+                    </div>
+                    <div class="ed-mask mt-3">
+                      <h1 class="ed-display">{{ slide.rule.title }}</h1>
+                    </div>
+                    <div class="ed-rule" aria-hidden="true"></div>
+                    <p class="ed-lead-prose mt-4 ed-rise" [style.--d]="2">{{ slide.rule.summary }}</p>
+                  </div>
+
+                  <ul class="ed-spread-list">
+                    @for (point of slide.rule.points; track $index; let pi = $index) {
+                      <li class="ed-rise" [style.--d]="pi + 2">
+                        <span class="ed-list-idx ds-num" aria-hidden="true">{{ formatIndex(pi + 1) }}</span>
+                        <span>{{ point }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            }
+
+            <!-- 9. CALM SAGE-STONE SINGLE-BENEFIT SPREAD -->
+            @case ('benefit') {
+              @if (slideAnimFlip()) {
+                <section
+                  class="ed-slide ed-editorial-spread ed-editorial-spread--sage"
+                  [class.ed-slide--forward]="slideDirection() === 'forward'"
+                  [class.ed-slide--backward]="slideDirection() === 'backward'"
+                >
+                  <div class="ed-spread-left">
+                    <span class="ed-giant-num ed-giant-num--sage ds-num ed-rise" [style.--d]="0" aria-hidden="true">
+                      {{ formatIndex(slide.benefitIndex + 1) }}
+                    </span>
+                    <div class="flex items-center gap-2.5 mt-2 ed-rise" [style.--d]="1">
+                      <i [class]="iconClass(slide.benefit.icon, 'pi-heart') + ' ed-sage-icon'" aria-hidden="true"></i>
+                      <span class="text-xs font-semibold ed-sage-accent">
+                        {{ slide.benefit.category || 'Employee Benefit' }} · {{ slide.benefitIndex + 1 }} / {{ g.content.benefits.length }}
+                      </span>
+                    </div>
+                    <div class="ed-mask mt-3">
+                      <h1 class="ed-display">{{ slide.benefit.title }}</h1>
+                    </div>
+                    <div class="ed-rule ed-rule--sage" aria-hidden="true"></div>
+                    <p class="ed-lead-prose mt-4 ed-rise" [style.--d]="2">{{ slide.benefit.description }}</p>
+                  </div>
+
+                  <ul class="ed-spread-list ed-spread-list--sage">
+                    @for (highlight of slide.benefit.highlights; track $index; let hi = $index) {
+                      <li class="ed-rise" [style.--d]="hi + 2">
+                        <i class="pi pi-check ed-sage-icon shrink-0 mt-1" aria-hidden="true"></i>
+                        <span>{{ highlight }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              } @else {
+                <section
+                  class="ed-slide ed-editorial-spread ed-editorial-spread--sage"
+                  [class.ed-slide--forward]="slideDirection() === 'forward'"
+                  [class.ed-slide--backward]="slideDirection() === 'backward'"
+                >
+                  <div class="ed-spread-left">
+                    <span class="ed-giant-num ed-giant-num--sage ds-num ed-rise" [style.--d]="0" aria-hidden="true">
+                      {{ formatIndex(slide.benefitIndex + 1) }}
+                    </span>
+                    <div class="flex items-center gap-2.5 mt-2 ed-rise" [style.--d]="1">
+                      <i [class]="iconClass(slide.benefit.icon, 'pi-heart') + ' ed-sage-icon'" aria-hidden="true"></i>
+                      <span class="text-xs font-semibold ed-sage-accent">
+                        {{ slide.benefit.category || 'Employee Benefit' }} · {{ slide.benefitIndex + 1 }} / {{ g.content.benefits.length }}
+                      </span>
+                    </div>
+                    <div class="ed-mask mt-3">
+                      <h1 class="ed-display">{{ slide.benefit.title }}</h1>
+                    </div>
+                    <div class="ed-rule ed-rule--sage" aria-hidden="true"></div>
+                    <p class="ed-lead-prose mt-4 ed-rise" [style.--d]="2">{{ slide.benefit.description }}</p>
+                  </div>
+
+                  <ul class="ed-spread-list ed-spread-list--sage">
+                    @for (highlight of slide.benefit.highlights; track $index; let hi = $index) {
+                      <li class="ed-rise" [style.--d]="hi + 2">
+                        <i class="pi pi-check ed-sage-icon shrink-0 mt-1" aria-hidden="true"></i>
+                        <span>{{ highlight }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            }
+
+            <!-- 10. MATTE CHARCOAL INK MEEDO WALKTHROUGH -->
+            @case ('walkthrough') {
+              <section
+                class="ed-slide ed-values"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="ed-values-head">
+                  <div class="ed-mask">
+                    <h1 class="ed-display ed-display--light">How We Use Meedo</h1>
+                  </div>
+                  <div class="ed-rule ed-rule--light" aria-hidden="true"></div>
+                </div>
+
+                <div class="ed-walkthrough-cols">
+                  @for (item of g.content.walkthroughSteps; track item.id; let i = $index) {
+                    <article class="ed-walk-col ed-rise" [style.--d]="i + 1">
+                      <div class="ed-value-top">
+                        <span class="ed-value-num ds-num" aria-hidden="true">{{ formatIndex(i + 1) }}</span>
+                        <i [class]="iconClass(item.icon, 'pi-compass') + ' ed-value-icon'" aria-hidden="true"></i>
+                      </div>
+                      <h2 class="ed-value-title">{{ item.title }}</h2>
+                      <p class="ed-value-desc">{{ item.summary }}</p>
+
+                      @if (item.steps.length > 0) {
+                        <ol class="ed-walk-steps">
+                          @for (stepLine of item.steps; track $index) {
+                            <li>{{ stepLine }}</li>
+                          }
+                        </ol>
+                      }
+
+                      @if (item.route) {
+                        <a [routerLink]="item.route" class="ed-walk-link">
+                          <span>{{ walkthroughLinkLabel(item.route) }}</span>
+                          <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
+                        </a>
+                      }
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+
+            <!-- 11. COBALT FINALE SIGN-OFF -->
+            @case ('sign-off') {
+              <section
+                class="ed-slide ed-poster"
+                [class.ed-slide--forward]="slideDirection() === 'forward'"
+                [class.ed-slide--backward]="slideDirection() === 'backward'"
+              >
+                <div class="ed-poster-content">
+                  <img [src]="resolvePhoto(g.me.image)" [alt]="g.me.name" class="ed-signoff-photo ed-rise" [style.--d]="0" />
+
+                  <div class="ed-mask">
+                    <h1 class="ed-poster-title">Welcome Aboard, {{ firstName() }}</h1>
+                  </div>
+
+                  <div class="ed-rule ed-rule--light" aria-hidden="true"></div>
+
+                  @if (isCompleted()) {
+                    <div
+                      class="ed-complete-sheet ed-rise"
+                      [class.ed-complete-sheet--burst]="justCompleted()"
+                      [style.--d]="2"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <span class="ed-complete-seal" aria-hidden="true">
+                        <i class="pi pi-check"></i>
+                      </span>
+                      <div class="text-left min-w-0 flex-1">
+                        <h2 class="text-base font-semibold text-heading m-0">
+                          Orientation completed on {{ completedAt() | date: 'mediumDate' }}
+                        </h2>
+                        <p class="text-sm text-body m-0 mt-1">
+                          Revisit the Org Chart, rules, and benefits anytime under Workspace → Company Guide.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="ed-poster-actions ed-rise" [style.--d]="3">
+                      <button type="button" class="ed-btn-solid" (click)="backToCompanyGuide()">
+                        <i class="pi pi-compass text-sm" aria-hidden="true"></i>
+                        <span>Open Company Guide</span>
+                      </button>
+                      <button type="button" class="ed-btn-outline" (click)="goToAttendance()">
+                        <i class="pi pi-clock text-sm" aria-hidden="true"></i>
+                        <span>Go to Attendance</span>
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="ed-ack-sheet ed-rise" [style.--d]="2">
+                      <div class="flex items-start gap-3 text-left">
+                        <p-checkbox
+                          inputId="orientation-ack"
+                          [binary]="true"
+                          [formControl]="ackControl"
+                          (onChange)="pausePlayback()"
+                        />
+                        <label for="orientation-ack" class="text-sm font-medium text-heading leading-relaxed cursor-pointer">
+                          {{ g.content.acknowledgmentText }}
+                        </label>
+                      </div>
+
+                      <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-divider">
+                        <p class="text-xs text-muted m-0">
+                          Records your acknowledgment and saves any intro entered earlier.
+                        </p>
+                        <p-button
+                          label="Complete Onboarding"
+                          icon="pi pi-check"
+                          [loading]="completing()"
+                          [disabled]="!canSubmitCompletion()"
+                          (onClick)="completeOnboarding()"
+                        />
+                      </div>
+                    </div>
+                  }
+                </div>
+              </section>
+            }
+          }
+        </div>
+      }
+    </main>
+  }
+</div>

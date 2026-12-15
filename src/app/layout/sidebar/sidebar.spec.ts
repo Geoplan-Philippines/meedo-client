@@ -38,7 +38,7 @@ describe('Sidebar', () => {
       .toEqual(['Workspace', 'Tickets', 'Timekeeping', 'Website']);
     expect(labels()).toEqual([
       'My tickets',
-      'Clients', 'Users', 'Teams',
+      'Clients', 'Users', 'Teams', 'Company Guide',
       'Ticket overview', 'Tickets',
       'Time overview', 'Attendance', 'Corrections', 'Timesheet', 'Approvals', 'Deployment report',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
@@ -72,6 +72,7 @@ describe('Sidebar', () => {
     expect(link('Clients').getAttribute('href')).toBe('/clients');
     expect(link('Users').getAttribute('href')).toBe('/settings/users');
     expect(link('Teams').getAttribute('href')).toBe('/settings/teams');
+    expect(link('Company Guide').getAttribute('href')).toBe('/company');
     expect(link('Leads').getAttribute('href')).toBe('/crm/leads');
     expect(link('Subscribers').getAttribute('href')).toBe('/crm/newsletter/subscribers');
     expect(link('Campaigns').getAttribute('href')).toBe('/crm/newsletter/campaigns');
@@ -89,7 +90,7 @@ describe('Sidebar', () => {
     fixture.detectChanges();
     expect(labels()).toEqual([
       'My tickets',
-      'Clients', 'Teams',
+      'Clients', 'Teams', 'Company Guide',
       'Ticket overview', 'Tickets',
       'Attendance', 'Corrections', 'Timesheet',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
@@ -111,6 +112,8 @@ describe('Sidebar', () => {
     ['/settings/projects', 'Clients'],
     ['/settings/users', 'Users'],
     ['/settings/teams', 'Teams'],
+    ['/company', 'Company Guide'],
+    ['/company/onboarding', 'Company Guide'],
     ['/timekeeping/dashboard', 'Time overview'],
     ['/timekeeping/timesheet', 'Timesheet'],
     ['/timekeeping/timesheet/approval', 'Approvals'],

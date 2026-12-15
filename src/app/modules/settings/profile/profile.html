@@ -1,0 +1,352 @@
+<p-toast />
+
+<app-page heading="My profile" subtitle="Manage your profile photo, personal info, password, and display preferences.">
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">My profile</span>
+  </nav>
+
+  @if (loadError()) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>{{ loadError() }}</span>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        size="small"
+        severity="danger"
+        [text]="true"
+        (onClick)="load()"
+      />
+    </p-message>
+  } @else if (isLoading()) {
+    <div class="profile-skeleton" role="status" aria-label="Loading your profile">
+      <div class="flex items-center gap-4">
+        <p-skeleton shape="circle" size="5rem" />
+        <div class="flex flex-col gap-2">
+          <p-skeleton width="9rem" height="2rem" />
+          <p-skeleton width="14rem" height="1rem" />
+        </div>
+      </div>
+      <p-skeleton height="2.5rem" />
+      <p-skeleton height="5.5rem" />
+      <p-skeleton height="7rem" />
+    </div>
+  } @else if (profile(); as p) {
+    <div class="profile-layout">
+      <!-- 1. Profile photo -->
+      <section class="profile-section" aria-label="Profile photo">
+        <div class="profile-section-head">
+          <h2 class="profile-section-title">Profile photo</h2>
+          <p class="profile-section-desc">
+            Shown in the header, organization chart, and team directory. Optional — uses the default portrait when unset.
+          </p>
+        </div>
+
+        <div class="profile-photo-row">
+          <img [src]="avatarUrl()" [alt]="p.name" class="profile-photo-img" />
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                #photoInput
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="sr-only"
+                aria-label="Upload profile photo"
+                (change)="onPhotoSelect($event)"
+              />
+              <p-button
+                label="Upload photo"
+                icon="pi pi-upload"
+                severity="secondary"
+                size="small"
+                [loading]="isUploadingPhoto()"
+                [disabled]="isUploadingPhoto() || isClearingPhoto()"
+                (onClick)="photoInput.click()"
+              />
+              @if (hasCustomPhoto()) {
+                <p-button
+                  label="Use default"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  [loading]="isClearingPhoto()"
+                  [disabled]="isUploadingPhoto() || isClearingPhoto()"
+                  (onClick)="clearPhoto()"
+                />
+              }
+            </div>
+            @if (photoError()) {
+              <small class="text-muted-destructive-foreground" role="alert">{{ photoError() }}</small>
+            } @else {
+              <small class="text-muted">JPEG, PNG, or WebP · Max 5 MB · Stored on Cloudinary</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Personal details -->
+      <section class="profile-section" aria-label="Personal details">
+        <div class="profile-section-head">
+          <h2 class="profile-section-title">Personal details</h2>
+          <p class="profile-section-desc">
+            Update how your name and short introduction appear to colleagues.
+          </p>
+        </div>
+
+        @if (saveProfileError()) {
+          <p-message severity="error" styleClass="ds-message" role="alert">{{ saveProfileError() }}</p-message>
+        }
+
+        <form id="profile-details-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="profile-form" novalidate>
+          <div class="flex flex-col gap-1.5">
+            <label for="profile-name" class="text-sm font-medium text-heading">
+              Full name <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="profile-name"
+              pInputText
+              formControlName="name"
+              maxlength="100"
+              autocomplete="name"
+              [invalid]="showProfileError('name')"
+            />
+            @if (showProfileError('name')) {
+              <small class="text-muted-destructive-foreground" role="alert">
+                Full name is required and must be 100 characters or fewer.
+              </small>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="profile-email" class="text-sm font-medium text-heading">Email</label>
+            <input
+              id="profile-email"
+              pInputText
+              [value]="p.email"
+              [disabled]="true"
+              aria-readonly="true"
+            />
+            <small class="text-muted">Work email is managed by your workspace administrator.</small>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <label for="profile-bio" class="text-sm font-medium text-heading">Short bio</label>
+              <span
+                class="ds-num text-xs"
+                [class.text-muted]="bioLength() <= bioMaxLength"
+                [class.text-muted-destructive-foreground]="bioLength() > bioMaxLength"
+              >
+                {{ bioLength() }} / {{ bioMaxLength }}
+              </span>
+            </div>
+            <textarea
+              id="profile-bio"
+              pTextarea
+              formControlName="bio"
+              rows="3"
+              [maxlength]="bioMaxLength"
+              placeholder="Write 1–2 lines about your role, skills, or how teammates can work with you…"
+              class="w-full"
+              [attr.aria-invalid]="showProfileError('bio')"
+            ></textarea>
+            @if (showProfileError('bio')) {
+              <small class="text-muted-destructive-foreground" role="alert">
+                Bio must be {{ bioMaxLength }} characters or fewer.
+              </small>
+            }
+          </div>
+
+          <div class="profile-actions">
+            <p-button
+              label="Reset"
+              severity="secondary"
+              [text]="true"
+              [disabled]="!profileForm.dirty || isSavingProfile()"
+              (onClick)="resetProfile()"
+            />
+            <p-button
+              type="submit"
+              label="Save changes"
+              icon="pi pi-check"
+              [loading]="isSavingProfile()"
+              [disabled]="!profileForm.dirty || isSavingProfile() || profileForm.invalid"
+            />
+          </div>
+        </form>
+      </section>
+
+      <!-- 3. Workplace details (read-only) -->
+      <section class="profile-section" aria-label="Workplace details">
+        <div class="profile-section-head">
+          <h2 class="profile-section-title">Workplace details</h2>
+          <p class="profile-section-desc">
+            Managed by HR and workspace administrators. Contact Admin if anything needs updating.
+          </p>
+        </div>
+
+        <dl class="profile-meta-grid">
+          <div class="profile-meta-item">
+            <dt>Job title</dt>
+            <dd>{{ p.jobTitle || 'Not assigned' }}</dd>
+          </div>
+          <div class="profile-meta-item">
+            <dt>Workspace role</dt>
+            <dd>{{ p.role | titlecase }}</dd>
+          </div>
+          <div class="profile-meta-item">
+            <dt>Employee code</dt>
+            <dd class="ds-num">{{ p.employeeCode || '—' }}</dd>
+          </div>
+          <div class="profile-meta-item">
+            <dt>Orientation</dt>
+            <dd>
+              @if (p.onboardingCompletedAt) {
+                Completed {{ p.onboardingCompletedAt | date: 'mediumDate' }}
+              } @else {
+                Not yet completed
+              }
+            </dd>
+          </div>
+          <div class="profile-meta-item sm:col-span-2">
+            <dt>{{ p.teams.length === 1 ? 'Department' : 'Departments' }}</dt>
+            <dd class="flex flex-wrap items-center gap-2 mt-1">
+              @for (team of p.teams; track team.id) {
+                <span class="profile-chip">
+                  <span>{{ team.name }}</span>
+                  @if (team.isLead) {
+                    <span class="profile-chip-lead">Department Head</span>
+                  }
+                </span>
+              } @empty {
+                <span class="text-muted font-normal">No department assigned yet</span>
+              }
+            </dd>
+          </div>
+        </dl>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <a routerLink="/company" [queryParams]="{ tab: 'my-team' }" class="profile-text-link">
+            <i class="pi pi-users text-xs" aria-hidden="true"></i>
+            <span>View my team in Company Guide</span>
+          </a>
+          <span class="text-faint" aria-hidden="true">·</span>
+          <a routerLink="/company/onboarding" class="profile-text-link">
+            <i class="pi pi-play text-xs" aria-hidden="true"></i>
+            <span>{{ p.onboardingCompletedAt ? 'Replay orientation' : 'Start orientation' }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 4. Password & security -->
+      <section class="profile-section" aria-label="Password and security">
+        <div class="profile-section-head">
+          <h2 class="profile-section-title">Password &amp; security</h2>
+          <p class="profile-section-desc">
+            @if (p.hasPassword) {
+              Update your sign-in password. Use at least 8 characters.
+            } @else {
+              Set a password so you can also sign in with your email and password.
+            }
+          </p>
+        </div>
+
+        @if (passwordError()) {
+          <p-message severity="error" styleClass="ds-message" role="alert">{{ passwordError() }}</p-message>
+        }
+
+        <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" class="profile-form" novalidate>
+          @if (p.hasPassword) {
+            <div class="flex flex-col gap-1.5">
+              <label for="profile-current-password" class="text-sm font-medium text-heading">
+                Current password <span aria-hidden="true">*</span>
+              </label>
+              <p-password
+                inputId="profile-current-password"
+                formControlName="currentPassword"
+                [toggleMask]="true"
+                [feedback]="false"
+                autocomplete="current-password"
+                inputStyleClass="w-full"
+              />
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="profile-new-password" class="text-sm font-medium text-heading">
+                New password <span aria-hidden="true">*</span>
+              </label>
+              <p-password
+                inputId="profile-new-password"
+                formControlName="newPassword"
+                [toggleMask]="true"
+                [feedback]="true"
+                autocomplete="new-password"
+                inputStyleClass="w-full"
+                [invalid]="showPasswordError('newPassword')"
+              />
+              @if (showPasswordError('newPassword')) {
+                <small class="text-muted-destructive-foreground" role="alert">
+                  Password must be 8–128 characters.
+                </small>
+              }
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="profile-confirm-password" class="text-sm font-medium text-heading">
+                Confirm new password <span aria-hidden="true">*</span>
+              </label>
+              <p-password
+                inputId="profile-confirm-password"
+                formControlName="confirmPassword"
+                [toggleMask]="true"
+                [feedback]="false"
+                autocomplete="new-password"
+                inputStyleClass="w-full"
+                [invalid]="showPasswordError('confirmPassword')"
+              />
+              @if (showPasswordError('confirmPassword')) {
+                <small class="text-muted-destructive-foreground" role="alert">
+                  Please confirm your new password.
+                </small>
+              }
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <p-button
+              type="submit"
+              [label]="p.hasPassword ? 'Update password' : 'Set password'"
+              icon="pi pi-key"
+              severity="secondary"
+              [loading]="isSavingPassword()"
+              [disabled]="isSavingPassword()"
+            />
+          </div>
+        </form>
+      </section>
+
+      <!-- 5. Display preferences -->
+      <section class="profile-section" aria-label="Display preferences">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="profile-section-head">
+            <h2 class="profile-section-title">Appearance</h2>
+            <p class="profile-section-desc">
+              Choose how Meedo looks on this browser. Currently using {{ themeService.isDark() ? 'Dark' : 'Light' }} mode.
+            </p>
+          </div>
+          <p-button
+            [label]="themeService.isDark() ? 'Switch to light' : 'Switch to dark'"
+            [icon]="themeService.isDark() ? 'pi pi-sun' : 'pi pi-moon'"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="themeService.toggle()"
+          />
+        </div>
+      </section>
+    </div>
+  }
+</app-page>

@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -12,6 +13,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { MessageModule } from 'primeng/message';
@@ -33,6 +35,7 @@ import {
   HikvisionDirectoryUser,
   Invitation,
   InviteMemberRole,
+  MemberDetails,
   OrganizationMemberRole,
   UpdateMemberPayload,
 } from './models/users.model';
@@ -44,6 +47,7 @@ import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { pagedSearch } from '../../../shared/data/paged-search';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
+import { resolveAvatarUrl } from '../../../shared/utils/avatar.utils';
 
 /** Must match the server's MEMBER_CODE_MAX_LENGTH. */
 const MEMBER_CODE_MAX_LENGTH = 50;
@@ -63,11 +67,13 @@ const trimmed = (value: string | null | undefined): string => (value ?? '').trim
     EmptyState,
     TableModule,
     ButtonModule,
+    CheckboxModule,
     DialogModule,
     InputTextModule,
     PasswordModule,
     SelectModule,
     ToastModule,
+    ToggleSwitchModule,
     IconFieldModule,
     InputIconModule,
     TooltipModule,
@@ -178,6 +184,14 @@ export class Users {
       validators: [Validators.required],
     }),
     name: new FormControl('', { nonNullable: true }),
+    jobTitle: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(120)],
+    }),
+    image: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
     teamId: new FormControl<string | null>(null),
   });
 
@@ -196,9 +210,12 @@ export class Users {
 
   readonly editDialogVisible = signal(false);
   readonly selectedUser = signal<OrgMember | null>(null);
+  readonly selectedMemberDetails = signal<MemberDetails | null>(null);
   readonly editingUserId = signal<string | null>(null);
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
+  readonly isUploadingPhoto = signal(false);
+  readonly photoUploadError = signal<string | null>(null);
   readonly editRoleOptions = signal<{ label: string; value: OrganizationMemberRole }[]>([]);
   readonly isRoleEditable = signal(false);
   readonly originalRole = signal<OrganizationMemberRole>('member');
@@ -223,6 +240,14 @@ export class Users {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
+    jobTitle: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(120)],
+    }),
+    image: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
     employeeCode: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
@@ -231,13 +256,18 @@ export class Users {
       validators: [Validators.maxLength(MEMBER_CODE_MAX_LENGTH)],
     }),
     teamId: new FormControl<string | null>(null),
+    isLead: new FormControl<boolean>({ value: false, disabled: true }, { nonNullable: true }),
     role: new FormControl<OrganizationMemberRole>('member', { nonNullable: true }),
+    resetOnboarding: new FormControl<boolean>(false, { nonNullable: true }),
   });
 
   constructor() {
     this.list.clampToTotal(this.users);
     this.loadInvitations();
     this.loadDeploymentClients();
+    this.editMemberForm.controls.teamId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((teamId) => this.syncIsLeadState(teamId));
   }
 
   loadUsers(): void {
@@ -280,7 +310,7 @@ export class Users {
   // ---------------------------------------------------------------------------
 
   openInviteDialog(): void {
-    this.inviteForm.reset({ email: '', role: 'member', name: '', teamId: null });
+    this.inviteForm.reset({ email: '', role: 'member', name: '', jobTitle: '', teamId: null });
     this.inviteError.set(null);
     this.inviteLink.set(null);
     this.inviteLinkCopied.set(false);
@@ -302,7 +332,7 @@ export class Users {
     this.inviteForm.markAllAsTouched();
     if (this.inviteForm.invalid) return;
 
-    const { email, role, name, teamId } = this.inviteForm.getRawValue();
+    const { email, role, name, jobTitle, teamId } = this.inviteForm.getRawValue();
     this.isSendingInvite.set(true);
     this.inviteError.set(null);
 
@@ -312,6 +342,7 @@ export class Users {
         role,
         name: trimmed(name) || undefined,
         teamId: teamId ?? undefined,
+        ...(trimmed(jobTitle) ? { jobTitle: trimmed(jobTitle) } : {}),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -388,6 +419,7 @@ export class Users {
 
     this.editingUserId.set(member.id);
     this.saveError.set(null);
+    this.photoUploadError.set(null);
 
     this.userService
       .getMember(member.id)
@@ -395,6 +427,7 @@ export class Users {
       .subscribe({
         next: (details) => {
           this.selectedUser.set(member);
+          this.selectedMemberDetails.set(details);
           this.currentTeam.set(details.team ?? null);
           this.teamSearch.open();
 
@@ -417,11 +450,16 @@ export class Users {
           this.editMemberForm.reset({
             name: details.user.name ?? '',
             email: details.user.email,
+            jobTitle: details.jobTitle ?? '',
+            image: details.user.image ?? '',
             employeeCode: details.user.employeeCode ?? '',
             biometricsId: details.user.biometricsId,
             teamId: details.teamId,
+            isLead: Boolean(details.teamId && details.isLead),
             role: details.role as OrganizationMemberRole,
+            resetOnboarding: false,
           });
+          this.syncIsLeadState(details.teamId);
           this.editingUserId.set(null);
           this.editDialogVisible.set(true);
           this.ensureBiometricUsers();
@@ -438,10 +476,50 @@ export class Users {
   }
 
   closeEditDialog(): void {
-    if (this.isSaving()) return;
+    if (this.isSaving() || this.isUploadingPhoto()) return;
     this.editDialogVisible.set(false);
+    this.selectedMemberDetails.set(null);
     this.saveError.set(null);
+    this.photoUploadError.set(null);
     this.rolePromoteConfirmed = false;
+  }
+
+  resolvePhoto(image: string | null | undefined): string {
+    return resolveAvatarUrl(image);
+  }
+
+  onMemberPhotoSelect(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const memberId = this.selectedUser()?.id;
+    if (!file || !memberId || this.isUploadingPhoto()) return;
+
+    this.isUploadingPhoto.set(true);
+    this.photoUploadError.set(null);
+
+    this.userService
+      .uploadMemberPhoto(memberId, file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.editMemberForm.controls.image.setValue(res.url);
+          this.editMemberForm.controls.image.markAsDirty();
+          this.isUploadingPhoto.set(false);
+        },
+        error: (error: unknown) => {
+          this.photoUploadError.set(
+            apiErrorMessage(error, 'Upload failed. Use a JPEG, PNG, or WebP image under 5 MB.'),
+          );
+          this.isUploadingPhoto.set(false);
+        },
+      });
+  }
+
+  clearMemberPhoto(): void {
+    this.editMemberForm.controls.image.setValue('');
+    this.editMemberForm.controls.image.markAsDirty();
+    this.photoUploadError.set(null);
   }
 
   // ---------------------------------------------------------------------------
@@ -496,7 +574,8 @@ export class Users {
     const member = this.selectedUser();
     if (!member) return;
 
-    const { name, email, employeeCode, biometricsId, teamId, role } = this.editMemberForm.getRawValue();
+    const { name, email, jobTitle, image, employeeCode, biometricsId, teamId, isLead, role, resetOnboarding } =
+      this.editMemberForm.getRawValue();
 
     const isPromotingToAdmin =
       this.isRoleEditable() &&
@@ -516,6 +595,10 @@ export class Users {
       employeeCode: trimmed(employeeCode),
       biometricsId: trimmed(biometricsId) || null,
       teamId,
+      jobTitle: trimmed(jobTitle) || null,
+      ...(this.editMemberForm.controls.image.dirty ? { image: trimmed(image) || null } : {}),
+      ...(teamId ? { isLead } : {}),
+      ...(resetOnboarding ? { resetOnboarding: true } : {}),
       ...(this.isRoleEditable() ? { role: role as 'admin' | 'member' } : {}),
     };
 
@@ -525,9 +608,12 @@ export class Users {
       .updateMember(member.id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (updated) => {
           this.isSaving.set(false);
           this.editDialogVisible.set(false);
+          if (member.userId === this.auth.currentUser()?.id) {
+            this.auth.updateCurrentUserImage?.(updated.user.image ?? null);
+          }
           this.messageService.add({ severity: 'success', summary: 'User updated', detail: `${trimmed(name)} was updated.` });
           this.loadUsers();
         },
@@ -571,6 +657,16 @@ export class Users {
 
   private ensureBiometricUsers(): void {
     if (!this.hasLoadedBiometricUsers() && !this.biometricUsersError()) this.loadBiometricUsers();
+  }
+
+  private syncIsLeadState(teamId: string | null): void {
+    const isLeadControl = this.editMemberForm.controls.isLead;
+    if (teamId) {
+      isLeadControl.enable({ emitEvent: false });
+    } else {
+      isLeadControl.setValue(false, { emitEvent: false });
+      isLeadControl.disable({ emitEvent: false });
+    }
   }
 
   private formatRole(role: OrganizationMemberRole): string {

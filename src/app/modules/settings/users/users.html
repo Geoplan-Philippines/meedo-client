@@ -63,7 +63,7 @@
           [loading]="users.loading()"
           dataKey="id"
           [rowHover]="true"
-          [tableStyle]="{ 'min-width': '54rem' }"
+          [tableStyle]="{ 'min-width': '62rem' }"
         >
           <ng-template pTemplate="header">
             <tr>
@@ -71,6 +71,7 @@
               <th scope="col" pSortableColumn="email">Email <p-sortIcon field="email" /></th>
               <th scope="col" pSortableColumn="role">Role <p-sortIcon field="role" /></th>
               <th scope="col">Deployment</th>
+              <th scope="col">Onboarding</th>
               <th scope="col" class="hide-md" pSortableColumn="createdAt">Joined <p-sortIcon field="createdAt" /></th>
               <th scope="col" class="text-right" style="width: 8rem"><span class="ds-sr-only">Actions</span></th>
             </tr>
@@ -80,10 +81,17 @@
             <tr>
               <td>
                 <div class="flex items-center gap-2.5">
-                  <span class="avatar bg-secondary text-secondary-foreground uppercase" aria-hidden="true">
-                    {{ (member.user.name || member.user.email).charAt(0) }}
-                  </span>
-                  <span class="font-medium text-heading">{{ member.user.name || 'Unnamed user' }}</span>
+                  <img
+                    [src]="resolvePhoto(member.user.image)"
+                    [alt]="member.user.name || member.user.email"
+                    class="w-7 h-7 rounded-full object-cover object-top border border-border shrink-0"
+                  />
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-medium text-heading">{{ member.user.name || 'Unnamed user' }}</span>
+                    @if (member.jobTitle) {
+                      <span class="text-xs text-muted truncate">{{ member.jobTitle }}</span>
+                    }
+                  </div>
                 </div>
               </td>
               <td class="text-muted">{{ member.user.email }}</td>
@@ -95,6 +103,15 @@
                   <span class="deployment-line" [title]="deployment.deploymentName">{{ deploymentLabel(deployment) }}</span>
                 } @empty {
                   <span class="text-muted">Internal</span>
+                }
+              </td>
+              <td>
+                @if (member.onboardingCompletedAt) {
+                  <p-tag value="Completed" severity="success" [rounded]="true" />
+                } @else if (member.onboardingRequired) {
+                  <p-tag value="Pending" severity="warn" [rounded]="true" />
+                } @else {
+                  <span class="text-muted">—</span>
                 }
               </td>
               <td class="hide-md text-muted ds-num">{{ member.createdAt | date: 'mediumDate' }}</td>
@@ -130,7 +147,7 @@
 
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="6"><app-empty-state icon="pi pi-users" heading="No users match these filters" /></td>
+              <td colspan="7"><app-empty-state icon="pi pi-users" heading="No users match these filters" /></td>
             </tr>
           </ng-template>
         </p-table>
@@ -297,6 +314,18 @@
       </div>
 
       <div class="flex flex-col gap-1.5">
+        <label for="invite-job-title" class="text-sm font-medium text-heading">Job title <span class="text-muted">(optional)</span></label>
+        <input
+          id="invite-job-title"
+          pInputText
+          formControlName="jobTitle"
+          maxlength="120"
+          autocomplete="organization-title"
+          placeholder="e.g. Audio Visual Engineer, Account Executive"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
         <label for="invite-team" class="text-sm font-medium text-heading">Team <span class="text-muted">(optional)</span></label>
         <p-select
           inputId="invite-team"
@@ -366,6 +395,78 @@
       @if (showEditError('email')) {
         <small class="text-muted-destructive-foreground">Enter a valid email address.</small>
       }
+    </div>
+
+    <div class="flex flex-col gap-1.5 sm:col-span-2">
+      <label for="edit-job-title" class="text-sm font-medium text-heading">Job title</label>
+      <input
+        id="edit-job-title"
+        pInputText
+        formControlName="jobTitle"
+        maxlength="120"
+        autocomplete="organization-title"
+        placeholder="e.g. Audio Visual Engineer, Account Executive"
+        [invalid]="showEditError('jobTitle')"
+      />
+      @if (showEditError('jobTitle')) {
+        <small class="text-muted-destructive-foreground">Job title must be 120 characters or fewer.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2 sm:col-span-2">
+      <label for="edit-photo-url" class="text-sm font-medium text-heading">Profile photo</label>
+      <div class="flex items-center gap-3">
+        <img
+          [src]="resolvePhoto(editMemberForm.controls.image.value)"
+          [alt]="editMemberForm.controls.name.value || 'Member photo'"
+          class="w-12 h-12 rounded-full object-cover object-top border border-border shrink-0"
+        />
+        <div class="flex flex-col gap-1 min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              #memberPhotoInput
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="sr-only"
+              aria-label="Upload member profile photo"
+              (change)="onMemberPhotoSelect($event)"
+            />
+            <p-button
+              label="Upload photo"
+              icon="pi pi-upload"
+              severity="secondary"
+              size="small"
+              [loading]="isUploadingPhoto()"
+              [disabled]="isUploadingPhoto() || isSaving()"
+              (onClick)="memberPhotoInput.click()"
+            />
+            @if (editMemberForm.controls.image.value.trim()) {
+              <p-button
+                label="Use default"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                [disabled]="isUploadingPhoto() || isSaving()"
+                (onClick)="clearMemberPhoto()"
+              />
+            }
+          </div>
+          @if (photoUploadError()) {
+            <small class="text-muted-destructive-foreground" role="alert">{{ photoUploadError() }}</small>
+          } @else {
+            <small class="text-muted">Optional · Uploads to Cloudinary (JPEG, PNG, or WebP, max 5 MB). Uses default portrait if blank.</small>
+          }
+        </div>
+      </div>
+      <input
+        id="edit-photo-url"
+        pInputText
+        formControlName="image"
+        maxlength="500"
+        placeholder="Or paste image URL (leave blank for default portrait)"
+        class="w-full"
+        [invalid]="showEditError('image')"
+      />
     </div>
 
     <div class="flex flex-col gap-1.5">
@@ -438,6 +539,22 @@
         appendTo="body"
         class="w-full"
       />
+      <div class="flex items-center gap-2 pt-1">
+        <p-checkbox
+          inputId="edit-is-lead"
+          formControlName="isLead"
+          [binary]="true"
+        />
+        <label
+          for="edit-is-lead"
+          class="text-xs select-none"
+          [class.text-heading]="editMemberForm.controls.teamId.value"
+          [class.text-muted]="!editMemberForm.controls.teamId.value"
+          [class.cursor-pointer]="editMemberForm.controls.teamId.value"
+        >
+          Department head
+        </label>
+      </div>
     </div>
 
     <div class="flex flex-col gap-1.5">
@@ -452,6 +569,35 @@
         class="w-full"
         [disabled]="!isRoleEditable()"
       />
+    </div>
+
+    <div class="sm:col-span-2 rounded-base border border-border bg-subtle p-3.5 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-sm font-medium text-heading">Onboarding</span>
+        @if (selectedMemberDetails(); as details) {
+          @if (details.onboardingCompletedAt) {
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-success-foreground bg-muted-success px-2.5 py-0.5 rounded-pill">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              Completed on {{ details.onboardingCompletedAt | date: 'mediumDate' }}
+            </span>
+          } @else if (details.onboardingRequired) {
+            <p-tag value="Pending" severity="warn" [rounded]="true" />
+          } @else {
+            <span class="text-xs text-muted">Not required</span>
+          }
+        }
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <label for="edit-reset-onboarding" class="text-sm text-heading cursor-pointer select-none">
+            Trigger / Reset orientation
+          </label>
+          <span class="text-xs text-muted">
+            When saved, re-opens the staff orientation presentation and reminder banner for this member.
+          </span>
+        </div>
+        <p-toggleswitch inputId="edit-reset-onboarding" formControlName="resetOnboarding" />
+      </div>
     </div>
   </form>
 

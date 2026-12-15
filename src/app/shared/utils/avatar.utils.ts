@@ -1,3 +1,10 @@
+export const DEFAULT_AVATAR_URL = '/avatars/default-avatar.svg';
+
+export function resolveAvatarUrl(image: string | null | undefined): string {
+  const trimmed = (image ?? '').trim();
+  return trimmed.length > 0 ? trimmed : DEFAULT_AVATAR_URL;
+}
+
 export const AVATAR_CLASSES = [
   'avatar-blue',
   'avatar-teal',

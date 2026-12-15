@@ -49,6 +49,22 @@ export const routes: Routes = [
       import('./modules/crm/crm.routes').then((m) => m.crmRoutes),
   },
   {
+    path: 'company/onboarding',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./modules/company/onboarding-presentation/onboarding-presentation').then(
+        (m) => m.OnboardingPresentation,
+      ),
+  },
+  {
+    path: 'company',
+    loadComponent: loadMainLayout,
+    canActivate: [authGuard],
+    data: { preload: true },
+    loadChildren: () =>
+      import('./modules/company/company.routes').then((m) => m.companyRoutes),
+  },
+  {
     path: 'settings',
     loadComponent: loadMainLayout,
     canActivate: [authGuard],

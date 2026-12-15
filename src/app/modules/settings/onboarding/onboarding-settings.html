@@ -1,0 +1,964 @@
+<p-toast />
+<p-confirmDialog />
+
+<app-page
+  heading="Staff onboarding"
+  subtitle="Customize the orientation presentation and Company Guide for new and existing staff."
+>
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Staff onboarding</span>
+  </nav>
+
+  <div pageActions class="page-actions-row">
+    <a
+      pButton
+      routerLink="/company/onboarding"
+      label="Preview presentation"
+      icon="pi pi-external-link"
+      severity="secondary"
+      [outlined]="true"
+    ></a>
+    <p-button
+      label="Reset to defaults"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [text]="true"
+      [loading]="isResetting()"
+      [disabled]="isLoading() || isSaving() || isResetting()"
+      (onClick)="confirmResetDefaults()"
+    />
+    <button
+      pButton
+      type="submit"
+      form="onboarding-settings-form"
+      label="Save changes"
+      icon="pi pi-check"
+      [loading]="isSaving()"
+      [disabled]="isLoading() || isSaving() || isResetting()"
+    ></button>
+  </div>
+
+  @if (!isLoading() && !loadError()) {
+    <p-tabs
+      pageTabs
+      [value]="activeTab()"
+      (valueChange)="setActiveTab($event)"
+      [scrollable]="true"
+      [showNavigators]="false"
+    >
+      <p-tablist aria-label="Staff onboarding sections">
+        @for (tab of tabs(); track tab.value) {
+          <p-tab [value]="tab.value">
+            <span class="tab-label">
+              <span>{{ tab.label }}</span>
+              @if (tab.count !== undefined) {
+                <span class="tab-count ds-num">{{ tab.count }}</span>
+              }
+            </span>
+          </p-tab>
+        }
+      </p-tablist>
+    </p-tabs>
+  }
+
+  @if (loadError()) {
+    <p-message severity="error" styleClass="ds-message" role="alert">
+      <span>{{ loadError() }}</span>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        size="small"
+        severity="danger"
+        text
+        (onClick)="loadSettings()"
+        [disabled]="isLoading()"
+      />
+    </p-message>
+  } @else if (isLoading()) {
+    <div class="editor-skeleton" role="status" aria-label="Loading onboarding settings">
+      <p-skeleton height="4rem" borderRadius="var(--card-radius)" />
+      <p-skeleton height="2.5rem" borderRadius="var(--radius)" />
+      <p-skeleton height="6rem" borderRadius="var(--radius)" />
+      <p-skeleton height="6rem" borderRadius="var(--radius)" />
+    </div>
+  } @else {
+    <form
+      id="onboarding-settings-form"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      class="editor-shell"
+      novalidate
+    >
+      @if (saveError()) {
+        <p-message severity="error" styleClass="ds-message" role="alert">{{ saveError() }}</p-message>
+      }
+
+      @switch (activeTab()) {
+        @case ('general') {
+          <div class="editor-sections">
+            <section class="editor-toggle-panel" aria-labelledby="section-availability">
+              <div class="flex flex-col gap-1 min-w-0">
+                <h2 id="section-availability" class="text-sm font-semibold text-heading m-0">
+                  <label for="onboarding-enabled" class="cursor-pointer select-none">Enable staff orientation</label>
+                </h2>
+                <p class="text-sm text-muted m-0">
+                  When enabled, invited hires are guided through the interactive orientation presentation and see a
+                  reminder banner until they acknowledge company standards.
+                </p>
+              </div>
+              <p-toggleswitch
+                inputId="onboarding-enabled"
+                formControlName="isEnabled"
+              />
+            </section>
+
+            <section class="editor-section" aria-labelledby="section-welcome">
+              <div class="section-header">
+                <h2 id="section-welcome" class="section-heading">Welcome screen</h2>
+                <p class="section-description">The headline and lead copy greeting new hires on slide one.</p>
+              </div>
+
+              <div class="field-group">
+                <label for="welcome-headline" class="field-label">
+                  Welcome headline <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="welcome-headline"
+                  pInputText
+                  formControlName="welcomeHeadline"
+                  maxlength="200"
+                  placeholder="Welcome to our organization"
+                  [invalid]="isInvalid(form.controls.welcomeHeadline)"
+                  [attr.aria-invalid]="isInvalid(form.controls.welcomeHeadline)"
+                />
+                @if (isInvalid(form.controls.welcomeHeadline)) {
+                  <small class="field-error" role="alert">Enter a welcome headline (200 characters or fewer).</small>
+                }
+              </div>
+
+              <div class="field-group">
+                <label for="welcome-subheadline" class="field-label">Welcome subheadline</label>
+                <textarea
+                  id="welcome-subheadline"
+                  pTextarea
+                  formControlName="welcomeSubheadline"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="Summarize what new hires will learn in this orientation."
+                  class="w-full"
+                ></textarea>
+              </div>
+            </section>
+
+            <section class="editor-section" aria-labelledby="section-leadership">
+              <div class="section-header">
+                <h2 id="section-leadership" class="section-heading">Leadership message</h2>
+                <p class="section-description">Personal welcome note from the president or executive leadership.</p>
+              </div>
+
+              <div class="field-grid-2">
+                <div class="field-group">
+                  <label for="ceo-name" class="field-label">Leader name</label>
+                  <input
+                    id="ceo-name"
+                    pInputText
+                    formControlName="ceoName"
+                    maxlength="120"
+                    placeholder="e.g. Office of the President"
+                  />
+                </div>
+                <div class="field-group">
+                  <label for="ceo-title" class="field-label">Title</label>
+                  <input
+                    id="ceo-title"
+                    pInputText
+                    formControlName="ceoTitle"
+                    maxlength="120"
+                    placeholder="e.g. President & Chief Executive Officer"
+                  />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="ceo-message" class="field-label">Welcome message</label>
+                <textarea
+                  id="ceo-message"
+                  pTextarea
+                  formControlName="ceoMessage"
+                  rows="5"
+                  maxlength="3000"
+                  placeholder="Share a warm, practical welcome note from leadership."
+                  class="w-full"
+                ></textarea>
+              </div>
+            </section>
+
+            <section class="editor-section" aria-labelledby="section-identity">
+              <div class="section-header">
+                <h2 id="section-identity" class="section-heading">Company story, mission &amp; vision</h2>
+                <p class="section-description">Shown in the orientation deck and Company Guide overview.</p>
+              </div>
+
+              <div class="field-group">
+                <label for="company-story" class="field-label">Company story</label>
+                <textarea
+                  id="company-story"
+                  pTextarea
+                  formControlName="companyStory"
+                  rows="4"
+                  maxlength="3000"
+                  placeholder="How your departments come together and what the company builds."
+                  class="w-full"
+                ></textarea>
+              </div>
+
+              <div class="field-grid-2">
+                <div class="field-group">
+                  <label for="company-mission" class="field-label">Mission</label>
+                  <textarea
+                    id="company-mission"
+                    pTextarea
+                    formControlName="mission"
+                    rows="4"
+                    maxlength="1000"
+                    placeholder="What your organization delivers every day."
+                    class="w-full"
+                  ></textarea>
+                </div>
+
+                <div class="field-group">
+                  <label for="company-vision" class="field-label">Vision</label>
+                  <textarea
+                    id="company-vision"
+                    pTextarea
+                    formControlName="vision"
+                    rows="4"
+                    maxlength="1000"
+                    placeholder="Where the organization is headed long term."
+                    class="w-full"
+                  ></textarea>
+                </div>
+              </div>
+            </section>
+
+            <section class="editor-section" aria-labelledby="section-ack">
+              <div class="section-header">
+                <h2 id="section-ack" class="section-heading">Completion acknowledgment</h2>
+                <p class="section-description">
+                  The statement staff check off on the final slide to mark orientation complete.
+                </p>
+              </div>
+
+              <div class="field-group">
+                <label for="acknowledgment-text" class="field-label">
+                  Acknowledgment statement <span aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="acknowledgment-text"
+                  pTextarea
+                  formControlName="acknowledgmentText"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="I have read and understood the company organization, rules, and employee benefits."
+                  class="w-full"
+                  [invalid]="isInvalid(form.controls.acknowledgmentText)"
+                  [attr.aria-invalid]="isInvalid(form.controls.acknowledgmentText)"
+                ></textarea>
+                @if (isInvalid(form.controls.acknowledgmentText)) {
+                  <small class="field-error" role="alert">Enter an acknowledgment statement (500 characters or fewer).</small>
+                }
+              </div>
+            </section>
+          </div>
+        }
+
+        @case ('values') {
+          <section class="array-section" aria-labelledby="section-values">
+            <div class="array-header">
+              <div class="section-header">
+                <h2 id="section-values" class="section-heading">Core values</h2>
+                <p class="section-description">
+                  The principles guiding how departments collaborate and deliver work.
+                </p>
+              </div>
+              <p-button
+                label="Add value"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="addCoreValue()"
+              />
+            </div>
+
+            @if (coreValues.length === 0) {
+              <app-empty-state
+                icon="pi pi-star"
+                heading="No core values added"
+                description="Add the principles that define how your organization works."
+              >
+                <p-button label="Add value" icon="pi pi-plus" (onClick)="addCoreValue()" />
+              </app-empty-state>
+            } @else {
+              <div class="item-list" formArrayName="coreValues">
+                @for (group of coreValues.controls; track group; let i = $index) {
+                  <article class="item-panel" [formGroupName]="i">
+                    <header class="item-panel-header">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="item-icon-badge" aria-hidden="true">
+                          <i [class]="'pi ' + (group.controls.icon.value || 'pi-star')"></i>
+                        </span>
+                        <h3 class="item-panel-title truncate">
+                          {{ group.controls.title.value || 'Untitled value' }}
+                        </h3>
+                      </div>
+                      <div class="item-panel-actions">
+                        <p-button
+                          icon="pi pi-arrow-up"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move up"
+                          tooltipPosition="top"
+                          ariaLabel="Move value up"
+                          [disabled]="i === 0"
+                          (onClick)="moveCoreValue(i, -1)"
+                        />
+                        <p-button
+                          icon="pi pi-arrow-down"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move down"
+                          tooltipPosition="top"
+                          ariaLabel="Move value down"
+                          [disabled]="i === coreValues.length - 1"
+                          (onClick)="moveCoreValue(i, 1)"
+                        />
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="danger"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Remove value"
+                          tooltipPosition="top"
+                          [ariaLabel]="'Remove ' + (group.controls.title.value || 'value')"
+                          (onClick)="removeCoreValue(i)"
+                        />
+                      </div>
+                    </header>
+
+                    <div class="field-grid-title-icon">
+                      <div class="field-group">
+                        <label [for]="'value-title-' + i" class="field-label">
+                          Title <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'value-title-' + i"
+                          pInputText
+                          formControlName="title"
+                          maxlength="120"
+                          placeholder="e.g. Ownership & Accountability"
+                          [invalid]="isInvalid(group.controls.title)"
+                          [attr.aria-invalid]="isInvalid(group.controls.title)"
+                        />
+                        @if (isInvalid(group.controls.title)) {
+                          <small class="field-error" role="alert">Enter a title.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'value-icon-' + i" class="field-label">Icon</label>
+                        <p-select
+                          [inputId]="'value-icon-' + i"
+                          formControlName="icon"
+                          [options]="iconOptions()"
+                          optionLabel="label"
+                          optionValue="value"
+                          [filter]="true"
+                          filterBy="label,value"
+                          appendTo="body"
+                          class="w-full"
+                        >
+                          <ng-template #selectedItem let-opt>
+                            @if (opt) {
+                              <span class="inline-flex items-center gap-2">
+                                <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                                <span>{{ opt.label }}</span>
+                              </span>
+                            }
+                          </ng-template>
+                          <ng-template #item let-opt>
+                            <span class="inline-flex items-center gap-2">
+                              <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                              <span>{{ opt.label }}</span>
+                            </span>
+                          </ng-template>
+                        </p-select>
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'value-desc-' + i" class="field-label">
+                        Description <span aria-hidden="true">*</span>
+                      </label>
+                      <textarea
+                        [id]="'value-desc-' + i"
+                        pTextarea
+                        formControlName="description"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="Describe how this value shows up in day-to-day work."
+                        class="w-full"
+                        [invalid]="isInvalid(group.controls.description)"
+                        [attr.aria-invalid]="isInvalid(group.controls.description)"
+                      ></textarea>
+                      @if (isInvalid(group.controls.description)) {
+                        <small class="field-error" role="alert">Enter a description.</small>
+                      }
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @case ('rules') {
+          <section class="array-section" aria-labelledby="section-rules">
+            <div class="array-header">
+              <div class="section-header">
+                <h2 id="section-rules" class="section-heading">Company rules &amp; workplace policies</h2>
+                <p class="section-description">
+                  Attendance expectations, leave filing, security, conduct, and site readiness standards.
+                </p>
+              </div>
+              <p-button
+                label="Add rule"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="addRule()"
+              />
+            </div>
+
+            @if (rules.length === 0) {
+              <app-empty-state
+                icon="pi pi-shield"
+                heading="No company rules added"
+                description="Add workplace rules and expectations for staff to review."
+              >
+                <p-button label="Add rule" icon="pi pi-plus" (onClick)="addRule()" />
+              </app-empty-state>
+            } @else {
+              <div class="item-list" formArrayName="rules">
+                @for (group of rules.controls; track group; let i = $index) {
+                  <article class="item-panel" [formGroupName]="i">
+                    <header class="item-panel-header">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="item-icon-badge" aria-hidden="true">
+                          <i [class]="'pi ' + (group.controls.icon.value || 'pi-shield')"></i>
+                        </span>
+                        <h3 class="item-panel-title truncate">
+                          {{ group.controls.title.value || 'Untitled rule' }}
+                        </h3>
+                      </div>
+                      <div class="item-panel-actions">
+                        <p-button
+                          icon="pi pi-arrow-up"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move up"
+                          tooltipPosition="top"
+                          ariaLabel="Move rule up"
+                          [disabled]="i === 0"
+                          (onClick)="moveRule(i, -1)"
+                        />
+                        <p-button
+                          icon="pi pi-arrow-down"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move down"
+                          tooltipPosition="top"
+                          ariaLabel="Move rule down"
+                          [disabled]="i === rules.length - 1"
+                          (onClick)="moveRule(i, 1)"
+                        />
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="danger"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Remove rule"
+                          tooltipPosition="top"
+                          [ariaLabel]="'Remove ' + (group.controls.title.value || 'rule')"
+                          (onClick)="removeRule(i)"
+                        />
+                      </div>
+                    </header>
+
+                    <div class="field-grid-3">
+                      <div class="field-group">
+                        <label [for]="'rule-title-' + i" class="field-label">
+                          Title <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'rule-title-' + i"
+                          pInputText
+                          formControlName="title"
+                          maxlength="140"
+                          placeholder="e.g. Work Hours & Timekeeping"
+                          [invalid]="isInvalid(group.controls.title)"
+                          [attr.aria-invalid]="isInvalid(group.controls.title)"
+                        />
+                        @if (isInvalid(group.controls.title)) {
+                          <small class="field-error" role="alert">Enter a rule title.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'rule-category-' + i" class="field-label">
+                          Category <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'rule-category-' + i"
+                          pInputText
+                          formControlName="category"
+                          maxlength="80"
+                          placeholder="e.g. Attendance, Leave Policy, Conduct"
+                          [invalid]="isInvalid(group.controls.category)"
+                          [attr.aria-invalid]="isInvalid(group.controls.category)"
+                        />
+                        @if (isInvalid(group.controls.category)) {
+                          <small class="field-error" role="alert">Enter a category.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'rule-icon-' + i" class="field-label">Icon</label>
+                        <p-select
+                          [inputId]="'rule-icon-' + i"
+                          formControlName="icon"
+                          [options]="iconOptions()"
+                          optionLabel="label"
+                          optionValue="value"
+                          [filter]="true"
+                          filterBy="label,value"
+                          appendTo="body"
+                          class="w-full"
+                        >
+                          <ng-template #selectedItem let-opt>
+                            @if (opt) {
+                              <span class="inline-flex items-center gap-2">
+                                <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                                <span>{{ opt.label }}</span>
+                              </span>
+                            }
+                          </ng-template>
+                          <ng-template #item let-opt>
+                            <span class="inline-flex items-center gap-2">
+                              <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                              <span>{{ opt.label }}</span>
+                            </span>
+                          </ng-template>
+                        </p-select>
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'rule-summary-' + i" class="field-label">Summary</label>
+                      <input
+                        [id]="'rule-summary-' + i"
+                        pInputText
+                        formControlName="summary"
+                        maxlength="500"
+                        placeholder="One-sentence context for why this policy matters."
+                      />
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'rule-points-' + i" class="field-label">Key points</label>
+                      <textarea
+                        [id]="'rule-points-' + i"
+                        pTextarea
+                        formControlName="pointsText"
+                        rows="4"
+                        placeholder="Enter one bullet point per line."
+                        class="w-full"
+                      ></textarea>
+                      <small class="field-hint">Enter one bullet point per line. Blank lines are ignored.</small>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @case ('benefits') {
+          <section class="array-section" aria-labelledby="section-benefits">
+            <div class="array-header">
+              <div class="section-header">
+                <h2 id="section-benefits" class="section-heading">Benefits &amp; perks</h2>
+                <p class="section-description">
+                  Statutory benefits, healthcare, leave credits, allowances, and growth support.
+                </p>
+              </div>
+              <p-button
+                label="Add benefit"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="addBenefit()"
+              />
+            </div>
+
+            @if (benefits.length === 0) {
+              <app-empty-state
+                icon="pi pi-heart"
+                heading="No benefits added"
+                description="Highlight compensation, healthcare, leaves, and perks offered to employees."
+              >
+                <p-button label="Add benefit" icon="pi pi-plus" (onClick)="addBenefit()" />
+              </app-empty-state>
+            } @else {
+              <div class="item-list" formArrayName="benefits">
+                @for (group of benefits.controls; track group; let i = $index) {
+                  <article class="item-panel" [formGroupName]="i">
+                    <header class="item-panel-header">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="item-icon-badge" aria-hidden="true">
+                          <i [class]="'pi ' + (group.controls.icon.value || 'pi-heart')"></i>
+                        </span>
+                        <h3 class="item-panel-title truncate">
+                          {{ group.controls.title.value || 'Untitled benefit' }}
+                        </h3>
+                      </div>
+                      <div class="item-panel-actions">
+                        <p-button
+                          icon="pi pi-arrow-up"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move up"
+                          tooltipPosition="top"
+                          ariaLabel="Move benefit up"
+                          [disabled]="i === 0"
+                          (onClick)="moveBenefit(i, -1)"
+                        />
+                        <p-button
+                          icon="pi pi-arrow-down"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move down"
+                          tooltipPosition="top"
+                          ariaLabel="Move benefit down"
+                          [disabled]="i === benefits.length - 1"
+                          (onClick)="moveBenefit(i, 1)"
+                        />
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="danger"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Remove benefit"
+                          tooltipPosition="top"
+                          [ariaLabel]="'Remove ' + (group.controls.title.value || 'benefit')"
+                          (onClick)="removeBenefit(i)"
+                        />
+                      </div>
+                    </header>
+
+                    <div class="field-grid-3">
+                      <div class="field-group">
+                        <label [for]="'benefit-title-' + i" class="field-label">
+                          Title <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'benefit-title-' + i"
+                          pInputText
+                          formControlName="title"
+                          maxlength="140"
+                          placeholder="e.g. HMO & Healthcare Coverage"
+                          [invalid]="isInvalid(group.controls.title)"
+                          [attr.aria-invalid]="isInvalid(group.controls.title)"
+                        />
+                        @if (isInvalid(group.controls.title)) {
+                          <small class="field-error" role="alert">Enter a benefit title.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'benefit-category-' + i" class="field-label">
+                          Category <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'benefit-category-' + i"
+                          pInputText
+                          formControlName="category"
+                          maxlength="80"
+                          placeholder="e.g. Compensation, Health & Wellness, Time Off"
+                          [invalid]="isInvalid(group.controls.category)"
+                          [attr.aria-invalid]="isInvalid(group.controls.category)"
+                        />
+                        @if (isInvalid(group.controls.category)) {
+                          <small class="field-error" role="alert">Enter a category.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'benefit-icon-' + i" class="field-label">Icon</label>
+                        <p-select
+                          [inputId]="'benefit-icon-' + i"
+                          formControlName="icon"
+                          [options]="iconOptions()"
+                          optionLabel="label"
+                          optionValue="value"
+                          [filter]="true"
+                          filterBy="label,value"
+                          appendTo="body"
+                          class="w-full"
+                        >
+                          <ng-template #selectedItem let-opt>
+                            @if (opt) {
+                              <span class="inline-flex items-center gap-2">
+                                <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                                <span>{{ opt.label }}</span>
+                              </span>
+                            }
+                          </ng-template>
+                          <ng-template #item let-opt>
+                            <span class="inline-flex items-center gap-2">
+                              <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                              <span>{{ opt.label }}</span>
+                            </span>
+                          </ng-template>
+                        </p-select>
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'benefit-desc-' + i" class="field-label">Description</label>
+                      <textarea
+                        [id]="'benefit-desc-' + i"
+                        pTextarea
+                        formControlName="description"
+                        rows="2"
+                        maxlength="600"
+                        placeholder="Brief overview of eligibility and what is covered."
+                        class="w-full"
+                      ></textarea>
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'benefit-highlights-' + i" class="field-label">Highlights</label>
+                      <textarea
+                        [id]="'benefit-highlights-' + i"
+                        pTextarea
+                        formControlName="highlightsText"
+                        rows="4"
+                        placeholder="Enter one highlight per line."
+                        class="w-full"
+                      ></textarea>
+                      <small class="field-hint">Enter one highlight per line. Blank lines are ignored.</small>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @case ('walkthrough') {
+          <section class="array-section" aria-labelledby="section-walkthrough">
+            <div class="array-header">
+              <div class="section-header">
+                <h2 id="section-walkthrough" class="section-heading">Meedo walkthrough</h2>
+                <p class="section-description">
+                  Guided tour cards showing staff where to clock in, submit timesheets, and manage tickets.
+                </p>
+              </div>
+              <p-button
+                label="Add step"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="addWalkthroughStep()"
+              />
+            </div>
+
+            @if (walkthroughSteps.length === 0) {
+              <app-empty-state
+                icon="pi pi-compass"
+                heading="No walkthrough steps added"
+                description="Add step-by-step instructions to help new staff navigate Meedo."
+              >
+                <p-button label="Add step" icon="pi pi-plus" (onClick)="addWalkthroughStep()" />
+              </app-empty-state>
+            } @else {
+              <div class="item-list" formArrayName="walkthroughSteps">
+                @for (group of walkthroughSteps.controls; track group; let i = $index) {
+                  <article class="item-panel" [formGroupName]="i">
+                    <header class="item-panel-header">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="item-icon-badge" aria-hidden="true">
+                          <i [class]="'pi ' + (group.controls.icon.value || 'pi-compass')"></i>
+                        </span>
+                        <h3 class="item-panel-title truncate">
+                          {{ group.controls.title.value || 'Untitled walkthrough step' }}
+                        </h3>
+                      </div>
+                      <div class="item-panel-actions">
+                        <p-button
+                          icon="pi pi-arrow-up"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move up"
+                          tooltipPosition="top"
+                          ariaLabel="Move walkthrough step up"
+                          [disabled]="i === 0"
+                          (onClick)="moveWalkthroughStep(i, -1)"
+                        />
+                        <p-button
+                          icon="pi pi-arrow-down"
+                          severity="secondary"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Move down"
+                          tooltipPosition="top"
+                          ariaLabel="Move walkthrough step down"
+                          [disabled]="i === walkthroughSteps.length - 1"
+                          (onClick)="moveWalkthroughStep(i, 1)"
+                        />
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="danger"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          pTooltip="Remove step"
+                          tooltipPosition="top"
+                          [ariaLabel]="'Remove ' + (group.controls.title.value || 'step')"
+                          (onClick)="removeWalkthroughStep(i)"
+                        />
+                      </div>
+                    </header>
+
+                    <div class="field-grid-3">
+                      <div class="field-group">
+                        <label [for]="'walkthrough-title-' + i" class="field-label">
+                          Title <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'walkthrough-title-' + i"
+                          pInputText
+                          formControlName="title"
+                          maxlength="140"
+                          placeholder="e.g. Track Your Daily Attendance"
+                          [invalid]="isInvalid(group.controls.title)"
+                          [attr.aria-invalid]="isInvalid(group.controls.title)"
+                        />
+                        @if (isInvalid(group.controls.title)) {
+                          <small class="field-error" role="alert">Enter a step title.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'walkthrough-route-' + i" class="field-label">
+                          App route <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          [id]="'walkthrough-route-' + i"
+                          pInputText
+                          formControlName="route"
+                          maxlength="200"
+                          placeholder="e.g. /timekeeping/attendance"
+                          class="font-mono text-xs"
+                          [invalid]="isInvalid(group.controls.route)"
+                          [attr.aria-invalid]="isInvalid(group.controls.route)"
+                        />
+                        @if (isInvalid(group.controls.route)) {
+                          <small class="field-error" role="alert">Enter a route path.</small>
+                        }
+                      </div>
+
+                      <div class="field-group">
+                        <label [for]="'walkthrough-icon-' + i" class="field-label">Icon</label>
+                        <p-select
+                          [inputId]="'walkthrough-icon-' + i"
+                          formControlName="icon"
+                          [options]="iconOptions()"
+                          optionLabel="label"
+                          optionValue="value"
+                          [filter]="true"
+                          filterBy="label,value"
+                          appendTo="body"
+                          class="w-full"
+                        >
+                          <ng-template #selectedItem let-opt>
+                            @if (opt) {
+                              <span class="inline-flex items-center gap-2">
+                                <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                                <span>{{ opt.label }}</span>
+                              </span>
+                            }
+                          </ng-template>
+                          <ng-template #item let-opt>
+                            <span class="inline-flex items-center gap-2">
+                              <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
+                              <span>{{ opt.label }}</span>
+                            </span>
+                          </ng-template>
+                        </p-select>
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'walkthrough-summary-' + i" class="field-label">Summary</label>
+                      <input
+                        [id]="'walkthrough-summary-' + i"
+                        pInputText
+                        formControlName="summary"
+                        maxlength="500"
+                        placeholder="Short description of what this part of Meedo does."
+                      />
+                    </div>
+
+                    <div class="field-group">
+                      <label [for]="'walkthrough-steps-' + i" class="field-label">Step-by-step instructions</label>
+                      <textarea
+                        [id]="'walkthrough-steps-' + i"
+                        pTextarea
+                        formControlName="stepsText"
+                        rows="4"
+                        placeholder="Enter one instruction per line."
+                        class="w-full"
+                      ></textarea>
+                      <small class="field-hint">Enter one instruction per line. Blank lines are ignored.</small>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    </form>
+  }
+</app-page>

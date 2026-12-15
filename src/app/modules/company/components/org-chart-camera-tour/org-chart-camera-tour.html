@@ -1,0 +1,406 @@
+<div class="cam-tour" [class.cam-tour--zoomed]="!isOverview()">
+  <!-- Clean editorial header -->
+  <div class="cam-header">
+    <div class="min-w-0">
+      @if (isOverview()) {
+        <h1 class="cam-title">Our Organization</h1>
+        <p class="cam-subtitle">
+          {{ layout().nodes.length }} departments · {{ totalPeopleCount() }} team members — advancing 1 by 1 from leadership through every team.
+        </p>
+      } @else if (activeNode(); as node) {
+        @if (node.breadcrumb.length > 1) {
+          <div class="cam-crumbs">
+            @for (crumb of node.breadcrumb; track crumb; let last = $last) {
+              <span [class.text-heading]="last" [class.font-semibold]="last">{{ crumb }}</span>
+              @if (!last) {
+                <i class="pi pi-angle-right text-xs text-muted" aria-hidden="true"></i>
+              }
+            }
+          </div>
+        }
+        <h1 class="cam-title">{{ node.department.name }}</h1>
+      }
+    </div>
+
+    <div class="cam-header-actions">
+      @if (isOverview()) {
+        <button type="button" class="cam-action-btn" (click)="replayOverviewBuild()">
+          <i class="pi pi-replay text-xs" aria-hidden="true"></i>
+          <span>Replay build</span>
+        </button>
+      } @else {
+        <button type="button" class="cam-action-btn" (click)="jumpToStop(0)">
+          <i class="pi pi-th-large text-xs" aria-hidden="true"></i>
+          <span>Full Chart</span>
+        </button>
+      }
+
+      <span class="cam-counter ds-num">
+        @if (isOverview()) {
+          Overview
+        } @else if (activeStop(); as stop) {
+          Department {{ stop.departmentOrder }} / {{ layout().nodes.length }}
+        }
+      </span>
+    </div>
+  </div>
+
+  <!-- Open architectural stage (full width on overview, crisp 2-column split when zoomed — ZERO scrolling card!) -->
+  <div class="cam-stage" [class.cam-stage--split]="!isOverview()">
+    <div #cameraViewport class="cam-viewport" aria-label="Animated organization chart">
+      <div
+        class="cam-world"
+        [style.width.px]="layout().canvasWidth"
+        [style.height.px]="layout().canvasHeight"
+        [style.transform]="cameraTransform()"
+      >
+        @if (isOverview() && overviewReplayParity()) {
+          <!-- Replay parity branch A for 1-by-1 overview build -->
+          <svg
+            class="cam-edges"
+            [attr.width]="layout().canvasWidth"
+            [attr.height]="layout().canvasHeight"
+            [attr.viewBox]="'0 0 ' + layout().canvasWidth + ' ' + layout().canvasHeight"
+            aria-hidden="true"
+          >
+            @for (edge of layout().edges; track edge.id) {
+              <path
+                [attr.d]="edge.path"
+                pathLength="100"
+                class="cam-edge cam-edge--build"
+                [style.--reveal]="edge.revealOrder"
+              />
+            }
+          </svg>
+
+          <!-- Concentric sonar wave rings radiating from the zoomed department node -->
+          @if (activeNode(); as focusedNode) {
+            @if (spotlightParity()) {
+              <div
+                class="cam-node-sonar"
+                [style.left.px]="focusedNode.x"
+                [style.top.px]="focusedNode.y"
+                aria-hidden="true"
+              >
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--1"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--2"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--3"></span>
+              </div>
+            } @else {
+              <div
+                class="cam-node-sonar"
+                [style.left.px]="focusedNode.x"
+                [style.top.px]="focusedNode.y"
+                aria-hidden="true"
+              >
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--1"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--2"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--3"></span>
+              </div>
+            }
+          }
+
+          @for (node of layout().nodes; track node.id) {
+            <button
+              type="button"
+              class="cam-node cam-node--build"
+              [class.cam-node--root]="node.depth === 0 && (departments().length === 1 || node.department.children.length > 0)"
+              [style.--reveal]="node.revealOrder"
+              [style.left.px]="node.x - node.width / 2"
+              [style.top.px]="node.y - node.height / 2"
+              [style.width.px]="node.width"
+              [style.minHeight.px]="node.height"
+              (click)="jumpToStop(node.firstStopIndex)"
+            >
+              <div class="cam-node-avatars">
+                @if (primaryPerson(node.department); as head) {
+                  <img [src]="resolvePhoto(head.image)" [alt]="head.name" class="cam-node-photo" />
+                } @else {
+                  <span class="cam-node-fallback" aria-hidden="true"><i class="pi pi-users"></i></span>
+                }
+
+                @if (nodePreviewAvatars(node.department).length > 1) {
+                  <div class="cam-mini-stack" aria-hidden="true">
+                    @for (p of nodePreviewAvatars(node.department).slice(1); track p.memberId) {
+                      <img [src]="resolvePhoto(p.image)" alt="" class="cam-mini-photo" />
+                    }
+                  </div>
+                }
+              </div>
+
+              <span class="cam-node-name">{{ node.department.name }}</span>
+              <span class="cam-node-meta">
+                @if (primaryPerson(node.department); as head) {
+                  {{ head.name }}
+                } @else {
+                  {{ node.department.memberCount }} members
+                }
+              </span>
+              @if (isUserTeam(node.id)) {
+                <span class="cam-your-team">Your Team</span>
+              }
+            </button>
+          }
+        } @else {
+          <!-- Standard live branch (1-by-1 build on first entry, smooth pan & zoom on department stops) -->
+          <svg
+            class="cam-edges"
+            [attr.width]="layout().canvasWidth"
+            [attr.height]="layout().canvasHeight"
+            [attr.viewBox]="'0 0 ' + layout().canvasWidth + ' ' + layout().canvasHeight"
+            aria-hidden="true"
+          >
+            @for (edge of layout().edges; track edge.id) {
+              <path
+                [attr.d]="edge.path"
+                pathLength="100"
+                class="cam-edge"
+                [class.cam-edge--build]="isOverview()"
+                [class.cam-edge--lit]="isEdgeHighlighted(edge)"
+                [class.cam-edge--dim]="!isOverview() && !isEdgeHighlighted(edge)"
+                [style.--reveal]="edge.revealOrder"
+              />
+            }
+          </svg>
+
+          <!-- Concentric sonar wave rings radiating from the zoomed department node -->
+          @if (activeNode(); as focusedNode) {
+            @if (spotlightParity()) {
+              <div
+                class="cam-node-sonar"
+                [style.left.px]="focusedNode.x"
+                [style.top.px]="focusedNode.y"
+                aria-hidden="true"
+              >
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--1"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--2"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--3"></span>
+              </div>
+            } @else {
+              <div
+                class="cam-node-sonar"
+                [style.left.px]="focusedNode.x"
+                [style.top.px]="focusedNode.y"
+                aria-hidden="true"
+              >
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--1"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--2"></span>
+                <span class="cam-node-sonar-ring cam-node-sonar-ring--3"></span>
+              </div>
+            }
+          }
+
+          @for (node of layout().nodes; track node.id) {
+            <button
+              type="button"
+              class="cam-node"
+              [class.cam-node--build]="isOverview()"
+              [class.cam-node--root]="node.depth === 0 && (departments().length === 1 || node.department.children.length > 0)"
+              [class.cam-node--active]="isNodeActive(node.id)"
+              [class.cam-node--ancestor]="isNodeAncestor(node.id)"
+              [class.cam-node--dim]="!isOverview() && !isNodeActive(node.id) && !isNodeAncestor(node.id)"
+              [style.--reveal]="node.revealOrder"
+              [style.left.px]="node.x - node.width / 2"
+              [style.top.px]="node.y - node.height / 2"
+              [style.width.px]="node.width"
+              [style.minHeight.px]="node.height"
+              [attr.aria-pressed]="isNodeActive(node.id)"
+              (click)="jumpToStop(node.firstStopIndex)"
+            >
+              <div class="cam-node-avatars">
+                @if (primaryPerson(node.department); as head) {
+                  <img [src]="resolvePhoto(head.image)" [alt]="head.name" class="cam-node-photo" />
+                } @else {
+                  <span class="cam-node-fallback" aria-hidden="true"><i class="pi pi-users"></i></span>
+                }
+
+                @if (nodePreviewAvatars(node.department).length > 1) {
+                  <div class="cam-mini-stack" aria-hidden="true">
+                    @for (p of nodePreviewAvatars(node.department).slice(1); track p.memberId) {
+                      <img [src]="resolvePhoto(p.image)" alt="" class="cam-mini-photo" />
+                    }
+                  </div>
+                }
+              </div>
+
+              <span class="cam-node-name">{{ node.department.name }}</span>
+              <span class="cam-node-meta">
+                @if (primaryPerson(node.department); as head) {
+                  {{ head.name }}
+                } @else {
+                  {{ node.department.memberCount }} members
+                }
+              </span>
+              @if (isUserTeam(node.id)) {
+                <span class="cam-your-team">Your Team</span>
+              }
+            </button>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Right open-air 1-by-1 Editorial Person Spotlight (NO floating box, NO scrollbar!) -->
+    @if (activeNode(); as node) {
+      <section class="cam-feature" aria-label="Team member spotlight" aria-live="polite">
+        <div class="cam-feature-top">
+          <div class="flex flex-wrap items-center gap-2">
+            @if (activeStop(); as stop) {
+              @if (stop.personCount > 0) {
+                <span class="cam-pill cam-pill--cobalt ds-num">
+                  Member {{ stop.personIndex + 1 }} of {{ stop.personCount }}
+                </span>
+              }
+            }
+            @if (isUserTeam(node.id)) {
+              <span class="cam-pill cam-pill--solid">Your Team</span>
+            }
+          </div>
+
+          @if (node.department.description) {
+            <p class="cam-dept-desc">{{ node.department.description }}</p>
+          }
+        </div>
+
+        @if (activePerson(); as person) {
+          <div class="cam-spotlight-stage">
+            @if (spotlightParity()) {
+              <div class="cam-portrait-sonar" aria-hidden="true">
+                <span class="cam-portrait-sonar-ring cam-portrait-sonar-ring--1"></span>
+                <span class="cam-portrait-sonar-ring cam-portrait-sonar-ring--2"></span>
+              </div>
+              <div
+                class="cam-spotlight-body"
+                [class.cam-spotlight-body--forward]="direction() === 'forward'"
+                [class.cam-spotlight-body--backward]="direction() === 'backward'"
+              >
+              <figure class="cam-hero-frame">
+                <img [src]="resolvePhoto(person.image)" [alt]="person.name" class="cam-hero-photo" />
+              </figure>
+
+              <div class="cam-hero-copy">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                  @if (person.isLead) {
+                    <span class="cam-pill cam-pill--lead">Department Head</span>
+                  }
+                  @if (isCurrentUser(person)) {
+                    <span class="cam-pill cam-pill--cobalt">You</span>
+                  }
+                </div>
+
+                <div class="cam-name-mask">
+                  <h2 class="cam-hero-name">{{ person.name }}</h2>
+                </div>
+
+                @if (person.jobTitle) {
+                  <p class="cam-hero-role">{{ person.jobTitle }}</p>
+                }
+
+                <div class="cam-hero-rule" aria-hidden="true"></div>
+
+                @if (person.bio) {
+                  <p class="cam-hero-bio">{{ person.bio }}</p>
+                } @else {
+                  <p class="cam-hero-bio cam-hero-bio--muted">
+                    {{ fallbackBioLine() }}
+                  </p>
+                }
+              </div>
+            </div>
+            } @else {
+              <div class="cam-portrait-sonar" aria-hidden="true">
+                <span class="cam-portrait-sonar-ring cam-portrait-sonar-ring--1"></span>
+                <span class="cam-portrait-sonar-ring cam-portrait-sonar-ring--2"></span>
+              </div>
+              <div
+                class="cam-spotlight-body"
+                [class.cam-spotlight-body--forward]="direction() === 'forward'"
+                [class.cam-spotlight-body--backward]="direction() === 'backward'"
+              >
+              <figure class="cam-hero-frame">
+                <img [src]="resolvePhoto(person.image)" [alt]="person.name" class="cam-hero-photo" />
+              </figure>
+
+              <div class="cam-hero-copy">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                  @if (person.isLead) {
+                    <span class="cam-pill cam-pill--lead">Department Head</span>
+                  }
+                  @if (isCurrentUser(person)) {
+                    <span class="cam-pill cam-pill--cobalt">You</span>
+                  }
+                </div>
+
+                <div class="cam-name-mask">
+                  <h2 class="cam-hero-name">{{ person.name }}</h2>
+                </div>
+
+                @if (person.jobTitle) {
+                  <p class="cam-hero-role">{{ person.jobTitle }}</p>
+                }
+
+                <div class="cam-hero-rule" aria-hidden="true"></div>
+
+                @if (person.bio) {
+                  <p class="cam-hero-bio">{{ person.bio }}</p>
+                } @else {
+                  <p class="cam-hero-bio cam-hero-bio--muted">
+                    {{ fallbackBioLine() }}
+                  </p>
+                }
+              </div>
+            </div>
+            }
+          </div>
+
+          <!-- Zero-scroll teammate switcher strip -->
+          @if (activeDepartmentPeople().length > 1) {
+            <div class="cam-member-strip" role="group" [attr.aria-label]="node.department.name + ' team members'">
+              @for (item of activeDepartmentPeople(); track item.person.memberId) {
+                <button
+                  type="button"
+                  class="cam-member-chip"
+                  [class.cam-member-chip--active]="activeStop().index === item.stopIndex"
+                  [class.cam-member-chip--seen]="activeStop().index > item.stopIndex"
+                  [attr.aria-current]="activeStop().index === item.stopIndex ? 'step' : null"
+                  (click)="jumpToStop(item.stopIndex)"
+                >
+                  <img [src]="resolvePhoto(item.person.image)" [alt]="item.person.name" class="cam-chip-photo" />
+                  <span>{{ shortFirstName(item.person.name) }}</span>
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          <p class="cam-hero-bio cam-hero-bio--muted">No staff assigned to this department yet.</p>
+        }
+      </section>
+    }
+  </div>
+
+  <!-- Minimal department stop rail -->
+  <nav class="cam-stop-rail" aria-label="Organization departments">
+    <button
+      type="button"
+      class="cam-stop-chip"
+      [class.cam-stop-chip--active]="isOverview()"
+      [attr.aria-current]="isOverview() ? 'step' : null"
+      (click)="jumpToStop(0)"
+    >
+      <span>Full Chart</span>
+    </button>
+
+    @for (node of layout().nodes; track node.id) {
+      <button
+        type="button"
+        class="cam-stop-chip"
+        [class.cam-stop-chip--active]="isNodeActive(node.id)"
+        [class.cam-stop-chip--done]="isDepartmentCompleted(node)"
+        [attr.aria-current]="isNodeActive(node.id) ? 'step' : null"
+        (click)="jumpToStop(node.firstStopIndex)"
+      >
+        <span>{{ node.department.name }}</span>
+      </button>
+    }
+  </nav>
+</div>
