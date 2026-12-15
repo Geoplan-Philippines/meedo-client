@@ -7,6 +7,13 @@ import { environment } from '../../../environments/environment.dev';
 import { AuthUser } from './auth.types';
 import { isOrganizationAdmin } from './org-admin.guard';
 
+export interface PendingInvitation {
+  id: string;
+  organizationName: string;
+  role: string;
+  expiresAt: string;
+}
+
 export interface InvitationPreview {
   email: string;
   role: string;
@@ -143,6 +150,15 @@ export class AuthService {
       { newPassword },
       { withCredentials: true },
     );
+  }
+
+  getMyInvitations(): Observable<PendingInvitation[]> {
+    return this.http
+      .get<ApiResponse<PendingInvitation[]>>(
+        `${environment.apiBaseUrl}/admin/invitations/mine`,
+        { withCredentials: true },
+      )
+      .pipe(map((res) => res.data));
   }
 
   getInvitationPreview(invitationId: string): Observable<InvitationPreview> {

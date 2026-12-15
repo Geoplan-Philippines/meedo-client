@@ -1,0 +1,31 @@
+<main
+  class="flex min-h-dvh items-center justify-center bg-background px-6 py-12"
+  aria-labelledby="no-access-title"
+>
+  <div class="w-full max-w-md space-y-6 text-center">
+    <div class="space-y-3">
+      <div
+        class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-muted"
+        aria-hidden="true"
+      >
+        <i class="pi pi-lock text-2xl text-muted-color"></i>
+      </div>
+      <h1 id="no-access-title" class="text-2xl font-bold text-heading">
+        No access yet
+      </h1>
+      <p class="text-sm leading-6 text-body">
+        Your account isn't part of an organization yet.
+        Ask your admin to send you an invitation link.
+      </p>
+    </div>
+
+    <p-button
+      label="Sign out"
+      severity="secondary"
+      styleClass="w-full"
+      [loading]="isSigningOut()"
+      [disabled]="isSigningOut()"
+      (onClick)="signOut()"
+    />
+  </div>
+</main>

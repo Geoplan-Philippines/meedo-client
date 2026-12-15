@@ -16,7 +16,7 @@ describe('root redirect after session initialization', () => {
     const timekeeping = routes.find((route) => route.path === 'timekeeping')!;
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { isAuthenticated: authenticated } },
+        { provide: AuthService, useValue: { isAuthenticated: authenticated, organizationId: () => 'org-id' } },
         provideRouter([
           routes.find((route) => route.path === '')!,
           {
