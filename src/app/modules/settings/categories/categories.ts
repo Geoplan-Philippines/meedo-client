@@ -1,21 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
-import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 
 import { CATEGORIES_LIST, TicketCategoriesService } from '../../tickets/services/ticket-categories.service';
-import {
-  CreateTicketCategoryPayload,
-  TicketCategory,
-  UpdateTicketCategoryPayload,
-} from '../../tickets/models/ticket-categories.model';
+import { TicketCategoryStore } from '../../tickets/services/ticket-category-store';
+import { TicketCategory } from '../../tickets/models/ticket-categories.model';
+import { TicketCategoryDialog } from '../../tickets/ticket-category-dialog/ticket-category-dialog';
 
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
@@ -27,7 +23,6 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
-type DialogMode = 'create' | 'edit';
 
 @Component({
   selector: 'app-settings-categories',
@@ -38,16 +33,15 @@ type DialogMode = 'create' | 'edit';
     EmptyState,
     SkeletonModule,
     RouterLink,
-    ReactiveFormsModule,
     DatePipe,
     TableModule,
     ButtonModule,
     DialogModule,
     InputTextModule,
-    TextareaModule,
     TooltipModule,
     IconFieldModule,
     InputIconModule,
+    TicketCategoryDialog,
   ],
   templateUrl: './categories.html',
   styleUrl: './categories.css',
@@ -55,46 +49,25 @@ type DialogMode = 'create' | 'edit';
 })
 export class Categories {
   private readonly ticketCategoriesService = inject(TicketCategoriesService);
+  private readonly categoryStore = inject(TicketCategoryStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly list = injectListState(CATEGORIES_LIST);
+  /** Reloads on any category change, including ones pushed over the websocket from other users. */
   readonly categories = pagedList({
     params: () => this.list.query(),
     load: (query) => this.ticketCategoriesService.list(query),
     refreshOn: ['lookups'],
   });
-  /** Save and delete failures; load failures come from the list itself. */
+  /** Delete failures; load failures come from the list itself. */
   readonly error = signal<string | null>(null);
 
   readonly isDialogOpen = signal(false);
-  readonly dialogMode = signal<DialogMode>('create');
+  /** The category being edited; null when creating. */
   readonly editingCategory = signal<TicketCategory | null>(null);
-  readonly isSaving = signal(false);
 
   readonly categoryToDelete = signal<TicketCategory | null>(null);
   readonly isDeleting = signal(false);
-
-  readonly form = new FormGroup({
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
-    }),
-    description: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(255)],
-    }),
-  });
-
-  readonly formValue = toSignal(this.form.valueChanges, {
-    initialValue: this.form.getRawValue(),
-  });
-
-  readonly nameLength = computed(() => this.formValue()?.name?.length ?? 0);
-  readonly descriptionLength = computed(() => this.formValue()?.description?.length ?? 0);
-  readonly isFormInvalid = computed(() => {
-    this.formValue();
-    return this.form.invalid;
-  });
 
   constructor() {
     this.list.clampToTotal(this.categories);
@@ -110,83 +83,27 @@ export class Categories {
   }
 
   openCreate(): void {
-    this.dialogMode.set('create');
     this.editingCategory.set(null);
     this.error.set(null);
-    this.form.reset({ name: '', description: '' });
     this.isDialogOpen.set(true);
   }
 
   openEdit(category: TicketCategory): void {
-    this.dialogMode.set('edit');
     this.editingCategory.set(category);
     this.error.set(null);
-    this.form.reset({
-      name: category.name,
-      description: category.description ?? '',
-    });
     this.isDialogOpen.set(true);
   }
 
   closeDialog(): void {
-    if (this.isSaving()) return;
     this.isDialogOpen.set(false);
   }
 
-  save(): void {
-    if (this.form.invalid || this.isSaving()) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const value = this.form.getRawValue();
-    this.isSaving.set(true);
-    this.error.set(null);
-
-    if (this.dialogMode() === 'create') {
-      const payload: CreateTicketCategoryPayload = {
-        name: value.name,
-        description: value.description.trim(),
-      };
-      this.ticketCategoriesService
-        .create(payload)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            this.categories.reload();
-            this.isSaving.set(false);
-            this.isDialogOpen.set(false);
-          },
-          error: () => {
-            this.isSaving.set(false);
-            this.error.set('Couldn\'t create the category. Try again.');
-          },
-        });
-      return;
-    }
-
+  /** A new category may land on any page, so reload; an edit is patched in place. */
+  onSaved(saved: TicketCategory): void {
     const editing = this.editingCategory();
-    if (!editing) {
-      this.isSaving.set(false);
-      return;
-    }
-    const payload: UpdateTicketCategoryPayload = {
-      name: value.name,
-      description: value.description.trim(),
-    };
-    this.ticketCategoriesService
-      .update(editing.id, payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updated) => {
-          this.categories.updateRows((rows) => rows.map((c) => (c.id === updated.id ? updated : c)));
-          this.isSaving.set(false);
-          this.isDialogOpen.set(false);
-        },
-        error: () => {
-          this.isSaving.set(false);
-          this.error.set('Couldn\'t update the category. Try again.');
-        },
-      });
+    this.isDialogOpen.set(false);
+    if (editing) this.categories.updateRows((rows) => rows.map((row) => (row.id === saved.id ? saved : row)));
+    else this.categories.reload();
   }
 
   askDelete(category: TicketCategory): void {
@@ -208,6 +125,7 @@ export class Categories {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.categoryStore.remove(target.id);
           this.categories.reload();
           this.isDeleting.set(false);
           this.categoryToDelete.set(null);

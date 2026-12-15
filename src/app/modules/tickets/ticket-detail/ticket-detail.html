@@ -372,20 +372,24 @@
     }
   </p-popover>
 
-  <p-popover #categoryPop styleClass="detail-pop">
-    <ul class="pick-list pick-list--scroll" role="menu">
-      @for (c of categories(); track c.id) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.categoryId === c.id" (click)="setCategory(c); categoryPop.hide()">
-            <span class="pick-label">{{ c.name }}</span>
-            @if (ticket()?.categoryId === c.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
-          </button>
-        </li>
-      } @empty {
-        <li class="pick-empty">No categories</li>
-      }
-    </ul>
+  <p-popover #categoryPop styleClass="detail-pop" (onShow)="categoryMenu.reset()">
+    <app-ticket-category-menu
+      #categoryMenu
+      [categories]="categories()"
+      [selectedId]="ticket()?.categoryId ?? null"
+      [canCreate]="canManageCategories() && canEdit()"
+      [loading]="categoriesLoading()"
+      (picked)="setCategory($event); categoryPop.hide()"
+      (createRequested)="categoryPop.hide(); openCategoryCreate($event)"
+    />
   </p-popover>
+
+  <app-ticket-category-dialog
+    [visible]="categoryDialogOpen()"
+    [initialName]="categoryDialogName()"
+    (saved)="onCategorySaved($event)"
+    (closed)="categoryDialogOpen.set(false)"
+  />
 
   <p-popover #teamPop styleClass="detail-pop">
     <ul class="pick-list pick-list--scroll" role="menu">

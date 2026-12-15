@@ -17,6 +17,15 @@ export interface ActivityActor {
   } | null;
 }
 
+import { CommentMention } from './ticket-comment.model';
+
+/** The comment a COMMENTED entry refers to; null once that comment was deleted. */
+export interface ActivityComment {
+  id: string;
+  body: string;
+  mentions: CommentMention[];
+}
+
 export interface TicketActivity {
   id: string;
   ticketId: string;
@@ -24,5 +33,6 @@ export interface TicketActivity {
   actor: ActivityActor | null;
   type: TicketActivityType;
   meta: Record<string, unknown> | null;
+  comment?: ActivityComment | null;
   createdAt: string;
 }

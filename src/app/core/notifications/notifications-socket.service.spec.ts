@@ -14,6 +14,8 @@ import {
   PROJECT_REFRESH_DEBOUNCE_MS,
   TOAST_QUEUE_CAP,
 } from './notifications-socket.service';
+import { ApiCache } from '../http/api-cache';
+import { TicketCategoryEvent } from '../../modules/tickets/models/ticket-categories.model';
 
 const socket = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => void>(),
@@ -203,5 +205,23 @@ describe('notification socket and HTTP service', () => {
     );
     expect(service.unread()).toBe(3);
     log.mockRestore();
+  });
+  it('forwards organization category changes, refreshes lookups, and ignores malformed payloads', () => {
+    const invalidate = vi.spyOn(TestBed.inject(ApiCache), 'invalidate');
+    const events: TicketCategoryEvent[] = [];
+    service.categoryChanges.subscribe((event) => events.push(event));
+    const category = { id: 'example-category', name: 'Bug Fix', titlePrefix: 'BUG', organizationId: 'example-org', createdAt: '', updatedAt: '' };
+    socket.handlers.get('ticket-category:created')!(category);
+    socket.handlers.get('ticket-category:updated')!({ ...category, name: 'Bugs' });
+    socket.handlers.get('ticket-category:deleted')!({ id: 'example-category' });
+    socket.handlers.get('ticket-category:created')!({ id: 42 });
+    socket.handlers.get('ticket-category:deleted')!(null);
+    expect(events).toEqual([
+      { type: 'created', category },
+      { type: 'updated', category: { ...category, name: 'Bugs' } },
+      { type: 'deleted', id: 'example-category' },
+    ]);
+    expect(invalidate).toHaveBeenCalledTimes(3);
+    expect(invalidate).toHaveBeenCalledWith(['lookups']);
   });
 });

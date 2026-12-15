@@ -6,6 +6,7 @@ import { createAuthClient } from 'better-auth/client';
 import { environment } from '../../../environments/environment.dev';
 import { AuthUser } from './auth.types';
 import { isOrganizationAdmin } from './org-admin.guard';
+import { clearUserDrafts } from '../drafts/draft-storage';
 
 export interface PendingInvitation {
   id: string;
@@ -193,9 +194,12 @@ export class AuthService {
 
   /** The user's own sign-out: ends the session on the server, then here. */
   async logout(): Promise<void> {
+    const userId = this.currentUser()?.id;
     try {
       await this.client.signOut();
     } finally {
+      // Unsent drafts stay on a shared computer only until their owner signs out.
+      if (userId) clearUserDrafts(userId);
       this.clearLocalSession();
     }
   }

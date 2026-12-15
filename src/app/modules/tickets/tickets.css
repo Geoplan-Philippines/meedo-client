@@ -857,3 +857,60 @@
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
+
+/* ─── Compose: restored draft and title prefix preview ── */
+.compose-draft {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.compose-draft__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+  font-size: 0.8125rem;
+}
+
+.title-preview {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.title-preview__value {
+  color: var(--color-heading);
+  font-weight: 500;
+}
+
+/* The muted foreground keeps error text at AA contrast in both themes. */
+.title-preview--error { color: var(--color-muted-destructive-foreground); }
+
+/* ─── Edit dialog: category options ──────────────────── */
+.category-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.category-option__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-option__prefix {
+  flex-shrink: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.category-select-footer {
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--color-divider);
+}

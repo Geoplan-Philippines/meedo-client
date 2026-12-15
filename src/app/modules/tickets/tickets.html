@@ -284,6 +284,7 @@
   [style]="{ width: '640px', maxWidth: '94vw' }"
   [maximizable]="true"
   [draggable]="false"
+  [dismissableMask]="true"
   styleClass="ticket-compose"
 >
   <ng-template pTemplate="header">
@@ -294,6 +295,19 @@
   </ng-template>
 
   <form [formGroup]="ticketForm" class="compose-form" (ngSubmit)="saveTicket()">
+    @if (draftNotice(); as notice) {
+      <p-message severity="info" class="compose-draft" role="status">
+        <span class="compose-draft__body">
+          <span>
+            Draft restored.
+            @if (notice.hadAttachments) {
+              Attachments aren't kept in drafts, so add them again.
+            }
+          </span>
+          <p-button label="Discard" size="small" severity="secondary" [text]="true" ariaLabel="Discard draft" (onClick)="discardDraft()" />
+        </span>
+      </p-message>
+    }
     <!-- Plain-text title -->
     <input
       type="text"
@@ -311,6 +325,15 @@
 
     <app-input-feedback feedbackId="create-title-feedback" label="Title" [required]="true"
       [value]="ticketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="ticketForm.controls.title.touched" />
+    @if (composeTitlePreview(); as preview) {
+      <p class="title-preview" [class.title-preview--error]="composeTitleTooLong()" aria-live="polite">
+        @if (composeTitleTooLong()) {
+          With the prefix the title is {{ preview.length }} characters. Shorten it to {{ titleMaxLength }} or fewer.
+        } @else {
+          Saved as <span class="title-preview__value">{{ preview }}</span>
+        }
+      </p>
+    }
     <!-- Markdown body — WYSIWYG editor; type "/" for a block menu -->
     <app-markdown-editor
       class="compose-body"
@@ -620,30 +643,16 @@
   </div>
 </p-popover>
 
-<p-popover #categoryPop styleClass="filter-popover">
-  <div class="filter-menu">
-    <div class="filter-menu-header"><span class="filter-menu-title">Category</span></div>
-    <ul class="filter-list filter-list--scroll" role="menu">
-      @for (category of categories(); track category.id) {
-        <li>
-          <button
-            class="filter-option"
-            type="button"
-            role="menuitemradio"
-            [attr.aria-checked]="selectedCategory()?.id === category.id"
-            (click)="setCategoryValue(category.id); categoryPop.hide()"
-          >
-            <span class="option-label">{{ category.name }}</span>
-            @if (selectedCategory()?.id === category.id) {
-              <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
-            }
-          </button>
-        </li>
-      } @empty {
-        <li class="filter-empty">No categories yet</li>
-      }
-    </ul>
-  </div>
+<p-popover #categoryPop styleClass="filter-popover" (onShow)="categoryMenu.reset()">
+  <app-ticket-category-menu
+    #categoryMenu
+    [categories]="categories()"
+    [selectedId]="selectedCategory()?.id ?? null"
+    [canCreate]="canManageCategories()"
+    [loading]="categoriesLoading()"
+    (picked)="setCategoryValue($event.id); categoryPop.hide()"
+    (createRequested)="categoryPop.hide(); openCategoryCreate('compose', $event)"
+  />
 </p-popover>
 
 <p-popover #teamPop styleClass="filter-popover">
@@ -706,6 +715,15 @@
         [maxLength]="titleMaxLength" aria-describedby="edit-title-feedback" [attr.aria-invalid]="editTicketForm.controls.title.invalid && (editTicketForm.controls.title.dirty || editTicketForm.controls.title.touched)" />
       <app-input-feedback feedbackId="edit-title-feedback" label="Title" [required]="true"
         [value]="editTicketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="editTicketForm.controls.title.touched" />
+      @if (editTitlePreview(); as preview) {
+        <p class="title-preview" [class.title-preview--error]="editTitleTooLong()" aria-live="polite">
+          @if (editTitleTooLong()) {
+            With the new prefix the title is {{ preview.length }} characters. Shorten it to {{ titleMaxLength }} or fewer.
+          } @else {
+            New category, so it will be saved as <span class="title-preview__value">{{ preview }}</span>
+          }
+        </p>
+      }
     </div>
 
     <div class="form-field">
@@ -734,7 +752,33 @@
       </div>
       <div class="form-field">
         <label class="form-label" for="edit-ticket-category">Category</label>
-        <p-select inputId="edit-ticket-category" formControlName="categoryId" [options]="categories()" optionLabel="name" optionValue="id" placeholder="Select category" class="w-full" [loading]="isLoadingDropdowns()" appendTo="body" />
+        <p-select #editCategorySelect inputId="edit-ticket-category" formControlName="categoryId" [options]="categories()" optionLabel="name" optionValue="id"
+          placeholder="Select category" class="w-full" [loading]="categoriesLoading()" [filter]="true" filterBy="name,titlePrefix" [resetFilterOnHide]="true"
+          [showClear]="true" (onFilter)="editCategoryFilter.set($event.filter ?? '')" (onHide)="editCategoryFilter.set('')" appendTo="body">
+          <ng-template #item let-category>
+            <span class="category-option">
+              <span class="category-option__name">{{ category.name }}</span>
+              @if (category.titlePrefix) { <span class="category-option__prefix">[{{ category.titlePrefix }}]</span> }
+            </span>
+          </ng-template>
+          <ng-template #empty>
+            @if (canManageCategories()) { No categories yet. Create the first one below. } @else { No categories yet. Ask an organization owner or admin to add one. }
+          </ng-template>
+          <ng-template #emptyfilter>No categories match "{{ editCategoryFilter().trim() }}"</ng-template>
+          <ng-template #footer>
+            @if (canManageCategories()) {
+              <div class="category-select-footer">
+                <p-button
+                  [text]="true"
+                  size="small"
+                  icon="pi pi-plus"
+                  [label]="editCategoryNoMatch() ? 'Create &quot;' + editCategoryFilter().trim() + '&quot;' : 'Create category'"
+                  (onClick)="openCategoryCreate('edit', editCategoryNoMatch() ? editCategoryFilter().trim() : ''); editCategorySelect.hide()"
+                />
+              </div>
+            }
+          </ng-template>
+        </p-select>
       </div>
     </div>
 
@@ -928,3 +972,10 @@
     }
   </div>
 </p-popover>
+
+<app-ticket-category-dialog
+  [visible]="categoryDialogFor() !== null"
+  [initialName]="categoryDialogName()"
+  (saved)="onCategorySaved($event)"
+  (closed)="closeCategoryDialog()"
+/>

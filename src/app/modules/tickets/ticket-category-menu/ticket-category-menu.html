@@ -1,0 +1,65 @@
+@if (categories().length) {
+  <div class="cat-search">
+    <i class="pi pi-search" aria-hidden="true"></i>
+    <input
+      type="text"
+      placeholder="Search categories…"
+      aria-label="Search categories"
+      autocomplete="off"
+      [maxLength]="searchMaxLength"
+      [value]="search()"
+      (input)="onSearch($event)"
+      (keydown.enter)="onSearchEnter($event)"
+    />
+  </div>
+  @if (filtered().length) {
+    <ul class="cat-list" role="menu" aria-label="Categories">
+      @for (category of filtered(); track category.id) {
+        <li role="none">
+          <button
+            type="button"
+            class="cat-option"
+            role="menuitemradio"
+            [attr.aria-checked]="category.id === selectedId()"
+            (click)="picked.emit(category)"
+          >
+            <span class="cat-name">{{ category.name }}</span>
+            @if (category.titlePrefix) {
+              <span class="cat-prefix">[{{ category.titlePrefix }}]</span>
+            }
+            @if (category.id === selectedId()) {
+              <i class="pi pi-check cat-check" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="cat-note" role="status">No categories match "{{ term() }}"</p>
+  }
+  @if (canCreate()) {
+    <button type="button" class="cat-create" (click)="requestCreate()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span class="cat-name">
+        @if (noMatch()) {
+          Create "{{ term() }}"
+        } @else {
+          Create category
+        }
+      </span>
+    </button>
+  }
+} @else if (loading()) {
+  <p class="cat-note" role="status">Loading categories…</p>
+} @else {
+  <div class="cat-empty">
+    <span class="cat-empty-icon" aria-hidden="true"><i class="pi pi-tags"></i></span>
+    <p class="cat-empty-title">No categories yet</p>
+    @if (canCreate()) {
+      <p class="cat-empty-body">Group tickets and add a title prefix like [BUG].</p>
+      <p-button label="Create category" icon="pi pi-plus" size="small" (onClick)="createRequested.emit('')" />
+    } @else {
+      <p class="cat-empty-body">Ask an organization owner or admin to add categories.</p>
+    }
+  </div>
+}

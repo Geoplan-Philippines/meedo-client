@@ -1,0 +1,34 @@
+:host {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mention {
+  padding: 0 0.1875rem;
+  border-radius: 0.1875rem;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Your own name stands out a little more. */
+.mention--me {
+  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  color: var(--color-heading);
+}
+
+.link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link:hover { text-decoration-thickness: 2px; }
+
+.link:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

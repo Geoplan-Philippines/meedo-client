@@ -1,6 +1,11 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 
 import { Register } from './register';
+
+@Component({ selector: 'app-login-stub', template: '' })
+class LoginStub {}
 
 describe('Register', () => {
   let component: Register;
@@ -8,7 +13,8 @@ describe('Register', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Register]
+      imports: [Register],
+      providers: [provideRouter([{ path: 'auth/login', component: LoginStub }])],
     })
     .compileComponents();
 
@@ -17,7 +23,8 @@ describe('Register', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
+  it('sends visitors to the sign-in page', () => {
     expect(component).toBeTruthy();
+    expect(TestBed.inject(Router).url).toBe('/auth/login');
   });
 });

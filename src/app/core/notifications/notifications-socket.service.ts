@@ -17,9 +17,17 @@ import { AppNotification } from './notification.model';
 import { WorkspaceService } from '../../modules/clients/services/workspace.service';
 import { ProjectsService } from '../../modules/tickets/services/projects.service';
 import { ApiCache } from '../http/api-cache';
+import { TicketCategory, TicketCategoryEvent } from '../../modules/tickets/models/ticket-categories.model';
 
 export const TOAST_QUEUE_CAP = 5;
 export const PROJECT_REFRESH_DEBOUNCE_MS = 500;
+
+/** Organization-wide category changes the server pushes to every open tab. */
+export const TICKET_CATEGORY_SOCKET_EVENTS = {
+  created: 'ticket-category:created',
+  updated: 'ticket-category:updated',
+  deleted: 'ticket-category:deleted',
+} as const;
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsSocketService {
@@ -40,6 +48,8 @@ export class NotificationsSocketService {
   readonly toast = signal<AppNotification | null>(null);
   readonly incoming = new Subject<AppNotification>();
   readonly reads = new Subject<string | null>();
+  /** Ticket categories created, edited or deleted by anyone in the organization. */
+  readonly categoryChanges = new Subject<TicketCategoryEvent>();
 
   constructor() {
     effect(() => {
@@ -119,6 +129,18 @@ export class NotificationsSocketService {
       this.applyRead(id),
     );
     socket.on('notification:read-all', () => this.applyRead(null));
+    for (const type of ['created', 'updated'] as const) {
+      socket.on(TICKET_CATEGORY_SOCKET_EVENTS[type], (category: TicketCategory) => {
+        if (!isCategory(category)) return;
+        this.cache.invalidate(['lookups']);
+        this.categoryChanges.next({ type, category });
+      });
+    }
+    socket.on(TICKET_CATEGORY_SOCKET_EVENTS.deleted, (payload: { id?: unknown }) => {
+      if (typeof payload?.id !== 'string') return;
+      this.cache.invalidate(['lookups']);
+      this.categoryChanges.next({ type: 'deleted', id: payload.id });
+    });
   }
 
   dismissToast() {
@@ -186,4 +208,9 @@ export class NotificationsSocketService {
     );
     this.reads.next(id);
   }
+}
+
+function isCategory(value: unknown): value is TicketCategory {
+  const category = value as Partial<TicketCategory> | null;
+  return typeof category?.id === 'string' && typeof category.name === 'string';
 }
