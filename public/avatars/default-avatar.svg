@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Default employee portrait">
+  <defs>
+    <linearGradient id="studioBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#354B61" />
+      <stop offset="100%" stop-color="#223243" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#studioBg)" />
+  <circle cx="200" cy="176" r="68" fill="#B8C7D6" />
+  <path d="M72 440 C76 342 130 286 200 286 C270 286 324 342 328 440 L328 500 L72 500 Z" fill="#9FB2C5" />
+  <path d="M168 292 L200 340 L232 292" fill="none" stroke="#E6EFFA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+</svg>

@@ -25,10 +25,16 @@ export interface MemberDetails {
   teamId: string | null;
   /** The member's team, so the edit form can show it without loading every team. */
   team?: { id: string; name: string } | null;
+  jobTitle?: string | null;
+  bio?: string | null;
+  onboardingRequired?: boolean;
+  onboardingCompletedAt?: string | null;
+  isLead?: boolean;
   user: {
     id: string;
     name: string | null;
     email: string;
+    image?: string | null;
     employeeCode: string | null;
     biometricsId: string | null;
   };
@@ -66,6 +72,10 @@ export interface UpdateMemberPayload {
   biometricsId: string | null;
   teamId: string | null;
   role?: 'admin' | 'member';
+  jobTitle?: string | null;
+  image?: string | null;
+  isLead?: boolean;
+  resetOnboarding?: boolean;
 }
 
 export interface OnboardMemberResponse {
@@ -89,6 +99,7 @@ export interface InviteMemberPayload {
   role: InviteMemberRole;
   name?: string;
   teamId?: string;
+  jobTitle?: string;
 }
 
 export interface InviteMemberResponse {

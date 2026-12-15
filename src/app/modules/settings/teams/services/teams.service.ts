@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../../environments/environment.dev';
-import { CreateTeamPayload, Team, TeamMember } from '../models/teams.model';
+import { CreateTeamPayload, Team, TeamMember, UpdateTeamDetailsPayload } from '../models/teams.model';
 import { ApiResponse } from '../../../../shared/interface/api-response.interface';
 import { PaginatedApiResponse } from '../../../../shared/interface/paginated-response.interface';
 import { PageQuery, toHttpParams } from '../../../../shared/data/page-query';
@@ -68,6 +68,26 @@ export class TeamsService {
     return this.http.delete<ApiResponse<{ teamId: string; userId: string }>>(
       `${this.teamsUrl}/${teamId}/members/${userId}`,
     );
+  }
+
+  /** Update team metadata (name, parent department, description, welcome message, sort order). */
+  updateTeamDetails(teamId: string, payload: UpdateTeamDetailsPayload): Observable<Team> {
+    return this.http
+      .patch<ApiResponse<Team>>(`${this.teamsUrl}/${teamId}`, payload, {
+        withCredentials: true,
+      })
+      .pipe(map((res) => res.data));
+  }
+
+  /** Mark or unmark an assigned team member as a department head. */
+  setTeamMemberLead(teamId: string, userId: string, isLead: boolean): Observable<TeamMember> {
+    return this.http
+      .patch<ApiResponse<TeamMember>>(
+        `${this.teamsUrl}/${teamId}/members/${userId}`,
+        { isLead },
+        { withCredentials: true },
+      )
+      .pipe(map((res) => res.data));
   }
 
   createTeam(payload: CreateTeamPayload) {

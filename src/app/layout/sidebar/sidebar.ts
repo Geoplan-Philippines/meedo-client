@@ -77,6 +77,7 @@ export class Sidebar {
           ? [{ label: 'Users', route: '/settings/users', icon: 'pi-users' }]
           : []),
         { label: 'Teams', route: '/settings/teams', icon: 'pi-sitemap' },
+        { label: 'Company Guide', route: '/company', icon: 'pi-compass' },
         // Audit log is admin-only and opened occasionally, so it lives in Settings > Administration.
       ],
     },

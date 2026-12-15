@@ -1,0 +1,554 @@
+<p-toast />
+
+<app-page heading="Company Guide" [subtitle]="pageSubtitle()">
+  <p-button
+    pageActions
+    [label]="presentationActionLabel()"
+    icon="pi pi-play"
+    (onClick)="openPresentation()"
+  />
+
+  <p-tabs
+    pageTabs
+    [value]="activeTab()"
+    (valueChange)="setTab($event)"
+    [scrollable]="true"
+    [showNavigators]="false"
+  >
+    <p-tablist aria-label="Company Guide sections">
+      @for (tab of tabs; track tab.value) {
+        <p-tab [value]="tab.value">
+          <i [class]="tab.icon + ' mr-1.5'" aria-hidden="true"></i>
+          <span>{{ tab.label }}</span>
+        </p-tab>
+      }
+    </p-tablist>
+  </p-tabs>
+
+  @if (loading()) {
+    <div class="guide-loading" aria-busy="true" aria-label="Loading Company Guide">
+      <div class="flex items-center justify-between gap-4">
+        <p-skeleton width="18rem" height="2.25rem" />
+        <p-skeleton width="9rem" height="1.25rem" />
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <p-skeleton class="lg:col-span-2" width="100%" height="22rem" />
+        <p-skeleton width="100%" height="22rem" />
+      </div>
+    </div>
+  } @else if (error(); as errMsg) {
+    <p-message severity="error" styleClass="ds-message">
+      <span>{{ errMsg }}</span>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        size="small"
+        severity="danger"
+        [text]="true"
+        (onClick)="loadGuide()"
+      />
+    </p-message>
+  } @else if (guide(); as g) {
+    <div class="guide-content">
+      @switch (activeTab()) {
+        @case ('org-chart') {
+          <app-org-chart-tree
+            [departments]="g.orgChart"
+            [highlightTeamIds]="g.me.teamIds"
+          />
+        }
+
+        @case ('overview') {
+          <div class="guide-stack">
+            <section class="guide-overview-hero">
+              @if (g.organization.logo) {
+                <img
+                  [src]="g.organization.logo"
+                  [alt]="g.organization.name + ' logo'"
+                  class="guide-org-logo"
+                />
+              }
+              <div class="min-w-0">
+                <h2 class="guide-title">{{ g.content.welcomeHeadline }}</h2>
+                <p class="guide-lead">{{ g.content.welcomeSubheadline }}</p>
+              </div>
+            </section>
+
+            @if (g.content.ceoMessage) {
+              <article class="guide-letter">
+                <div class="flex items-start gap-3">
+                  <span class="guide-icon-box" aria-hidden="true">
+                    <i class="pi pi-comments"></i>
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-base font-semibold text-heading m-0">Message from Leadership</h3>
+                    <p class="guide-prose mt-2.5 mb-0">{{ g.content.ceoMessage }}</p>
+                    <footer class="mt-4 pt-3 border-t border-divider">
+                      <p class="text-sm font-semibold text-heading m-0">{{ g.content.ceoName }}</p>
+                      <p class="text-xs text-muted m-0 mt-0.5">{{ g.content.ceoTitle }}</p>
+                    </footer>
+                  </div>
+                </div>
+              </article>
+            }
+
+            @if (g.content.companyStory) {
+              <section>
+                <h3 class="guide-section-heading">Our Story</h3>
+                <p class="guide-prose mt-2 mb-0">{{ g.content.companyStory }}</p>
+              </section>
+            }
+
+            @if (g.content.mission || g.content.vision) {
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                @if (g.content.mission) {
+                  <article class="guide-panel">
+                    <div class="flex items-center gap-2.5">
+                      <span class="guide-icon-box" aria-hidden="true">
+                        <i class="pi pi-compass"></i>
+                      </span>
+                      <h3 class="text-base font-semibold text-heading m-0">Mission</h3>
+                    </div>
+                    <p class="text-sm text-body leading-relaxed m-0 mt-3">{{ g.content.mission }}</p>
+                  </article>
+                }
+
+                @if (g.content.vision) {
+                  <article class="guide-panel">
+                    <div class="flex items-center gap-2.5">
+                      <span class="guide-icon-box" aria-hidden="true">
+                        <i class="pi pi-eye"></i>
+                      </span>
+                      <h3 class="text-base font-semibold text-heading m-0">Vision</h3>
+                    </div>
+                    <p class="text-sm text-body leading-relaxed m-0 mt-3">{{ g.content.vision }}</p>
+                  </article>
+                }
+              </div>
+            }
+
+            @if (g.content.coreValues.length > 0) {
+              <section>
+                <h3 class="guide-section-heading">Core Values</h3>
+                <div class="guide-values-grid mt-3">
+                  @for (val of g.content.coreValues; track val.id) {
+                    <article class="guide-value-item">
+                      <span class="guide-icon-box" aria-hidden="true">
+                        <i [class]="iconClass(val.icon, 'pi-verified')"></i>
+                      </span>
+                      <div class="min-w-0">
+                        <h4 class="text-sm font-semibold text-heading m-0">{{ val.title }}</h4>
+                        <p class="text-sm text-body leading-relaxed m-0 mt-1">{{ val.description }}</p>
+                      </div>
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+        }
+
+        @case ('my-team') {
+          <div class="guide-stack">
+            <section class="guide-panel flex flex-col gap-3" aria-label="Your profile">
+              <div class="flex flex-wrap items-center justify-between gap-3.5">
+                <div class="flex flex-wrap items-center gap-3.5 min-w-0 flex-1">
+                  <img
+                    [src]="resolvePhoto(g.me.image)"
+                    [alt]="g.me.name"
+                    class="guide-avatar-img guide-avatar-img--xl"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="text-base font-semibold text-heading m-0">{{ g.me.name }}</h2>
+                      @if (g.me.onboardingCompletedAt) {
+                        <span class="guide-pill guide-pill--success">
+                          Orientation completed {{ g.me.onboardingCompletedAt | date: 'mediumDate' }}
+                        </span>
+                      }
+                    </div>
+                    <p class="text-sm text-body m-0 mt-0.5">
+                      {{ g.me.jobTitle || g.me.role }} · <span class="text-muted">{{ g.me.email }}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <a routerLink="/settings/profile" class="no-underline">
+                  <p-button
+                    label="Edit profile"
+                    icon="pi pi-user-edit"
+                    severity="secondary"
+                    size="small"
+                    [outlined]="true"
+                  />
+                </a>
+              </div>
+
+              @if (g.me.bio) {
+                <p class="text-sm text-body leading-relaxed m-0 pt-3 border-t border-divider">
+                  {{ g.me.bio }}
+                </p>
+              } @else {
+                <p class="text-xs text-muted m-0 pt-3 border-t border-divider">
+                  Update your photo, display name, short bio, or password in
+                  <a routerLink="/settings/profile" class="guide-link">Settings → My profile</a>.
+                </p>
+              }
+            </section>
+
+            @if (g.myTeams.length === 0) {
+              <div class="guide-panel">
+                <app-empty-state
+                  icon="pi pi-users"
+                  heading="No department assigned yet"
+                  description="You haven't been assigned to a department yet — explore the Org Chart or ask Admin to assign your team."
+                >
+                  <p-button
+                    class="mt-3"
+                    label="View Org Chart"
+                    icon="pi pi-sitemap"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="setTab('org-chart')"
+                  />
+                </app-empty-state>
+              </div>
+            } @else {
+              @for (team of g.myTeams; track team.id) {
+                <article class="guide-panel flex flex-col gap-5">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 class="text-lg font-semibold text-heading m-0">{{ team.name }}</h2>
+                      @if (team.description) {
+                        <p class="text-sm text-body m-0 mt-1">{{ team.description }}</p>
+                      }
+                    </div>
+                    <span class="guide-pill guide-pill--neutral ds-num">
+                      {{ team.memberCount }} {{ team.memberCount === 1 ? 'member' : 'members' }}
+                    </span>
+                  </div>
+
+                  @if (team.welcomeMessage) {
+                    <div class="guide-callout">
+                      <i class="pi pi-comment text-primary text-sm shrink-0 mt-0.5" aria-hidden="true"></i>
+                      <p class="text-sm text-body leading-relaxed m-0">{{ team.welcomeMessage }}</p>
+                    </div>
+                  }
+
+                  @if (team.leads.length > 0) {
+                    <div class="pt-4 border-t border-divider">
+                      <h3 class="text-xs font-semibold text-heading m-0 mb-3">
+                        {{ team.leads.length === 1 ? 'Department Head' : 'Department Heads' }}
+                      </h3>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        @for (lead of team.leads; track lead.memberId) {
+                          <div class="flex items-start gap-3">
+                            <img [src]="resolvePhoto(lead.image)" [alt]="lead.name" class="guide-avatar-img" />
+                            <div class="min-w-0 flex-1">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-sm font-semibold text-heading">{{ lead.name }}</span>
+                                <span class="guide-pill guide-pill--info">Department Head</span>
+                                @if (lead.memberId === g.me.memberId) {
+                                  <span class="guide-pill guide-pill--primary">You</span>
+                                }
+                              </div>
+                              @if (lead.jobTitle) {
+                                <p class="text-xs text-body m-0 mt-0.5">{{ lead.jobTitle }}</p>
+                              }
+                              @if (lead.email) {
+                                <a [href]="'mailto:' + lead.email" class="guide-link text-xs">{{ lead.email }}</a>
+                              }
+                              @if (lead.bio) {
+                                <p class="text-xs text-muted leading-relaxed m-0 mt-1">{{ lead.bio }}</p>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  @if (nonLeadMembers(team).length > 0) {
+                    <div class="pt-4 border-t border-divider">
+                      <h3 class="text-xs font-semibold text-heading m-0 mb-3">
+                        Team Members <span class="ds-num text-muted font-normal">({{ nonLeadMembers(team).length }})</span>
+                      </h3>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @for (member of nonLeadMembers(team); track member.memberId) {
+                          <div class="flex items-start gap-3">
+                            <img [src]="resolvePhoto(member.image)" [alt]="member.name" class="guide-avatar-img" />
+                            <div class="min-w-0 flex-1">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-sm font-medium text-heading">{{ member.name }}</span>
+                                @if (member.memberId === g.me.memberId) {
+                                  <span class="guide-pill guide-pill--primary">You</span>
+                                }
+                              </div>
+                              @if (member.jobTitle) {
+                                <p class="text-xs text-body m-0 mt-0.5">{{ member.jobTitle }}</p>
+                              }
+                              @if (member.bio) {
+                                <p class="text-xs text-muted leading-relaxed m-0 mt-1">{{ member.bio }}</p>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </article>
+              }
+            }
+          </div>
+        }
+
+        @case ('rules-schedule') {
+          <div class="guide-stack">
+            <section class="flex flex-col gap-5 pb-6 border-b border-divider" aria-label="Your schedule and attendance policy">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="guide-section-heading">
+                    {{ g.attendanceSummary.schedule?.name || 'Weekly Work Schedule' }}
+                  </h2>
+                  @if (!g.attendanceSummary.schedule) {
+                    <p class="text-xs text-muted m-0 mt-0.5">
+                      No schedule assigned yet. Contact Admin to assign a work schedule.
+                    </p>
+                  }
+                </div>
+                @if (g.attendanceSummary.schedule; as sched) {
+                  <span class="guide-pill guide-pill--primary">
+                    {{ scheduleSourceLabel(sched.source) }}
+                  </span>
+                }
+              </div>
+
+              @if (sortedScheduleDays().length > 0) {
+                <div class="guide-schedule-strip" role="list" aria-label="Weekly schedule days">
+                  @for (day of sortedScheduleDays(); track day.dayOfWeek) {
+                    <div
+                      role="listitem"
+                      class="guide-day-cell"
+                      [class.guide-day-cell--rest]="!day.isWorkingDay"
+                    >
+                      <span class="text-xs font-semibold text-heading">{{ dayShort(day.dayOfWeek) }}</span>
+                      @if (day.isWorkingDay) {
+                        @if (day.shift; as shift) {
+                          <span class="ds-num text-xs font-medium text-heading mt-1">
+                            {{ shiftTime(shift.startTime) }} – {{ shiftTime(shift.endTime) }}
+                          </span>
+                          @if (shift.isFlexible) {
+                            <span class="text-[0.6875rem] text-muted">Flexible</span>
+                          }
+                        } @else {
+                          <span class="text-xs text-body mt-1">Working day</span>
+                        }
+                        <span [class]="'guide-pill mt-2 ' + expectedSourceTone(day.expectedSource)">
+                          {{ expectedSourceText(day.expectedSource) }}
+                        </span>
+                      } @else {
+                        <span class="text-xs text-muted mt-1">Rest day</span>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (g.attendanceSummary.policy; as policy) {
+                <div class="pt-4 border-t border-divider">
+                  <h3 class="text-xs font-semibold text-heading m-0 mb-3">Attendance Policy Terms</h3>
+                  <dl class="guide-policy-dl">
+                    <div class="guide-policy-row">
+                      <dt>Standard Hours</dt>
+                      <dd class="ds-num">
+                        {{ policy.standardHoursPerDay }} hrs/day · {{ policy.standardHoursPerWeek }} hrs/week
+                      </dd>
+                    </div>
+                    <div class="guide-policy-row">
+                      <dt>Grace Period</dt>
+                      <dd class="ds-num">{{ policy.graceMinutes }} min</dd>
+                    </div>
+                    <div class="guide-policy-row">
+                      <dt>Lunch Break</dt>
+                      <dd class="ds-num">
+                        {{ policy.lunchMinutes }} min ({{ policy.lunchIsPaid ? 'Paid' : 'Unpaid' }})
+                      </dd>
+                    </div>
+                    <div class="guide-policy-row">
+                      <dt>Overtime</dt>
+                      <dd class="ds-num">
+                        After {{ policy.overtimeAfterHoursPerDay }} hrs · {{ policy.overtimeMultiplier }}×
+                      </dd>
+                    </div>
+                    <div class="guide-policy-row">
+                      <dt>Rest Day Rate</dt>
+                      <dd class="ds-num">{{ policy.restDayMultiplier }}×</dd>
+                    </div>
+                    <div class="guide-policy-row">
+                      <dt>Night Differential</dt>
+                      <dd class="ds-num">
+                        {{ policy.nightDifferentialMultiplier }}× ({{ shiftTime(policy.nightDifferentialStart) }} – {{ shiftTime(policy.nightDifferentialEnd) }})
+                      </dd>
+                    </div>
+                    <div class="guide-policy-row">
+                      <dt>Timezone</dt>
+                      <dd>{{ policy.timezone }}</dd>
+                    </div>
+                  </dl>
+                </div>
+              }
+
+              @if (g.attendanceSummary.upcomingHolidays.length > 0) {
+                <div class="pt-4 border-t border-divider">
+                  <h3 class="text-xs font-semibold text-heading m-0 mb-2.5">Upcoming Holidays</h3>
+                  <div class="flex flex-wrap gap-2">
+                    @for (holiday of g.attendanceSummary.upcomingHolidays; track holiday.id) {
+                      <span class="guide-holiday-chip">
+                        <i class="pi pi-calendar text-xs text-primary" aria-hidden="true"></i>
+                        <span class="ds-num font-medium text-heading">{{ holiday.date | date: 'MMM d' }}</span>
+                        <span class="text-body">{{ holiday.name }}</span>
+                        <span class="text-muted text-[0.6875rem]">({{ holidayTypeLabel(holiday.type) }})</span>
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </section>
+
+            <section>
+              <h2 class="guide-section-heading">Workplace Rules &amp; Policies</h2>
+              @if (g.content.rules.length === 0) {
+                <div class="guide-panel mt-3">
+                  <app-empty-state
+                    icon="pi pi-shield"
+                    heading="No company rules published yet"
+                    description="Workplace rules configured in Settings will appear here."
+                  />
+                </div>
+              } @else {
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-3">
+                  @for (rule of g.content.rules; track rule.id) {
+                    <article class="guide-panel flex flex-col gap-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="guide-icon-box" aria-hidden="true">
+                            <i [class]="iconClass(rule.icon, 'pi-shield')"></i>
+                          </span>
+                          <h3 class="text-base font-semibold text-heading m-0">{{ rule.title }}</h3>
+                        </div>
+                        @if (rule.category) {
+                          <span class="guide-pill guide-pill--neutral shrink-0">{{ rule.category }}</span>
+                        }
+                      </div>
+                      <p class="text-sm text-body leading-relaxed m-0">{{ rule.summary }}</p>
+                      @if (rule.points.length > 0) {
+                        <ul class="guide-bullet-list">
+                          @for (point of rule.points; track $index) {
+                            <li>{{ point }}</li>
+                          }
+                        </ul>
+                      }
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        }
+
+        @case ('benefits') {
+          <div class="guide-stack">
+            @if (g.content.benefits.length === 0) {
+              <div class="guide-panel">
+                <app-empty-state
+                  icon="pi pi-heart"
+                  heading="No benefits listed yet"
+                  description="Contact HR or Admin for details about company benefits and perks."
+                />
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                @for (benefit of g.content.benefits; track benefit.id) {
+                  <article class="guide-panel flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="guide-icon-box" aria-hidden="true">
+                          <i [class]="iconClass(benefit.icon, 'pi-heart')"></i>
+                        </span>
+                        <h2 class="text-base font-semibold text-heading m-0">{{ benefit.title }}</h2>
+                      </div>
+                      @if (benefit.category) {
+                        <span class="guide-pill guide-pill--primary shrink-0">{{ benefit.category }}</span>
+                      }
+                    </div>
+
+                    <p class="text-sm text-body leading-relaxed m-0">{{ benefit.description }}</p>
+
+                    @if (benefit.highlights.length > 0) {
+                      <ul class="guide-check-list mt-1">
+                        @for (highlight of benefit.highlights; track $index) {
+                          <li>
+                            <i class="pi pi-check text-muted-success-foreground text-xs shrink-0 mt-1" aria-hidden="true"></i>
+                            <span>{{ highlight }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @case ('meedo-guide') {
+          <div class="guide-stack">
+            @if (g.content.walkthroughSteps.length === 0) {
+              <div class="guide-panel">
+                <app-empty-state
+                  icon="pi pi-compass"
+                  heading="No Meedo walkthrough steps yet"
+                  description="Workflow guides configured in Settings will appear here."
+                />
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                @for (item of g.content.walkthroughSteps; track item.id) {
+                  <article class="guide-panel flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center gap-2.5">
+                        <span class="guide-icon-box" aria-hidden="true">
+                          <i [class]="iconClass(item.icon, 'pi-compass')"></i>
+                        </span>
+                        <h2 class="text-base font-semibold text-heading m-0">{{ item.title }}</h2>
+                      </div>
+                      <p class="text-sm text-body leading-relaxed m-0 mt-2.5">{{ item.summary }}</p>
+
+                      @if (item.steps.length > 0) {
+                        <ol class="guide-numbered-list mt-3">
+                          @for (stepLine of item.steps; track $index) {
+                            <li>{{ stepLine }}</li>
+                          }
+                        </ol>
+                      }
+                    </div>
+
+                    @if (item.route) {
+                      <div class="pt-3 border-t border-divider">
+                        <a [routerLink]="item.route" class="guide-route-link">
+                          <span>{{ walkthroughLinkLabel(item.route) }}</span>
+                          <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
+                        </a>
+                      </div>
+                    }
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</app-page>

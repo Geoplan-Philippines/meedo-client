@@ -14,6 +14,10 @@ export interface OrgMember {
   role: string;
   createdAt: string;
   displayName: string;
+  jobTitle?: string | null;
+  onboardingRequired?: boolean;
+  onboardingCompletedAt?: string | null;
+  onboardingDismissedAt?: string | null;
   user: {
     id: string;
     name: string | null;
@@ -21,7 +25,7 @@ export interface OrgMember {
     image: string | null;
   };
   /** Teams this member belongs to, alphabetically sorted. Present when fetched from the member listing. */
-  teams?: { id: string; name: string }[];
+  teams?: { id: string; name: string; isLead?: boolean }[];
   /** Client deployments the person is on today. Present when fetched from the member listing. */
   deployments?: MemberDeployment[];
 }
@@ -63,13 +67,17 @@ interface RawMember {
   organizationId: string;
   role: string;
   createdAt: string;
+  jobTitle?: string | null;
+  onboardingRequired?: boolean;
+  onboardingCompletedAt?: string | null;
+  onboardingDismissedAt?: string | null;
   deployments?: MemberDeployment[];
   user: {
     id: string;
     name: string | null;
     email: string;
     image: string | null;
-    teamMembers?: { team: { id: string; name: string } }[];
+    teamMembers?: { isLead?: boolean; team: { id: string; name: string } }[];
   };
 }
 
@@ -105,7 +113,10 @@ function toOrgMember(raw: RawMember): OrgMember {
   return {
     ...raw,
     user: restUser,
-    teams: (teamMembers ?? []).map((tm) => tm.team),
+    teams: (teamMembers ?? []).map((tm) => ({
+      ...tm.team,
+      ...(tm.isLead !== undefined ? { isLead: tm.isLead } : {}),
+    })),
     displayName: raw.user?.name || raw.user?.email || raw.id,
   };
 }

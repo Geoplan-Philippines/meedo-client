@@ -186,6 +186,18 @@ export class AuthService {
     }
   }
 
+  /** Updates the in-memory session user's display name or avatar URL immediately. */
+  patchCurrentUser(patch: { name?: string; image?: string | null }): void {
+    this._session.update((current) =>
+      current ? { ...current, user: { ...current.user, ...patch } } : current,
+    );
+  }
+
+  /** Updates the in-memory session user's avatar URL immediately after a photo change. */
+  updateCurrentUserImage(image: string | null): void {
+    this.patchCurrentUser({ image });
+  }
+
   /** Forgets the session in this tab only. The server session is left alone. */
   clearLocalSession(): void {
     this._session.set(null);

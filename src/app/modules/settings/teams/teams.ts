@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
+import { of, switchMap } from 'rxjs';
 
 import { TableModule } from 'primeng/table';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
@@ -10,6 +11,12 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { SelectModule } from 'primeng/select';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -18,9 +25,12 @@ import { InputIconModule } from 'primeng/inputicon';
 import { MessageModule } from 'primeng/message';
 import { TEAMS_LIST, TeamsService } from './services/teams.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { MemberDirectoryService, OrgMember } from '../../../core/members/member-directory.service';
 import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
-import { Team } from './models/teams.model';
+import { pagedSearch } from '../../../shared/data/paged-search';
+import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
+import { Team, TeamMember, UpdateTeamDetailsPayload } from './models/teams.model';
 
 @Component({
   selector: 'app-teams',
@@ -32,12 +42,19 @@ import { Team } from './models/teams.model';
     ButtonModule,
     DialogModule,
     InputTextModule,
+    TextareaModule,
+    SelectModule,
+    ToggleSwitchModule,
+    TooltipModule,
+    SkeletonModule,
+    TagModule,
     ConfirmDialogModule,
     ToastModule,
     IconFieldModule,
     InputIconModule,
     MessageModule,
     DatePipe,
+    FormsModule,
     ReactiveFormsModule,
   ],
   providers: [ConfirmationService, MessageService],
@@ -47,6 +64,7 @@ import { Team } from './models/teams.model';
 })
 export class Teams {
   private readonly teamsService = inject(TeamsService);
+  private readonly memberDirectory = inject(MemberDirectoryService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -65,11 +83,56 @@ export class Teams {
   readonly selectedTeam = signal<Team | null>(null);
   readonly isAdmin = this.authService.isAdmin;
 
+  // Parent department picker options (loaded when Create/Edit dialog opens)
+  readonly parentTeamSearch = pagedSearch<Team>({
+    fetch: (query) => this.teamsService.list({ ...query, sortField: 'name', sortOrder: 'asc' }),
+  });
+  private readonly currentParentTeam = signal<{ id: string; name: string } | null>(null);
+  readonly parentTeamOptions = computed(() => {
+    const editingId = this.isEditing() ? this.selectedTeam()?.id : null;
+    const current = this.currentParentTeam();
+    const found = this.parentTeamSearch.items().filter((t) => t.id !== editingId);
+    if (current && current.id !== editingId && !found.some((t) => t.id === current.id)) {
+      return [current, ...found];
+    }
+    return found;
+  });
+
   readonly teamForm = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required],
+      validators: [Validators.required, Validators.maxLength(100)],
     }),
+    parentTeamId: new FormControl<string | null>(null),
+    sortOrder: new FormControl<number>(0, { nonNullable: true }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
+    welcomeMessage: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(1000)],
+    }),
+  });
+
+  // Members & Heads dialog state
+  readonly membersDialogVisible = signal(false);
+  readonly membersDialogTeam = signal<Team | null>(null);
+  readonly teamMembers = signal<TeamMember[]>([]);
+  readonly membersLoading = signal(false);
+  readonly membersError = signal<string | null>(null);
+  readonly togglingLeadUserId = signal<string | null>(null);
+  readonly removingMemberUserId = signal<string | null>(null);
+  readonly addingMember = signal(false);
+  readonly selectedMemberUserId = signal<string | null>(null);
+
+  readonly orgMemberSearch = pagedSearch<OrgMember>({
+    fetch: (query) => this.memberDirectory.list({ ...query, sortField: 'name', sortOrder: 'asc' }),
+  });
+
+  readonly availableOrgMembers = computed(() => {
+    const existingIds = new Set(this.teamMembers().map((m) => m.userId));
+    return this.orgMemberSearch.items().filter((m) => !existingIds.has(m.userId));
   });
 
   constructor() {
@@ -84,19 +147,41 @@ export class Teams {
     this.teams.reload();
   }
 
+  formatLeads(team: Team): string {
+    const leads = team.leads ?? [];
+    if (leads.length === 0) return '';
+    return leads.map((lead) => lead.name || lead.email).join(', ');
+  }
+
   openCreateDialog(): void {
     this.isEditing.set(false);
     this.selectedTeam.set(null);
+    this.currentParentTeam.set(null);
     this.isSaving.set(false);
-    this.teamForm.reset({ name: '' });
+    this.teamForm.reset({
+      name: '',
+      parentTeamId: null,
+      sortOrder: 0,
+      description: '',
+      welcomeMessage: '',
+    });
+    this.parentTeamSearch.open();
     this.dialogVisible.set(true);
   }
 
   openEditDialog(team: Team): void {
     this.isEditing.set(true);
     this.selectedTeam.set(team);
+    this.currentParentTeam.set(team.parentTeam ?? null);
     this.isSaving.set(false);
-    this.teamForm.patchValue({ name: team.name });
+    this.teamForm.reset({
+      name: team.name,
+      parentTeamId: team.parentTeamId ?? null,
+      sortOrder: team.sortOrder ?? 0,
+      description: team.description ?? '',
+      welcomeMessage: team.welcomeMessage ?? '',
+    });
+    this.parentTeamSearch.open();
     this.dialogVisible.set(true);
   }
 
@@ -122,16 +207,44 @@ export class Teams {
       return;
     }
 
+    const trimmedName = formValue.name.trim();
+    const trimmedDescription = formValue.description.trim();
+    const trimmedWelcome = formValue.welcomeMessage.trim();
+    const sortOrder = Number.isFinite(Number(formValue.sortOrder)) ? Math.trunc(Number(formValue.sortOrder)) : 0;
+    const parentTeamId = formValue.parentTeamId ?? null;
+
+    const metadataPayload: UpdateTeamDetailsPayload = {
+      parentTeamId,
+      description: trimmedDescription || null,
+      welcomeMessage: trimmedWelcome || null,
+      sortOrder,
+    };
+
+    const hasMetadata =
+      parentTeamId !== null ||
+      trimmedDescription.length > 0 ||
+      trimmedWelcome.length > 0 ||
+      sortOrder !== 0;
+
     const selectedTeam = this.selectedTeam();
 
     const request$ = this.isEditing() && selectedTeam
-      ? this.teamsService.updateTeam(selectedTeam.id, {
-          name: formValue.name.trim(),
+      ? this.teamsService.updateTeamDetails(selectedTeam.id, {
+          name: trimmedName,
+          ...metadataPayload,
         })
-      : this.teamsService.createTeam({
-          name: formValue.name.trim(),
-          organizationId,
-        });
+      : this.teamsService
+          .createTeam({
+            name: trimmedName,
+            organizationId,
+          })
+          .pipe(
+            switchMap((created) =>
+              hasMetadata
+                ? this.teamsService.updateTeamDetails(created.id, metadataPayload)
+                : of(created),
+            ),
+          );
 
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
@@ -143,12 +256,12 @@ export class Teams {
         this.isSaving.set(false);
         this.loadTeams();
       },
-      error: (err) => {
+      error: (err: unknown) => {
         console.error('Error saving team:', err);
         this.messageService.add({
           severity: 'error',
           summary: 'Team not saved',
-          detail: 'Try again.',
+          detail: apiErrorMessage(err, 'Try again.'),
         });
         this.isSaving.set(false);
       },
@@ -178,14 +291,140 @@ export class Teams {
           this.isDeleting.set(false);
           this.loadTeams();
         },
-        error: (err) => {
+        error: (err: unknown) => {
           console.error('Error deleting team:', err);
           this.messageService.add({
             severity: 'error',
             summary: 'Team not deleted',
-            detail: 'Try again.',
+            detail: apiErrorMessage(err, 'Try again.'),
           });
           this.isDeleting.set(false);
+        },
+      });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Members & Heads management dialog
+  // ---------------------------------------------------------------------------
+
+  openMembersDialog(team: Team): void {
+    this.membersDialogTeam.set(team);
+    this.selectedMemberUserId.set(null);
+    this.membersError.set(null);
+    this.membersDialogVisible.set(true);
+    this.orgMemberSearch.open();
+    this.loadSelectedTeamMembers(team.id);
+  }
+
+  closeMembersDialog(): void {
+    if (this.addingMember() || this.togglingLeadUserId() || this.removingMemberUserId()) return;
+    this.membersDialogVisible.set(false);
+    this.membersDialogTeam.set(null);
+    this.teamMembers.set([]);
+    this.selectedMemberUserId.set(null);
+  }
+
+  loadSelectedTeamMembers(teamId: string): void {
+    this.membersLoading.set(true);
+    this.membersError.set(null);
+    this.teamsService
+      .listTeamMembers(teamId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (members) => {
+          this.teamMembers.set(members);
+          this.membersLoading.set(false);
+        },
+        error: (err: unknown) => {
+          this.membersError.set(apiErrorMessage(err, 'Could not load team members. Try again.'));
+          this.membersLoading.set(false);
+        },
+      });
+  }
+
+  addSelectedMember(): void {
+    const team = this.membersDialogTeam();
+    const userId = this.selectedMemberUserId();
+    if (!team || !userId || this.addingMember()) return;
+
+    this.addingMember.set(true);
+    this.teamsService
+      .addTeamMember(team.id, userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.addingMember.set(false);
+          this.selectedMemberUserId.set(null);
+          this.messageService.add({ severity: 'success', summary: 'Member added to team' });
+          this.loadSelectedTeamMembers(team.id);
+          this.loadTeams();
+        },
+        error: (err: unknown) => {
+          this.addingMember.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Could not add member',
+            detail: apiErrorMessage(err, 'Try again.'),
+          });
+        },
+      });
+  }
+
+  toggleMemberLead(member: TeamMember, isLead: boolean): void {
+    const team = this.membersDialogTeam();
+    if (!team || this.togglingLeadUserId()) return;
+
+    this.togglingLeadUserId.set(member.userId);
+    this.teamsService
+      .setTeamMemberLead(team.id, member.userId, isLead)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.teamMembers.update((rows) =>
+            rows.map((row) =>
+              row.userId === member.userId ? { ...row, isLead: updated.isLead ?? isLead } : row,
+            ),
+          );
+          this.togglingLeadUserId.set(null);
+          this.messageService.add({
+            severity: 'success',
+            summary: isLead ? 'Assigned as department head' : 'Removed as department head',
+          });
+          this.loadTeams();
+        },
+        error: (err: unknown) => {
+          this.togglingLeadUserId.set(null);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Could not update department head',
+            detail: apiErrorMessage(err, 'Try again.'),
+          });
+        },
+      });
+  }
+
+  removeMemberFromTeam(member: TeamMember): void {
+    const team = this.membersDialogTeam();
+    if (!team || this.removingMemberUserId()) return;
+
+    this.removingMemberUserId.set(member.userId);
+    this.teamsService
+      .removeTeamMember(team.id, member.userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.teamMembers.update((rows) => rows.filter((row) => row.userId !== member.userId));
+          this.removingMemberUserId.set(null);
+          this.messageService.add({ severity: 'success', summary: 'Member removed from team' });
+          this.loadTeams();
+        },
+        error: (err: unknown) => {
+          this.removingMemberUserId.set(null);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Could not remove member',
+            detail: apiErrorMessage(err, 'Try again.'),
+          });
         },
       });
   }
