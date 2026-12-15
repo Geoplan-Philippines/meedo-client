@@ -189,7 +189,7 @@
 
 .submission-dialog {
   width: min(42rem, 100%);
-  min-width: 600px;
+  min-width: min(600px, 100%);
   max-height: 85vh;
   padding: 0;
   gap: 0;
@@ -736,7 +736,7 @@
 
 /* ─── Responsive ─────────────────────────────────────────────────────────── */
 
-@media (max-width: 960px) {
+@media (max-width: 1023.98px) {
   .table-panel {
     display: none;
   }

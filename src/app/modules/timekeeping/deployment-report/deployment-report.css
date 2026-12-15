@@ -133,7 +133,7 @@ span.cell-strong {
   max-width: 16rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023.98px) {
   .hide-md {
     display: none;
   }

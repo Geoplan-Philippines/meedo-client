@@ -50,7 +50,7 @@
   font-size: 0.8125rem;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .list-footer {
     justify-content: center;
   }

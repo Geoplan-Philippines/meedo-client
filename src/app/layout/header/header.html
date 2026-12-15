@@ -4,7 +4,7 @@
       icon="pi pi-bars"
       [text]="true"
       severity="secondary"
-      class="header-icon-btn shrink-0 md:hidden"
+      class="header-icon-btn shrink-0 lg:hidden"
       (onClick)="layoutService.toggleSidebar()"
       ariaLabel="Toggle menu"
     />
@@ -17,8 +17,8 @@
       height="148"
     />
 
-    <!-- Desktop sidebar collapse; small screens use the menu button above instead. -->
-    <span class="header-icon-btn hidden md:inline-flex shrink-0">
+    <!-- Desktop sidebar collapse; tablet/phone use the menu button above instead. -->
+    <span class="header-icon-btn hidden lg:inline-flex shrink-0">
       <button
         pButton
         type="button"

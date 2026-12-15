@@ -623,7 +623,7 @@ button.grid-cell--value.grid-cell--future:hover {
 .activity-item--success .activity-dot { background: var(--success); box-shadow: 0 0 0 4px var(--muted-success); }
 .activity-item--warning .activity-dot { background: var(--warning); box-shadow: 0 0 0 4px var(--muted-warning); }
 
-@media (max-width: 768px) {
+@media (max-width: 1023.98px) {
   .week-picker-group {
     width: 100%;
     justify-content: space-between;
@@ -651,7 +651,6 @@ button.grid-cell--value.grid-cell--future:hover {
     justify-content: center;
   }
 
-
   .dialog-backdrop {
     align-items: flex-end;
     padding: 0;
@@ -667,10 +666,6 @@ button.grid-cell--value.grid-cell--future:hover {
   .modal-field-row {
     grid-template-columns: 1fr;
   }
-}
-
-@media (min-width: 769px) and (max-width: 1120px) {
-  .week-picker-group { justify-content: flex-start; flex-wrap: wrap; }
 }
 
 .add-project-dialog { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; }

@@ -15,14 +15,14 @@
   list-style: none;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   :host {
     width: 0;
     flex: 0 0 0;
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   :host {
     width: 16rem;
     flex: 0 0 16rem;

@@ -85,7 +85,7 @@ export interface StatItem {
       font-weight: 400;
       color: var(--text-muted);
     }
-    @media (max-width: 767.98px) {
+    @media (max-width: 1023.98px) {
       .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stat, .stat:first-child { padding: 0; border-left: 0; }
     }

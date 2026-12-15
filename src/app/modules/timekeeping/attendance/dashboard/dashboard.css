@@ -163,7 +163,7 @@
 .on-time { color: var(--color-muted); }
 
 /* ─── Responsive ───────────────────────────────────────── */
-@media (max-width: 768px) {
+@media (max-width: 1023.98px) {
   .table-toolbar { flex-direction: column; align-items: stretch; }
   .toolbar-controls { justify-content: space-between; }
   .section-search, .section-search--sm, .section-search--md { width: 100%; }

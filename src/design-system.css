@@ -5,8 +5,8 @@
    ds-* class or the app-page host, so pages that have not adopted the
    layout are unaffected. */
 
-/* Phones get a tighter gutter. Everything that bleeds reads this one value. */
-@media (max-width: 767.98px) {
+/* Phones and tablets get a tighter gutter. Everything that bleeds reads this one value. */
+@media (max-width: 1023.98px) {
   :root { --page-gutter: var(--page-gutter-sm); }
 }
 
@@ -112,13 +112,13 @@
 }
 .page-toolbar .ds-search .p-inputtext { width: 100%; }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .page-toolbar .ds-search { flex: 1 1 100%; }
 }
 
 /* Progressive column reveal for list tables: drop secondary columns first. */
 @media (max-width: 1200px) { .ds-table .hide-lg { display: none; } }
-@media (max-width: 992px) { .ds-table .hide-md { display: none; } }
+@media (max-width: 1023.98px) { .ds-table .hide-md { display: none; } }
 
 /* Loading placeholder shaped like list rows. */
 .ds-table-skeleton {
