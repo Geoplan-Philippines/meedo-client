@@ -18,7 +18,7 @@ Surfaces are neutral and matte. Depth comes from this ramp plus 1px borders, not
 
 | Token | Use |
 | --- | --- |
-| `--chrome` | App chrome: sidebar, phone top bar, bottom tab bar |
+| `--chrome` | App chrome: sidebar, headers, bottom tab bar |
 | `--page` | Content canvas inside the workspace frame |
 | `--raised` | Small lifted items on the page: board cards, stat tiles |
 | `--subtle` | Quiet fills: segmented tracks, skeletons, drop zones |

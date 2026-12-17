@@ -23,9 +23,9 @@
   flex-direction: row;
 }
 
-/* Desktop: the page sits in an inset, bordered frame on the chrome. */
+/* Desktop: the page sits in a bordered frame on the chrome, under the header. */
 .app-shell--desktop .workspace-frame {
-  margin: 0.5rem 0.5rem 0.5rem 0;
+  margin: 0 0.5rem 0.5rem 0;
   border: 1px solid var(--border);
   border-radius: var(--frame-radius);
 }

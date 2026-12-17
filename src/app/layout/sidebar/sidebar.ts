@@ -3,18 +3,16 @@ import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { PrefetchLink } from '../../shared/ui/prefetch/prefetch-link';
-import { NotificationBell } from '../../shared/ui/notifications/notification-bell';
 import { resolveAvatarUrl } from '../../shared/utils/avatar.utils';
 import { AuthService } from '../../core/auth/auth.service';
-import { ThemeService } from '../../core/theme/theme.service';
 import { LayoutService } from '../layout.service';
 import { injectCurrentUrl } from '../current-url';
 import { NavLink, buildNavSections, isNavGroup, resolveActiveLink } from '../nav-items';
 
-/** Desktop navigation and app chrome: brand, alerts, theme, links and the signed-in user. */
+/** Desktop navigation: brand, links and the signed-in user. */
 @Component({
   selector: 'app-sidebar',
-  imports: [NgOptimizedImage, NgTemplateOutlet, RouterLink, PrefetchLink, NotificationBell],
+  imports: [NgOptimizedImage, NgTemplateOutlet, RouterLink, PrefetchLink],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +22,6 @@ import { NavLink, buildNavSections, isNavGroup, resolveActiveLink } from '../nav
 })
 export class Sidebar {
   protected readonly layoutService = inject(LayoutService);
-  protected readonly themeService = inject(ThemeService);
   private readonly authService = inject(AuthService);
 
   private readonly currentUrl = injectCurrentUrl();

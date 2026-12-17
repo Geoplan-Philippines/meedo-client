@@ -13,13 +13,13 @@
   background: var(--chrome);
 }
 
-/* ─── Brand and utilities ─── */
+/* ─── Brand ─── */
 .sidebar-brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 0.5rem 0.5rem 0.875rem;
+  height: 3rem;
+  padding-inline: 0.875rem;
 }
 
 .sidebar-logo {
@@ -42,39 +42,6 @@
   width: auto;
   max-width: none;
   height: 100%;
-}
-
-.sidebar-utilities {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-}
-
-.chrome-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-/* --hover is tuned for rows on the page and disappears on the chrome, so chrome mixes its own. */
-.chrome-btn:hover {
-  background: color-mix(in srgb, var(--text-heading) 6%, transparent);
-  color: var(--text-heading);
-}
-
-.sidebar-toggle-icon {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* ─── Links ─── */
@@ -203,20 +170,19 @@
   color: var(--text-muted);
 }
 
-:is(.chrome-btn, .sidebar-link, .sidebar-user):focus-visible {
+:is(.sidebar-link, .sidebar-user):focus-visible {
   outline: var(--focus-ring-width) solid var(--ring);
   outline-offset: -2px;
 }
 
 /* ─── Icon rail ─── */
-:host(.sidebar-collapsed) .sidebar-brand,
-:host(.sidebar-collapsed) .sidebar-utilities,
 :host(.sidebar-collapsed) .sidebar-footer {
   flex-direction: column;
 }
 
 :host(.sidebar-collapsed) .sidebar-brand {
-  padding: 0.875rem 0.5rem 0.5rem;
+  justify-content: center;
+  padding-inline: 0.5rem;
 }
 
 :host(.sidebar-collapsed) .sidebar-nav {

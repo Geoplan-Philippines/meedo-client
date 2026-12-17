@@ -72,12 +72,14 @@ describe('MainLayout', () => {
   it('swaps shells at the breakpoint with one bell each and without reloading the page', () => {
     const created = pagesCreated;
     expect(query('app-sidebar')).not.toBeNull();
+    expect(query('app-desktop-header')).not.toBeNull();
     expect(query('app-header')).toBeNull();
     expect(query('app-mobile-nav')).toBeNull();
     expect(element().querySelectorAll('app-notification-bell')).toHaveLength(1);
 
     usePhone();
     expect(query('app-sidebar')).toBeNull();
+    expect(query('app-desktop-header')).toBeNull();
     expect(query('app-header')).not.toBeNull();
     expect(query('app-mobile-nav')!.closest('.workspace-scroll')).toBeNull();
     expect(element().querySelectorAll('app-notification-bell')).toHaveLength(1);

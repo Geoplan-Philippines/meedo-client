@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 import { Sidebar } from '../sidebar/sidebar';
+import { DesktopHeader } from '../desktop-header/desktop-header';
 import { Header } from '../header/header';
 import { MobileNav } from '../mobile-nav/mobile-nav';
 import { MoreSheet } from '../more-sheet/more-sheet';
@@ -17,7 +18,7 @@ import { OnboardingService } from '../../modules/company/services/onboarding.ser
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, ButtonModule, DialogModule, Sidebar, Header, MobileNav, MoreSheet],
+  imports: [RouterOutlet, RouterLink, ButtonModule, DialogModule, Sidebar, DesktopHeader, Header, MobileNav, MoreSheet],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

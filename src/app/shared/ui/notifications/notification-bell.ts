@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   inject,
-  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -114,16 +113,10 @@ import { notificationRoute } from '../../../core/notifications/notification-rout
   `,
   styleUrl: './notification-bell.css',
   host: {
-    '[class.placement-sidebar]': "placement() === 'sidebar'",
-    '[class.is-collapsed]': 'collapsed()',
     '(document:keydown.escape)': 'onEscape()',
   },
 })
 export class NotificationBell {
-  /** Where the bell sits: the sidebar opens the panel beside the rail, the top bar below it. */
-  readonly placement = input<'header' | 'sidebar'>('header');
-  /** The sidebar is an icon rail. */
-  readonly collapsed = input<boolean>(false);
   readonly notifications = inject(NotificationsSocketService);
   readonly route = notificationRoute;
   private readonly router = inject(Router);
