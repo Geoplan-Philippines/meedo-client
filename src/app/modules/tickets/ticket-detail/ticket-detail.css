@@ -332,7 +332,9 @@
    to the bottom edge. */
 ::ng-deep .detail-pop .p-popover-content { padding: 0; }
 
-.project-pick-wrap { width: 20rem; }
+.project-pick-wrap,
+.team-pick-wrap { width: 16rem; }
+.project-pick-wrap .pick-list--scroll { max-height: 13rem; }
 
 .pick-list {
   list-style: none;
@@ -345,7 +347,7 @@
   font-family: var(--font-body);
 }
 
-.pick-list--scroll { max-height: 19rem; overflow-y: auto; }
+.pick-list--scroll { max-height: 19rem; overflow-y: auto; overscroll-behavior: contain; }
 
 .pick-opt {
   display: flex;
@@ -491,6 +493,8 @@
 }
 
 /* "Show more" under a server-searched picker list. */
+.pick-more-wrap { padding: 0 0.375rem 0.375rem; }
+
 .pick-more {
   justify-content: center;
   color: var(--text-muted);
@@ -528,7 +532,9 @@
 
   .pick-list { min-width: 100%; }
   .pick-list--scroll { max-height: 45dvh; }
-  .project-pick-wrap { width: 100%; }
+  .project-pick-wrap,
+  .team-pick-wrap { width: 100%; }
+  .project-pick-wrap .pick-list--scroll { max-height: 45dvh; }
   .pick-opt,
   .pick-clear-btn { font-size: 0.9375rem; }
   .pick-selectall { width: 2.75rem; height: 2.75rem; }

@@ -145,7 +145,7 @@ export class TicketDetail {
     fetch: (query) => this.directory.list({ ...query, sortField: 'name', sortOrder: 'asc', teamId: this.ticket()?.teamId ?? undefined }),
   });
   /** Project picker; the API only returns projects the user may see. */
-  readonly projectPicker = pagedSearch<Project>({ fetch: (query) => this.projectsService.search(query) });
+  readonly projectPicker = pagedSearch<Project>({ fetch: (query) => this.projectsService.search(query), pageSize: 5 });
 
   readonly linkSearch = signal('');
   readonly linkResults = signal<Ticket[]>([]);

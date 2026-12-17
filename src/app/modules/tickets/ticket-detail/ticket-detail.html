@@ -383,9 +383,11 @@
         }
       </ul>
       @if (projectPicker.hasMore()) {
-        <button type="button" class="pick-opt pick-more" [disabled]="projectPicker.loading()" (click)="projectPicker.loadMore()">
-          Show more ({{ projectPicker.items().length }} of {{ projectPicker.total() }})
-        </button>
+        <div class="pick-more-wrap">
+          <button type="button" class="pick-opt pick-more" [disabled]="projectPicker.loading()" (click)="projectPicker.loadMore()">
+            Show more ({{ projectPicker.items().length }} of {{ projectPicker.total() }})
+          </button>
+        </div>
       }
     </div>
   </p-popover>
@@ -410,18 +412,20 @@
   />
 
   <p-popover #teamPop styleClass="detail-pop ds-pop-sheet">
-    <ul class="pick-list pick-list--scroll" role="menu">
-      @for (team of teams(); track team.id) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.teamId === team.id" (click)="setTeam(team); teamPop.hide()">
-            <span class="pick-label">{{ team.name }}</span>
-            @if (ticket()?.teamId === team.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
-          </button>
-        </li>
-      } @empty {
-        <li class="pick-empty">No teams</li>
-      }
-    </ul>
+    <div class="team-pick-wrap">
+      <ul class="pick-list pick-list--scroll" role="menu">
+        @for (team of teams(); track team.id) {
+          <li>
+            <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.teamId === team.id" (click)="setTeam(team); teamPop.hide()">
+              <span class="pick-label">{{ team.name }}</span>
+              @if (ticket()?.teamId === team.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
+            </button>
+          </li>
+        } @empty {
+          <li class="pick-empty">No teams</li>
+        }
+      </ul>
+    </div>
   </p-popover>
 
   <p-popover #duePop styleClass="detail-pop detail-pop--date ds-pop-sheet">
