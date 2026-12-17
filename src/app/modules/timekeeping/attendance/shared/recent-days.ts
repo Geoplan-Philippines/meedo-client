@@ -37,15 +37,15 @@ import { WorkingForBadge } from './working-for-badge';
                 (click)="daySelected.emit(dayKey(day))"
               >{{ day.date | date: 'EEE, MMM d' : '+0800' }}</button>
             </td>
-            <td>{{ day.firstIn ? (day.firstIn | date: 'h:mm a' : '+0800') : '—' }}</td>
-            <td>
+            <td class="ds-mono">{{ day.firstIn ? (day.firstIn | date: 'h:mm a' : '+0800') : '—' }}</td>
+            <td [class.ds-mono]="!day.missingTimeOut">
               @if (day.missingTimeOut) {
                 <app-missing-time-out-flag />
               } @else {
                 {{ day.lastOut ? (day.lastOut | date: 'h:mm a' : '+0800') : '—' }}
               }
             </td>
-            <td class="num">{{ day.billableHours ?? '—' }}</td>
+            <td class="num ds-mono">{{ day.billableHours ?? '—' }}</td>
             <td><app-working-for-badge [workingFor]="day.workingFor" /></td>
           </tr>
         } @empty {
@@ -73,8 +73,8 @@ import { WorkingForBadge } from './working-for-badge';
       border-bottom: 1px solid var(--divider);
       white-space: nowrap;
     }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .recent-days__row--selected td { background: var(--surface); }
+    .num { text-align: right; }
+    .recent-days__row--selected td { background: var(--selected); }
     .day-link {
       padding: 0;
       border: 0;
@@ -87,6 +87,7 @@ import { WorkingForBadge } from './working-for-badge';
     .day-link:hover { text-decoration: underline; }
     .day-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--radius); }
     .empty { color: var(--text-muted); }
+    @media (max-width: 767.98px) { .day-link { min-height: 2.75rem; } }
   `,
 })
 export class RecentDays {

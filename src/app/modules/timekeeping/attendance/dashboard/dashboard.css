@@ -10,7 +10,6 @@
   gap: 0.375rem;
   font-size: 0.75rem;
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   margin-right: 0.25rem;
 }
@@ -35,7 +34,7 @@
 }
 
 :host ::ng-deep .day-nav .p-datepicker { width: 9.5rem; }
-:host ::ng-deep .day-nav .p-datepicker-input { width: 100%; font-size: 0.875rem; }
+:host ::ng-deep .day-nav .p-datepicker-input { width: 100%; font-family: var(--font-mono); }
 
 /* ─── Panels / table cards ─────────────────────────────── */
 .panel { display: flex; flex-direction: column; }
@@ -72,7 +71,6 @@
 .window-label {
   font-size: 0.8125rem;
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .toolbar-controls {
@@ -90,14 +88,16 @@
 .section-search--sm { width: 14rem; }
 .section-search--md { width: 17rem; }
 
-/* Section toolbar controls match the page toolbar: 36px tall, 14px text. */
-.table-toolbar .p-inputtext { min-height: var(--control-h); }
-:host ::ng-deep .table-toolbar .p-togglebutton {
-  min-height: var(--control-h);
-  font-size: 0.875rem;
+/* Section toolbar controls match the page toolbar on desktop: 36px tall, 14px text. */
+@media (min-width: 768px) {
+  .table-toolbar .p-inputtext { min-height: var(--control-h); }
+  :host ::ng-deep .table-toolbar .p-togglebutton {
+    min-height: var(--control-h);
+    font-size: 0.875rem;
+  }
 }
 
-/* ─── Table (mirrors the roster table treatment) ───────── */
+/* ─── Table ────────────────────────────────────────────── */
 .th-content { display: flex; align-items: center; gap: 0.25rem; }
 
 /* ─── Rows ─────────────────────────────────────────────── */
@@ -113,10 +113,9 @@
   display: block;
   font-size: 0.75rem;
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
 }
 
-.time-cell, .hours-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.time-cell, .hours-cell { white-space: nowrap; }
 
 /* Availability pill, same treatment as the status badges. Available uses the
    success pair; Unavailable uses the neutral badge pair. Both pairs are tuned
@@ -148,9 +147,8 @@
   height: 1.5rem;
   padding: 0 0.375rem;
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .rank--top {
@@ -164,9 +162,38 @@
 
 /* ─── Responsive ───────────────────────────────────────── */
 @media (max-width: 1023.98px) {
-  .table-toolbar { flex-direction: column; align-items: stretch; }
+  .table-toolbar { flex-flow: column nowrap; align-items: stretch; }
   .toolbar-controls { justify-content: space-between; }
   .section-search, .section-search--sm, .section-search--md { width: 100%; }
+}
+
+/* Scoreboard rows: the meta line starts under the name, past the rank. */
+.score-meta { padding-left: 2rem; }
+
+@media (max-width: 767.98px) {
+  .day-nav {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .as-of { flex: 1 0 100%; }
+  .day-nav p-datepicker { flex: 1; }
+  :host ::ng-deep .day-nav .p-datepicker { width: 100%; }
+
+  /* The filters slide sideways to the screen edge instead of clipping. */
+  .toolbar-controls { align-items: stretch; }
+  .toolbar-controls p-selectbutton {
+    flex: 1 0 100%;
+    max-width: calc(100% + 2 * var(--page-gutter));
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :host ::ng-deep .toolbar-controls .p-togglebutton {
+    flex: 1 0 auto;
+    min-height: 2.75rem;
+    white-space: nowrap;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

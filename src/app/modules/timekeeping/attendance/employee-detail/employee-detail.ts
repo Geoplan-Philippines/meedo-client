@@ -46,6 +46,7 @@ import { CorrectionDialog } from '../corrections/correction-dialog/correction-di
 import { MissingTimeOutFlag } from '../shared/missing-time-out-flag';
 import { RecentDays } from '../shared/recent-days';
 import { WorkingForBadge } from '../shared/working-for-badge';
+import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { EVENT_TYPE_LABELS, ORIGIN_LABELS, isVoided, manilaDateKey } from '../shared/attendance-punch.util';
 
 /**
@@ -97,6 +98,7 @@ const RECENT_DAYS = 14;
 @Component({
   selector: 'app-attendance-employee-detail',
   imports: [
+    EmptyState,
     ButtonModule,
     DatePickerModule,
     ToastModule,
@@ -593,7 +595,7 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
           hour: '2-digit',
           minute: '2-digit',
         });
-        return `<span>${time} · ${label} · ${event.source}</span>`;
+        return `<span><span class="ds-mono">${time}</span> · ${label} · ${event.source}</span>`;
       })
       .join('');
 
@@ -607,7 +609,7 @@ export class EmployeeDetail implements OnInit, AfterViewInit {
       <div class="map-popup">
         <strong>${heading}</strong>
         ${rows}
-        <small>${coords}</small>
+        <small class="ds-mono">${coords}</small>
       </div>
     `;
   }

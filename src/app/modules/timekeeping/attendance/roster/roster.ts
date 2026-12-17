@@ -98,6 +98,11 @@ export class Roster implements OnInit {
     const date = value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : this.maxDate;
     return Number.isNaN(date.getTime()) || date > this.maxDate ? this.maxDate : date;
   });
+  readonly emptyDescription = computed(() =>
+    this.canSearch() && (this.list.search() || this.list.filters().workingFor)
+      ? 'No employees match these filters. Try a different search or Working for.'
+      : 'No one has clocked in for this day yet.',
+  );
   readonly isToday = computed(() => this.isSameDay(this.selectedDate(), this.maxDate));
   private requestId = 0;
   private pendingRealtimeRefresh = false;

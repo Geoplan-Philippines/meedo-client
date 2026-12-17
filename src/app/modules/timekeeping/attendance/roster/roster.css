@@ -25,10 +25,7 @@
   min-width: 12rem;
 }
 
-:host ::ng-deep .roster-search .p-inputtext {
-  width: 100%;
-  font-size: 0.875rem;
-}
+:host ::ng-deep .roster-search .p-inputtext { width: 100%; }
 
 .roster-working-for {
   min-width: 11rem;
@@ -42,9 +39,12 @@
 }
 
 :host ::ng-deep .date-nav .p-datepicker-input {
-  width: 9rem;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+  width: 9.5rem;
+  font-family: var(--font-mono);
+}
+
+@media (min-width: 768px) {
+  :host ::ng-deep :is(.roster-search .p-inputtext, .date-nav .p-datepicker-input) { font-size: 0.875rem; }
 }
 
 .row-open {
@@ -78,4 +78,19 @@
 @media (max-width: 1023.98px) {
   .roster-search { flex: 1 1 100%; }
   .date-nav { margin-left: 0; }
+}
+
+.row-hours,
+.row-not-yet {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+@media (max-width: 767.98px) {
+  .roster-working-for,
+  .date-nav { width: 100%; }
+
+  .date-nav p-datepicker { flex: 1; }
+  :host ::ng-deep .date-nav :is(.p-datepicker, .p-datepicker-input) { width: 100%; }
 }
