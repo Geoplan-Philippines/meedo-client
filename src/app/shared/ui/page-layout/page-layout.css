@@ -99,6 +99,11 @@
   padding-bottom: 2rem;
 }
 
+/* Flush sticky list footers against the bottom edge (no 2rem gap under the paginator). */
+.page-body:has(> app-list-paginator:last-child) {
+  padding-bottom: 0;
+}
+
 /* Collapse slots nothing was projected into. */
 .page-breadcrumb:empty,
 .page-meta:empty,

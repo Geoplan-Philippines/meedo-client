@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,7 +22,7 @@ import { notificationRoute } from '../../../core/notifications/notification-rout
       class="bell"
       aria-label="Notifications"
       [attr.aria-expanded]="open()"
-      aria-controls="notifications-panel"
+      [attr.aria-controls]="open() ? 'notifications-panel' : null"
       (click)="toggle()"
     >
       <i class="pi pi-bell" aria-hidden="true"></i>
@@ -112,8 +113,17 @@ import { notificationRoute } from '../../../core/notifications/notification-rout
     }
   `,
   styleUrl: './notification-bell.css',
+  host: {
+    '[class.placement-sidebar]': "placement() === 'sidebar'",
+    '[class.is-collapsed]': 'collapsed()',
+    '(document:keydown.escape)': 'onEscape()',
+  },
 })
 export class NotificationBell {
+  /** Where the bell sits: the sidebar opens the panel beside the rail, the top bar below it. */
+  readonly placement = input<'header' | 'sidebar'>('header');
+  /** The sidebar is an icon rail. */
+  readonly collapsed = input<boolean>(false);
   readonly notifications = inject(NotificationsSocketService);
   readonly route = notificationRoute;
   private readonly router = inject(Router);
@@ -121,6 +131,9 @@ export class NotificationBell {
   readonly open = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
+  onEscape() {
+    if (this.open()) this.open.set(false);
+  }
   toggle() {
     this.open.update((value) => !value);
     if (!this.open()) return;

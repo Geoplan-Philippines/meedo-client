@@ -8,9 +8,15 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
+import { EmptyState } from '../../shared/ui/empty-state/empty-state';
+import { PageLayout } from '../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../shared/ui/list-paginator/list-paginator';
 import { injectListState } from '../../shared/data/url-list-state';
 import { NotificationsSocketService } from '../../core/notifications/notifications-socket.service';
@@ -19,43 +25,74 @@ import { notificationRoute } from '../../core/notifications/notification-route';
 
 @Component({
   selector: 'app-notifications-page',
-  imports: [ListPaginator],
+  imports: [ButtonModule, DatePipe, EmptyState, ListPaginator, MessageModule, PageLayout, SkeletonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main>
-      <h1>All notifications</h1>
-      <div class="actions">
-        <label
-          ><input
-            type="checkbox"
-            [checked]="unreadOnly()"
-            (change)="toggleUnread()"
-          />
-          Unread only</label
-        ><button (click)="markAll()">Mark all read</button>
-      </div>
-      @if (loading()) {
-        <p role="status">Loading notifications…</p>
-      }
+    <app-page class="ds-touch" heading="All notifications">
+      <button
+        pageActions
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-check"
+        label="Mark all read"
+        (click)="markAll()"
+      ></button>
+      <label pageToolbar class="ds-toggle unread-only">
+        <input type="checkbox" [checked]="unreadOnly()" (change)="toggleUnread()" />
+        Unread only
+      </label>
+
       @if (error()) {
-        <p role="alert">{{ error() }}</p>
-        <button (click)="load()">Retry</button>
+        <p-message severity="error" styleClass="ds-message">
+          <span>{{ error() }}</span>
+          <button pButton type="button" severity="danger" [text]="true" size="small" label="Retry" (click)="load()"></button>
+        </p-message>
       }
-      @for (item of items(); track item.id) {
-        <button
-          class="item"
-          [class.unread]="!item.readAt"
-          [disabled]="!route(item)"
-          (click)="visit(item)"
-        >
-          <strong>{{ item.title }}</strong
-          ><span>{{ item.body }}</span
-          ><small>{{ item.readAt ? 'Read' : 'Unread' }}</small>
-        </button>
+
+      @if (items().length) {
+        <ul class="ds-rows" aria-label="Notifications" [attr.aria-busy]="loading()">
+          @for (item of items(); track item.id) {
+            <li>
+              <button
+                type="button"
+                class="ds-row-btn item"
+                [class.unread]="!item.readAt"
+                [disabled]="!route(item)"
+                (click)="visit(item)"
+              >
+                <span class="ds-row-top">
+                  <span class="ds-row-title">{{ item.title }}</span>
+                  @if (item.createdAt) {
+                    <time class="item-time ds-mono" [attr.datetime]="item.createdAt">{{ item.createdAt | date: 'MMM d, h:mm a' }}</time>
+                  }
+                </span>
+                <span class="item-body">{{ item.body }}</span>
+                <span class="ds-row-meta">
+                  @if (!item.readAt) {
+                    <span class="ds-dot item-dot" aria-hidden="true"></span>
+                  }
+                  {{ item.readAt ? 'Read' : 'Unread' }}
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (loading()) {
+        <div class="ds-table-skeleton" role="status">
+          <span class="ds-sr-only">Loading notifications…</span>
+          @for (row of [1, 2, 3, 4]; track row) {
+            <div class="skeleton-row">
+              <p-skeleton width="12rem" height="0.75rem" />
+              <p-skeleton width="6rem" height="0.75rem" />
+            </div>
+          }
+        </div>
+      } @else if (!error()) {
+        <app-empty-state icon="pi pi-bell" heading="No notifications found." />
       }
-      @if (!loading() && !error() && !items().length) {
-        <p>No notifications found.</p>
-      }
+
       <app-list-paginator
         [total]="total()"
         [page]="list.page()"
@@ -63,54 +100,49 @@ import { notificationRoute } from '../../core/notifications/notification-route';
         itemLabel="notifications"
         (pageChange)="list.onPage($event)"
       />
-    </main>
+    </app-page>
   `,
-  styles: [
-    `
-      main {
-        padding: 1.5rem;
-        max-width: 60rem;
-        margin: auto;
-        color: var(--text-body);
+  styles: `
+    .item:disabled {
+      cursor: default;
+    }
+    .item .ds-row-title {
+      font-weight: 500;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .item.unread .ds-row-title {
+      font-weight: 700;
+    }
+    .item .ds-row-top {
+      align-items: baseline;
+    }
+    .item-time {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .item-body {
+      display: block;
+      margin-top: 0.125rem;
+      font-size: 0.875rem;
+      color: var(--text-body);
+      overflow-wrap: anywhere;
+    }
+    .item-dot {
+      background: var(--primary);
+    }
+    .unread-only input {
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--primary);
+    }
+    @media (max-width: 767.98px) {
+      .unread-only {
+        min-height: 2.75rem;
       }
-      h1 {
-        font-size: 1.75rem;
-        color: var(--text-heading);
-        font-weight: 700;
-      }
-      .actions,
-      footer {
-        display: flex;
-        gap: 1rem;
-        align-items: center;
-        margin: 1rem 0;
-      }
-      button {
-        padding: 0.625rem;
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        cursor: pointer;
-      }
-      button:disabled {
-        opacity: 0.5;
-      }
-      .item {
-        display: flex;
-        flex-direction: column;
-        text-align: left;
-        width: 100%;
-        background: var(--surface);
-        margin: 0.5rem 0;
-      }
-      .unread {
-        background: var(--secondary);
-        border-left: 3px solid var(--primary);
-      }
-      button:focus-visible {
-        outline: 2px solid var(--ring);
-      }
-    `,
-  ],
+    }
+  `,
 })
 export class NotificationsPage {
   readonly notifications = inject(NotificationsSocketService);

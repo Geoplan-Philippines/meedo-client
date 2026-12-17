@@ -73,6 +73,7 @@ export interface StatItem {
     }
     .stat-value {
       margin: 0;
+      font-family: var(--font-mono);
       font-size: 1.25rem;
       line-height: 1.3;
       font-weight: 600;
@@ -81,6 +82,7 @@ export interface StatItem {
     }
     .stat-hint {
       margin-left: 0.375rem;
+      font-family: var(--font-body);
       font-size: 0.75rem;
       font-weight: 400;
       color: var(--text-muted);

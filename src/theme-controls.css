@@ -29,11 +29,12 @@ html.app-dark { color-scheme: dark; }
   color: var(--text-body);
 }
 .app-dark :is(.p-select-option, .p-multiselect-option, .p-menu-item-link, .p-datepicker-day):hover {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+  background: var(--hover);
+  color: var(--text-heading);
 }
-.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-datepicker-day-selected) {
-  background: var(--secondary);
+.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-datepicker-day-selected),
+.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-datepicker-day-selected):hover {
+  background: var(--selected);
   color: var(--secondary-foreground);
 }
 
