@@ -1,0 +1,108 @@
+:host { display: block; }
+:host([hidden]) { display: none; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  max-height: 7rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2rem;
+  padding-left: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--subtle);
+  font-size: 0.75rem;
+  color: var(--text-body);
+}
+
+.chip > .pi { color: var(--text-muted); }
+
+.name {
+  max-width: 12rem;
+  overflow: hidden;
+  color: var(--text-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.remove,
+.attach {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.remove {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.6875rem;
+}
+
+.attach {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.remove:hover,
+.attach:hover {
+  color: var(--text-heading);
+  background: var(--hover);
+}
+
+.remove:focus-visible,
+.attach:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
+}
+
+.attach:disabled,
+.remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.errors {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius);
+  background: var(--muted-destructive);
+  color: var(--muted-destructive-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+  .remove,
+  .attach {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

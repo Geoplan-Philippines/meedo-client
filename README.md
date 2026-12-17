@@ -55,3 +55,14 @@ environment and Docker argument retain their staging default for local builds.
 To check replacement without Docker, run `node scripts/configure-api-url.cjs
 <API_BASE_URL> <temporary-environment-file>` against a copy of the production
 environment. This is the same script the Dockerfile invokes.
+
+## Onboarding app
+
+`ONBOARDING_URL` is an optional Docker build argument, written into
+`environment.prod.ts` by the same script. When set, `/company/onboarding` sends
+signed-in employees to the separate `meedo-onboarding` app. When empty, the
+built-in presentation opens, so clearing it and redeploying is the rollback.
+
+The deploy workflow reads the repository variables `ONBOARDING_URL_PROD` and
+`ONBOARDING_URL_STG`. The address must be under `geoplanph.com` to share the
+login, and must be listed in the API's `CORS_ALLOWED_ORIGINS`.

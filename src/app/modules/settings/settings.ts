@@ -36,6 +36,17 @@ export class Settings implements OnInit {
   // Clients, Users and Teams live in the sidebar's Workspace section, not here.
   readonly groups = signal<SettingsGroup[]>([
     {
+      label: 'Account',
+      cards: [
+        {
+          label: 'My profile',
+          description: 'Photo, display name, bio, password, and appearance',
+          route: 'profile',
+          icon: 'pi-user',
+        },
+      ],
+    },
+    {
       label: 'General',
       cards: [
         { label: 'Organization', description: 'Company info and branding', route: 'organization', icon: 'pi-globe' },
@@ -89,6 +100,12 @@ export class Settings implements OnInit {
             {
               label: 'Administration',
               cards: [
+                {
+                  label: 'Staff onboarding',
+                  description: 'Welcome message, company rules, benefits, and walkthrough',
+                  route: 'onboarding',
+                  icon: 'pi-compass',
+                },
                 {
                   label: 'Audit log',
                   description: 'A timestamped record of all activity in your organization',

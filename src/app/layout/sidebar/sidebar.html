@@ -1,32 +1,28 @@
-@if (layoutService.sidebarOpen()) {
-  <div
-    class="fixed inset-0 bg-foreground/20 z-30 lg:hidden transition-opacity"
-    (click)="layoutService.closeSidebar()"
-    aria-hidden="true"
-  ></div>
-}
-
 <aside
   id="app-sidebar"
-  class="sidebar-shell absolute inset-y-0 left-0 z-40 w-64 bg-chrome border-r border-divider transform transition-[transform,width] duration-200 ease-in-out lg:relative lg:translate-x-0 lg:h-full lg:overflow-visible overflow-y-auto"
-  [class.-translate-x-full]="!layoutService.sidebarOpen()"
-  [class.translate-x-0]="layoutService.sidebarOpen()"
+  class="sidebar-shell"
   [attr.aria-label]="layoutService.sidebarCollapsed() ? 'Collapsed main navigation' : 'Main navigation'"
 >
-  <nav class="sidebar-nav flex flex-col gap-5 px-3 py-4 min-h-full md:h-full md:overflow-y-auto">
+  <div class="sidebar-brand">
+    @if (layoutService.sidebarCollapsed()) {
+      <span class="sidebar-mark"><img ngSrc="/images/logo.svg" alt="Meedo" width="471" height="355" priority /></span>
+    } @else {
+      <img ngSrc="/images/app-logo.png" alt="Meedo" class="sidebar-logo" width="455" height="148" priority />
+    }
+  </div>
+
+  <nav class="sidebar-nav" aria-label="Main">
     @for (section of sections(); track $index) {
       <div>
         @if (section.title) {
-          <h3 class="sidebar-section-title mb-1 px-2.5 text-xs font-medium text-muted">
-            {{ section.title }}
-          </h3>
+          <h3 class="sidebar-section-title">{{ section.title }}</h3>
         }
         <ul class="flex flex-col gap-px">
           @for (item of section.items; track item.label) {
             <li>
               @if (isGroup(item)) {
-                <div class="sidebar-group-label flex items-center gap-2.5 px-2.5 py-1.5 text-sm text-body" [id]="'nav-group-' + item.label">
-                  <i [class]="'pi ' + item.icon + ' text-base w-4 text-center shrink-0 opacity-60'" aria-hidden="true"></i>
+                <div class="sidebar-group-label" [id]="'nav-group-' + item.label">
+                  <i [class]="'sidebar-icon pi ' + item.icon" aria-hidden="true"></i>
                   <span class="sidebar-label truncate">{{ item.label }}</span>
                 </div>
                 <ul class="sidebar-sublist" [attr.aria-labelledby]="'nav-group-' + item.label">
@@ -43,6 +39,36 @@
       </div>
     }
   </nav>
+
+  <div class="sidebar-footer">
+    <a
+      routerLink="/settings/profile"
+      appPrefetch
+      class="sidebar-user"
+      title="My profile"
+      [attr.aria-label]="layoutService.sidebarCollapsed() ? 'My profile' : null"
+    >
+      <img [src]="userAvatarUrl()" alt="" class="sidebar-avatar" width="28" height="28" />
+      @if (!layoutService.sidebarCollapsed()) {
+        <span class="sidebar-user-text">
+          <span class="sidebar-user-name">{{ currentUser()?.name }}</span>
+          <span class="sidebar-user-role">{{ roleLabel() }}</span>
+        </span>
+      }
+    </a>
+    <a routerLink="/settings" class="chrome-btn" aria-label="Settings" title="Settings">
+      <i class="pi pi-cog" aria-hidden="true"></i>
+    </a>
+    <button
+      type="button"
+      class="chrome-btn"
+      aria-label="Sign out"
+      title="Sign out"
+      (click)="layoutService.requestLogout()"
+    >
+      <i class="pi pi-sign-out" aria-hidden="true"></i>
+    </button>
+  </div>
 </aside>
 
 <ng-template #navLink let-item>
@@ -50,20 +76,13 @@
     [routerLink]="item.route"
     [queryParams]="item.queryParams ?? null"
     appPrefetch
-    [class]="isActive(item)
-      ? 'bg-selected text-primary font-medium'
-      : 'text-body hover:bg-hover hover:text-heading'"
-    class="sidebar-link flex items-center gap-2.5 px-2.5 py-1.5 rounded-base text-sm transition-colors cursor-pointer"
+    class="sidebar-link"
+    [class.bg-selected]="isActive(item)"
     [attr.aria-current]="isActive(item) ? 'page' : null"
+    [attr.aria-label]="layoutService.sidebarCollapsed() ? item.label : null"
     [attr.title]="layoutService.sidebarCollapsed() ? item.label : null"
-    (click)="layoutService.closeSidebar()"
   >
-    <i
-      [class]="'pi ' + item.icon + ' text-base w-4 text-center shrink-0'"
-      [class.opacity-60]="!isActive(item)"
-      [class.text-primary]="isActive(item)"
-      aria-hidden="true"
-    ></i>
+    <i [class]="'sidebar-icon pi ' + item.icon" aria-hidden="true"></i>
     <span class="sidebar-label truncate">{{ item.label }}</span>
   </a>
 </ng-template>

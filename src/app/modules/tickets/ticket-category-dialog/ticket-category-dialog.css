@@ -31,8 +31,6 @@
   color: var(--color-muted);
 }
 
-.field-count { font-variant-numeric: tabular-nums; }
-
 .field-error {
   min-height: 0;
   font-size: 0.75rem;
@@ -51,13 +49,12 @@
 
 .prefix-input {
   width: 9rem;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .prefix-tag {
-  font-family: ui-monospace, monospace;
   font-weight: 600;
   color: var(--color-heading);
 }

@@ -1,0 +1,97 @@
+@if (isAdmin()) {
+  <p-confirmdialog />
+  <p class="ds-sr-only" aria-live="polite">{{ notice() }}</p>
+
+  @if (compact()) {
+    <div class="head">
+      <h3 class="title">Client intake links</h3>
+      <p-button label="Create link" icon="pi pi-plus" size="small" [text]="true" (onClick)="openCreate()" />
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (isLoading()) {
+    <div class="loading" role="status" aria-label="Loading intake links">
+      <p-skeleton width="100%" height="4rem" />
+      @if (!compact()) {
+        <p-skeleton width="100%" height="4rem" />
+      }
+    </div>
+  } @else if (loadFailed()) {
+    <div class="load-failed" role="alert">
+      <span>Intake links could not be loaded.</span>
+      <p-button label="Try again" icon="pi pi-refresh" size="small" [text]="true" (onClick)="load()" />
+    </div>
+  } @else if (links().length) {
+    <ul class="list" [class.ds-rows]="!compact()" [class.list--compact]="compact()" aria-label="Intake links">
+      @for (link of links(); track link.id) {
+        <li class="link">
+          <div class="main">
+            <div class="meta">
+              <span class="name">{{ link.label }}</span>
+              <span class="status">
+                <span class="ds-dot" [class.ds-dot--success]="link.isEnabled" aria-hidden="true"></span>
+                {{ link.isEnabled ? 'Enabled' : 'Disabled' }}
+              </span>
+              <span class="pill" [attr.title]="link.project?.name ?? null">{{ link.projectId ? 'Project-locked' : 'Client-wide' }}</span>
+              @if (link.defaultTeam; as team) {
+                <span class="pill"><i class="pi pi-users" aria-hidden="true"></i><span class="ds-sr-only">Default team: </span>{{ team.name }}</span>
+              }
+              @if (link.allowedEmailDomains.length; as count) {
+                <span class="pill" [attr.title]="link.allowedEmailDomains.join(', ')">{{ count }} {{ count === 1 ? 'domain' : 'domains' }}</span>
+              }
+            </div>
+            @if (!compact() && link.project; as project) {
+              <p class="project">{{ project.name }}</p>
+            }
+            <p class="url ds-mono">{{ shareUrl(link) }}</p>
+          </div>
+
+          <div class="actions">
+            <label class="toggle" [for]="'intake-toggle-' + link.id">
+              <p-toggleswitch
+                [inputId]="'intake-toggle-' + link.id"
+                [ngModel]="link.isEnabled"
+                (ngModelChange)="setEnabled(link, $event)"
+                [disabled]="busyId() !== null"
+                [ariaLabel]="'Accept tickets through ' + link.label"
+              />
+            </label>
+            <p-button
+              [label]="copiedId() === link.id ? 'Copied' : 'Copy link'"
+              [icon]="copiedId() === link.id ? 'pi pi-check' : 'pi pi-copy'"
+              size="small" severity="secondary" [outlined]="true"
+              (onClick)="copy(link)"
+            />
+            <a pButton class="open" [href]="shareUrl(link)" target="_blank" rel="noopener noreferrer" size="small" severity="secondary" [text]="true">
+              <i class="pi pi-external-link" aria-hidden="true"></i>
+              <span>Open link</span>
+            </a>
+            <p-button label="Edit" icon="pi pi-pencil" size="small" severity="secondary" [text]="true" [disabled]="busyId() !== null" (onClick)="openEdit(link)" />
+            <p-button label="Rotate link" icon="pi pi-refresh" size="small" severity="secondary" [text]="true" [disabled]="busyId() !== null" (onClick)="confirmRotate(link)" />
+            <p-button label="Delete" icon="pi pi-trash" size="small" severity="danger" [text]="true" [disabled]="busyId() !== null" (onClick)="confirmDelete(link)" />
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (compact()) {
+    <p class="none">No intake links for this project. Create one to let the client send tickets without an account.</p>
+  } @else {
+    <app-empty-state
+      icon="pi pi-link"
+      heading="No intake links"
+      description="Create a link this client can use to send tickets without an account."
+    />
+  }
+
+  <app-intake-link-form-dialog
+    [(visible)]="formVisible"
+    [clientId]="clientId()"
+    [projectId]="projectId()"
+    [link]="editing()"
+    (saved)="onSaved($event)"
+  />
+}

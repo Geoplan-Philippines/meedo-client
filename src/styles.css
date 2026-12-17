@@ -1,4 +1,4 @@
-/* Poppins + Work Sans load from <link> tags in index.html, which the build inlines (no extra round trip). */
+/* DM Sans + JetBrains Mono load from <link> tags in index.html, which the build inlines (no extra round trip). */
 @import 'tailwindcss';
 @import "primeicons/primeicons.css";
 @import './theme-controls.css';
@@ -14,38 +14,39 @@
 :root {
   /* Surface ramp: canvas -> surface -> popover. Depth comes from this ramp
      plus 1px borders, never from resting shadows on content. */
-  --background: #F1F6FC;   /* canvas: app body — slightly deeper than surface so white cards/chrome lift */
+  --background: #F5F6F8;   /* canvas: app body — slightly deeper than surface so white cards/chrome lift */
   --surface: #FFFFFF;      /* cards, panels, sidebar, table card, inputs */
   --popover: #FFFFFF;      /* command palette, dropdowns, dialogs (lifted by shadow) */
-  --foreground: #0B161F;
-  --text-heading: #0B161F;
-  --text-body: #365261;
-  --text-muted: #5E7180;   /* timestamps, placeholders, secondary labels (AA on canvas + surface) */
+  --foreground: #0F141C;
+  --text-heading: #0F141C;
+  --text-body: #344052;
+  --text-muted: #5E6C7E;   /* timestamps, placeholders, secondary labels (WCAG AA on all light surfaces) */
 
   --primary: #0B4EA2;
-  --primary-hover: #03285A;
+  --primary-hover: #073878;
   --primary-foreground: #FFFFFF;
-  --secondary: #E8F1FF;
+  --secondary: #E8F0FC;
   --secondary-foreground: #0B4EA2;
-  --accent: #22D3EE;
-  --accent-foreground: #083344;
+  --primary-soft: var(--secondary);
+  --primary-soft-foreground: var(--secondary-foreground);
 
-  --border: #DBE5F0;
-  --border-strong: #C7D6E6;  /* inputs, popover edges, emphasized dividers */
-  --input: #DBE5F0;
-  /* Focus ring. Cyan-700 rather than the cyan accent so the 2px ring keeps 3:1+ on the white page. */
-  --ring: #0E7490;
+  --border: #E3E7EE;
+  --border-strong: #CDD4DF;  /* inputs, popover edges, emphasized dividers */
+  --input: #CDD4DF;
+  /* Focus ring: the action cobalt, 7:1+ on page and chrome. */
+  --ring: #0B4EA2;
 
   /* Design system: list surfaces. Lists sit directly on --page; the app
-     chrome (header + sidebar) is one quiet step darker. */
+     chrome (sidebar, or top bar + tab bar below 1024px) is one quiet step darker. */
   --page: #FFFFFF;          /* content canvas behind every list page */
-  --chrome: #F6F8FB;        /* header + sidebar */
+  --chrome: #F5F6F8;        /* sidebar, phone top bar, bottom tab bar */
   --raised: #FFFFFF;        /* small lifted items on the page: board cards, stat tiles */
-  --subtle: #F3F6FA;        /* quiet fills: segmented control track, skeletons, board drop zones */
-  --hover: #F2F5F9;         /* row + nav hover */
+  --subtle: #F1F3F6;        /* quiet fills: segmented control track, skeletons, board drop zones */
+  --surface-ground: var(--subtle);  /* legacy alias (audit log) */
+  --hover: #F3F5F8;         /* row + nav hover */
   --selected: #E9F0FA;      /* selected row, active nav item, current page */
-  --divider: #E6ECF2;       /* row dividers and section rules, lighter than --border */
-  --text-faint: #8696A5;    /* icons and decorative glyphs only, never running text */
+  --divider: #ECEFF4;       /* row dividers and section rules, lighter than --border */
+  --text-faint: #8E9BAE;    /* icons and decorative glyphs only, never running text */
 
   /* Priority: restrained ramp, colour only where it carries meaning. */
   --priority-urgent: #E5484D;
@@ -54,23 +55,23 @@
   --priority-low: #7A8B9B;
 
   /* Status: solid + muted fill + muted-foreground (badge text, tuned to AA on its fill). */
-  --destructive: #FF4B4B;
-  --muted-destructive: #FFE1DE;
-  --muted-destructive-foreground: #C0322F;
-  --success: #3DBE81;
-  --muted-success: #D1EDE0;
-  --muted-success-foreground: #1B6B47;
-  --warning: #E8A317;
-  --muted-warning: #FEF3D6;
-  --muted-warning-foreground: #92580B;
-  --info: #2F6FE0;            /* status-only blue (in-progress states) — distinct from the action blue, never used for actions */
-  --muted-info: #DCE9FB;
-  --muted-info-foreground: #1A4F9C;
+  --destructive: #D9383A;
+  --muted-destructive: #FDE8E8;
+  --muted-destructive-foreground: #AD2426;
+  --success: #188654;
+  --muted-success: #E3F5EC;
+  --muted-success-foreground: #136841;
+  --warning: #C97A10;
+  --muted-warning: #FDF1DC;
+  --muted-warning-foreground: #8E5306;
+  --info: #2563EB;            /* status-only blue (in-progress states) — distinct from the action blue, never used for actions */
+  --muted-info: #E6EFFE;
+  --muted-info-foreground: #1D4ED8;
   --success-foreground: #FFFFFF;
 
-  /* Neutral badge (inactive, built-in, rest day, no schedule): 7.9:1, WCAG AA. */
-  --badge-neutral-bg: #E6ECF2;
-  --badge-neutral-fg: #33495A;
+  /* Neutral badge (inactive, built-in, rest day, no schedule): 9:1+, WCAG AA. */
+  --badge-neutral-bg: #F1F3F6;
+  --badge-neutral-fg: #344052;
 
   /* Attendance punch categories — fixed marker/legend hues, constant across themes. */
   --attendance-field: #3B82F6;
@@ -78,8 +79,9 @@
   --attendance-office: #22C55E;
   --attendance-biometric: #8B5CF6;
 
-  --radius: 0.25rem;
-  --card-radius: 0.375rem;   /* board cards, stat tiles, popovers */
+  --radius: 0.375rem;        /* 6px: controls, rows, nav items */
+  --card-radius: 0.5rem;     /* 8px: board cards, stat tiles, popovers */
+  --frame-radius: 0.625rem;  /* 10px: the inset workspace frame */
   --pill-radius: 999px;      /* badges, counts, avatars */
 
   /* Layout spacing. Values are steps of Tailwind's 4px scale, named by role. */
@@ -98,121 +100,76 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   --transition-fast: 120ms ease;
+
+  /* Elevation: floating layers only (frames, sheets, scrims). */
+  --shadow-frame: 0 8px 24px -6px rgba(15, 20, 28, 0.10), 0 1px 3px rgba(15, 20, 28, 0.06);
+  --shadow-sheet: 0 -10px 30px rgba(15, 20, 28, 0.18);
+  --overlay-scrim: rgba(15, 20, 28, 0.38);
 }
 
 /* Dark theme: a separately tuned, near-neutral palette — NOT a mechanical
    inversion. Surfaces step up through the ramp (canvas -> surface -> popover);
    neutrals carry only a whisper of cool, so saturation belongs to primary +
-   status alone. Every text tone meets WCAG AA on every surface tier. */
+   status alone. Every text tone (not --text-faint) meets WCAG AA on every surface tier. */
 .app-dark {
-  --background: #0B0F14;   /* canvas */
-  --surface: #10151C;      /* cards, panels, sidebar, table card, inputs */
-  --popover: #1A212B;      /* command palette, dropdowns, dialogs */
-  --foreground: #ECF1F8;
-  --text-heading: #ECF1F8;
-  --text-body: #AEBDCC;
-  --text-muted: #8A99A8;
+  --background: #0B0D11;   /* canvas */
+  --surface: #11151C;      /* cards, panels, sidebar, table card, inputs */
+  --popover: #171C25;      /* command palette, dropdowns, dialogs */
+  --foreground: #EEF2F7;
+  --text-heading: #EEF2F7;
+  --text-body: #B3BFCE;
+  --text-muted: #7F8EA1;
 
-  --primary: #7AA1FD;
-  --primary-hover: #9EB7FD;
-  --primary-foreground: #01183C;
-  --secondary: #1B2942;
-  --secondary-foreground: #AFC8FF;
-  --accent: #22D3EE;
-  --accent-foreground: #062A38;
+  --primary: #6396FA;
+  --primary-hover: #83ACFC;
+  --primary-foreground: #06152D;
+  --secondary: #17263D;
+  --secondary-foreground: #9CC0FF;
+  --primary-soft: var(--secondary);
+  --primary-soft-foreground: var(--secondary-foreground);
 
-  --border: #232C38;
-  --border-strong: #2E3A48;
-  --input: #2E3A48;
-  --ring: #22D3EE;
+  --border: #232A36;
+  --border-strong: #2F3949;
+  --input: #2F3949;
+  --ring: #6396FA;
 
-  --page: #10151C;
-  --chrome: #0B0F14;
-  --raised: #161C25;
-  --subtle: #141A22;
-  --hover: #161D26;
-  --selected: #1B2533;
-  --divider: #1D252F;
-  --text-faint: #627181;
+  --page: #11151C;
+  --chrome: #0B0D11;
+  --raised: #171C25;
+  --subtle: #161B23;
+  --surface-ground: var(--subtle);
+  --hover: #19202A;
+  --selected: #1A2639;
+  --divider: #1D232E;
+  --text-faint: #586679;
 
   --priority-urgent: #FF6B6B;
   --priority-high: #F28A4B;
   --priority-medium: #F4B740;
   --priority-low: #8697A8;
 
-  --destructive: #FF6B6B;
-  --muted-destructive: #2E1A1C;
-  --muted-destructive-foreground: #FF6B6B;
-  --success: #45C98A;
-  --muted-success: #14271E;
-  --muted-success-foreground: #45C98A;
-  --warning: #F4B740;
-  --muted-warning: #2C2113;
-  --muted-warning-foreground: #FBC56B;
-  --info: #39A0E0;            /* azure — shifted from the periwinkle primary so the two blues stay distinct in dark */
-  --muted-info: #11283A;
-  --muted-info-foreground: #86C4EF;
-  --success-foreground: #FFFFFF;
+  --destructive: #F26466;
+  --muted-destructive: #2D181A;
+  --muted-destructive-foreground: #F8898B;
+  --success: #38C682;
+  --muted-success: #12291F;
+  --muted-success-foreground: #5ED89B;
+  --warning: #F0AA3C;
+  --muted-warning: #2B2112;
+  --muted-warning-foreground: #F7C26B;
+  --info: #539BF5;            /* azure — a step away from the cobalt primary so the two blues stay distinct in dark */
+  --muted-info: #14263C;
+  --muted-info-foreground: #8CC0FF;
+  --success-foreground: #062417;
 
-  /* Neutral badge: 9.0:1, WCAG AA. */
-  --badge-neutral-bg: #232D39;
-  --badge-neutral-fg: #C5D1DD;
-}
+  /* Neutral badge: 9:1+, WCAG AA. */
+  --badge-neutral-bg: #161B23;
+  --badge-neutral-fg: #B3BFCE;
 
-/* Forces the light-theme token values on an element (and its descendants)
-   regardless of the ancestor `.app-dark` toggle. Use sparingly — only for
-   surfaces that must always render light (e.g. a print-style modal). */
-.light-scope {
-  --background: #F1F6FC;
-  --surface: #FFFFFF;
-  --popover: #FFFFFF;
-  --foreground: #0B161F;
-  --text-heading: #0B161F;
-  --text-body: #365261;
-  --text-muted: #5E7180;
-
-  --primary: #0B4EA2;
-  --primary-hover: #03285A;
-  --primary-foreground: #FFFFFF;
-  --secondary: #E8F1FF;
-  --secondary-foreground: #0B4EA2;
-  --accent: #22D3EE;
-  --accent-foreground: #083344;
-
-  --border: #DBE5F0;
-  --border-strong: #C7D6E6;
-  --input: #DBE5F0;
-  --ring: #0E7490;
-
-  --page: #FFFFFF;
-  --chrome: #F6F8FB;
-  --raised: #FFFFFF;
-  --subtle: #F3F6FA;
-  --hover: #F2F5F9;
-  --selected: #E9F0FA;
-  --divider: #E6ECF2;
-  --text-faint: #8696A5;
-
-  --priority-urgent: #E5484D;
-  --priority-high: #E2620E;
-  --priority-medium: #D99A0B;
-  --priority-low: #7A8B9B;
-
-  --destructive: #FF4B4B;
-  --muted-destructive: #FFE1DE;
-  --muted-destructive-foreground: #C0322F;
-  --success: #3DBE81;
-  --muted-success: #D1EDE0;
-  --muted-success-foreground: #1B6B47;
-  --warning: #E8A317;
-  --muted-warning: #FEF3D6;
-  --muted-warning-foreground: #92580B;
-  --info: #2F6FE0;
-  --muted-info: #DCE9FB;
-  --muted-info-foreground: #1A4F9C;
-  --success-foreground: #FFFFFF;
-  --badge-neutral-bg: #E6ECF2;
-  --badge-neutral-fg: #33495A;
+  /* Elevation: floating layers only (frames, sheets, scrims). */
+  --shadow-frame: 0 10px 28px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.55);
+  --overlay-scrim: rgba(3, 5, 8, 0.62);
 }
 
 /* `inline` makes utilities reference the source variable directly
@@ -231,8 +188,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
 
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -276,64 +233,47 @@
   --radius-card: var(--card-radius);
   --radius-pill: var(--pill-radius);
 
-  --font-heading: 'Poppins', sans-serif;
-  --font-body: 'Work Sans', sans-serif;
+  --font-heading: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: color-mix(in srgb, var(--primary) 15%, transparent);
-}
-::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--primary) 70%, transparent);
-  border-radius: 2px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
-}
-::-webkit-scrollbar-button:single-button {
-  display: block;
-  background-color: color-mix(in srgb, var(--primary) 15%, transparent);
-  background-repeat: no-repeat;
-  background-position: center;
-}
-::-webkit-scrollbar-button:single-button:vertical { height: 10px; }
-::-webkit-scrollbar-button:single-button:horizontal { width: 10px; }
-::-webkit-scrollbar-button:single-button:vertical:decrement {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 1L6 5H0Z' fill='%230B4EA2'/%3E%3C/svg%3E");
-}
-::-webkit-scrollbar-button:single-button:vertical:increment {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 5L0 1H6Z' fill='%230B4EA2'/%3E%3C/svg%3E");
-}
-::-webkit-scrollbar-button:single-button:horizontal:decrement {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M1 3L5 0V6Z' fill='%230B4EA2'/%3E%3C/svg%3E");
-}
-::-webkit-scrollbar-button:single-button:horizontal:increment {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M5 3L1 0V6Z' fill='%230B4EA2'/%3E%3C/svg%3E");
-}
-.app-dark ::-webkit-scrollbar-button:single-button:vertical:decrement {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 1L6 5H0Z' fill='%237AA1FD'/%3E%3C/svg%3E");
-}
-.app-dark ::-webkit-scrollbar-button:single-button:vertical:increment {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M3 5L0 1H6Z' fill='%237AA1FD'/%3E%3C/svg%3E");
-}
-.app-dark ::-webkit-scrollbar-button:single-button:horizontal:decrement {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M1 3L5 0V6Z' fill='%237AA1FD'/%3E%3C/svg%3E");
-}
-.app-dark ::-webkit-scrollbar-button:single-button:horizontal:increment {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M5 3L1 0V6Z' fill='%237AA1FD'/%3E%3C/svg%3E");
+/* Quiet neutral scrollbars. In the base layer so a component can still opt out. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  /* Browsers without the standard properties (older Safari). */
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: var(--pill-radius);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-faint);
+    }
+  }
 }
 
 body {
   font-family: var(--font-body);
   background: var(--color-background);
+  /* viewport-fit=cover: keep content clear of a landscape notch. */
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -343,6 +283,34 @@ h1, h2, h3, h4, h5, h6 {
 
 button, input, textarea, select {
   font-family: var(--font-body);
+}
+
+/* Square icon button on the app chrome: desktop header and sidebar footer. */
+.chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+/* --hover is tuned for rows on the page and disappears on the chrome, so chrome mixes its own. */
+.chrome-btn:hover {
+  background: color-mix(in srgb, var(--text-heading) 6%, transparent);
+  color: var(--text-heading);
+}
+
+.chrome-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
 }
 
 .main-container {

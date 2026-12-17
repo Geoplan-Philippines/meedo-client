@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+
+/* Keyed to LayoutService.isDesktop() instead of a media query, so the styles and
+   the rendered shell always switch together. Pinning the shell with position: fixed;
+   inset: 0 keeps top and bottom bars glued to the real viewport edges on mobile
+   browsers (Chrome/Brave/Safari) instead of lagging behind dynamic toolbar collapse. */
+.app-shell {
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  overscroll-behavior: none;
+}
+
+.workspace-scroll {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-shell--desktop {
+  flex-direction: row;
+}
+
+/* Desktop: the page sits in a bordered frame on the chrome, under the header. */
+.app-shell--desktop .workspace-frame {
+  margin: 0 0.5rem 0.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--frame-radius);
+}

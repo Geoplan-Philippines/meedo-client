@@ -1,9 +1,74 @@
-<div class="flex flex-col h-screen bg-chrome text-body">
-  <app-header class="z-20" />
-  <div class="relative flex flex-1 min-h-0 overflow-hidden">
-    <app-sidebar class="z-10" />
-    <div class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-page">
-      <router-outlet></router-outlet>
+<div
+  class="app-shell flex bg-chrome text-body overflow-hidden"
+  [class.app-shell--desktop]="layoutService.isDesktop()"
+  [style.--sidebar-w]="layoutService.sidebarWidth()"
+>
+  <!-- One shell at a time: each carries the notification bell, so the panel id and live toasts never double up. -->
+  @if (layoutService.isDesktop()) {
+    <app-sidebar class="shrink-0" />
+  } @else {
+    <app-header class="shrink-0" />
+  }
+
+  <div class="flex-1 min-w-0 min-h-0 flex flex-col">
+    @if (layoutService.isDesktop()) {
+      <app-desktop-header class="shrink-0" />
+    }
+    <div class="workspace-frame flex-1 min-h-0 flex flex-col overflow-hidden bg-page">
+      <div class="workspace-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+        @if (showOnboardingBanner()) {
+          <div
+            role="region"
+            aria-label="Staff orientation reminder"
+            class="flex flex-wrap items-center justify-between gap-3 px-4 md:px-8 py-2.5 bg-secondary border-b border-border text-sm"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i class="pi pi-compass text-secondary-foreground shrink-0" aria-hidden="true"></i>
+              <span class="text-heading">
+                Finish your staff orientation to explore the org chart and acknowledge company rules &amp; benefits.
+              </span>
+            </div>
+            <a
+              pButton
+              routerLink="/company/onboarding"
+              label="Continue orientation"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              size="small"
+              class="shrink-0"
+            ></a>
+          </div>
+        }
+        <router-outlet></router-outlet>
+      </div>
     </div>
   </div>
+
+  @if (!layoutService.isDesktop()) {
+    <!-- Outside the scroll area, so sticky list footers rest on top of the tab bar. -->
+    <app-mobile-nav class="shrink-0" />
+    @if (layoutService.moreSheetOpen()) {
+      <app-more-sheet />
+    }
+  }
 </div>
+
+<p-dialog
+  [visible]="layoutService.logoutDialogOpen()"
+  (visibleChange)="$event ? null : cancelLogout()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isLoggingOut()"
+  [style]="{ width: '420px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
+  header="Sign out"
+>
+  <p class="text-sm text-body">
+    Sign out of <strong class="text-heading">Meedo</strong>? You'll need to sign in again to continue.
+  </p>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" text (onClick)="cancelLogout()" [disabled]="isLoggingOut()" />
+    <p-button label="Sign out" (onClick)="confirmLogout()" [loading]="isLoggingOut()" />
+  </ng-template>
+</p-dialog>

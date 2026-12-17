@@ -1,5 +1,7 @@
-:host ::ng-deep .project-drawer {
+:host ::ng-deep .p-drawer.project-drawer {
   width: min(30rem, 100vw);
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
 }
 
 .drawer-state {
@@ -29,6 +31,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .block {
@@ -151,7 +154,6 @@
 }
 
 .stat-value {
-  font-family: var(--font-heading, inherit);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-heading);

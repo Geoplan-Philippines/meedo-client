@@ -22,4 +22,16 @@ describe('timesheet entry form', () => {
   it('rejects future dates and over-limit descriptions and reports API errors', () => {
     const fixture = TestBed.createComponent(TimesheetEntryForm); const form = fixture.componentInstance; form.date = '2099-01-01'; form.work.update(work => ({ ...work, description: 'Example' })); form.save(); expect(api.createEntry).not.toHaveBeenCalled(); form.date = '2026-10-24'; form.work.update(work => ({ ...work, description: 'x'.repeat(1001) })); form.save(); expect(api.createEntry).not.toHaveBeenCalled(); form.work.update(work => ({ ...work, description: 'Example' })); api.createEntry.mockReturnValue(throwError(() => new Error('Example failure'))); form.save(); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
   });
+  it('starts a new entry on the day it was opened for, and never moves an existing one', () => {
+    const fresh = TestBed.createComponent(TimesheetEntryForm);
+    fresh.componentRef.setInput('initialDate', '2026-10-20');
+    fresh.detectChanges();
+    expect(fresh.componentInstance.date).toBe('2026-10-20');
+
+    const edit = TestBed.createComponent(TimesheetEntryForm);
+    edit.componentRef.setInput('entry', entry);
+    edit.componentRef.setInput('initialDate', '2026-10-20');
+    edit.detectChanges();
+    expect(edit.componentInstance.date).toBe(entry.workDate);
+  });
 });

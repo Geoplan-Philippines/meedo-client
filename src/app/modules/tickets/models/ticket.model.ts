@@ -1,3 +1,5 @@
+import { TicketStatusCategory } from './status.model';
+
 export interface TicketAssignee {
   id: string;
   memberId: string;
@@ -23,10 +25,33 @@ export interface TicketRelation {
     id: string;
     name: string;
     color: string | null;
+    category?: TicketStatusCategory;
   } | null;
 }
 
-export interface Ticket {
+/** EXTERNAL tickets have a client requester who follows them through a public tracking link. */
+export type TicketSource = 'INTERNAL' | 'EXTERNAL';
+
+/** The public tracking link of an EXTERNAL ticket; `trackingUrl` is null while it is revoked. */
+export interface TrackingLinkState {
+  trackingToken: string | null;
+  trackingRevokedAt: string | null;
+  trackingUrl: string | null;
+}
+
+/** Whether the tracking email went out; `error` says why not. */
+export interface TrackingEmailResult {
+  sent: boolean;
+  error?: string;
+}
+
+export interface Ticket extends Partial<TrackingLinkState> {
+  source?: TicketSource;
+  /** The project's client, or the one picked directly when the ticket has no project. */
+  clientId?: string | null;
+  client?: { id: string; customerName: string | null; displayName: string | null } | null;
+  requesterName?: string | null;
+  requesterEmail?: string | null;
   createdById?: string | null;
   id: string;
   title: string;
@@ -49,6 +74,7 @@ export interface Ticket {
     id: string;
     name: string;
     color: string | null;
+    category?: TicketStatusCategory;
   } | null;
   project?: {
     id: string;
@@ -97,6 +123,7 @@ export interface TicketListParams {
   /** Only tickets on this project (set by the /clients/:clientId/projects/:projectId/tickets route). */
   projectId?: string;
   assigneeId?: string;
+  source?: TicketSource;
   includeArchived?: boolean;
   sortField?: string;
   sortOrder?: 'asc' | 'desc';
@@ -109,6 +136,7 @@ export interface TicketFacetsParams {
   categoryId?: string;
   projectId?: string;
   assigneeId?: string;
+  source?: TicketSource;
   search?: string;
   includeArchived?: boolean;
 }
@@ -121,7 +149,17 @@ export interface TicketFacets {
   priorities: { priority: string; count: number }[];
 }
 
-export interface CreateTicketPayload {
+/** What makes a new ticket client-facing. */
+export interface ClientTicketPayload {
+  source: 'EXTERNAL';
+  clientId?: string;
+  requesterName: string;
+  requesterEmail: string;
+  /** Emails the requester their tracking link; the server does so unless this is false. */
+  sendTrackingEmail?: boolean;
+}
+
+export interface CreateTicketPayload extends Partial<ClientTicketPayload> {
   title: string;
   description?: string;
   priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';

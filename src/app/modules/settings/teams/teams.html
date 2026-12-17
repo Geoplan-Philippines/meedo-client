@@ -1,125 +1,288 @@
 <p-toast />
 <p-confirmDialog />
 
-<app-page heading="Teams" subtitle="Groups that share a ticket queue.">
+<app-page class="ds-touch" heading="Teams" subtitle="Departments, reporting hierarchy, and ticket queues.">
   @if (isAdmin()) {
     <p-button pageActions label="New team" icon="pi pi-plus" (onClick)="openCreateDialog()" />
   }
 
-  <p-iconfield pageToolbar class="ds-search" role="search" aria-label="Filter teams">
-    <p-inputicon class="pi pi-search" />
-    <input
-      pInputText
-      type="search"
-      placeholder="Search teams"
-      aria-label="Search teams by name"
-      autocomplete="off"
-      maxlength="100"
-      [value]="list.searchInput()"
-      (input)="onSearch($event)"
-    />
-  </p-iconfield>
-
-  @if (teams.error()) {
-    <p-message severity="error" styleClass="ds-message">
-      <span>Couldn't load teams. Try again.</span>
-      <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadTeams()" [disabled]="teams.loading()" />
-    </p-message>
+  @if (view() === 'list') {
+    <p-iconfield pageToolbar class="ds-search" role="search" aria-label="Filter teams">
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="search"
+        placeholder="Search teams"
+        aria-label="Search teams by name"
+        autocomplete="off"
+        maxlength="100"
+        [value]="list.searchInput()"
+        (input)="onSearch($event)"
+      />
+    </p-iconfield>
+  } @else {
+    <p pageToolbar class="chart-hint">
+      @if (unsavedMoves(); as count) {
+        {{ count }} unsaved {{ count === 1 ? 'change' : 'changes' }}
+      } @else {
+        Drag from the dot on a team to the team it reports to.
+      }
+    </p>
   }
 
-  <div>
-    <p-table
-      class="ds-table"
-      [value]="teams.rows()"
-      dataKey="id"
-      [lazy]="true"
-      (onLazyLoad)="list.onLazyLoad($event)"
-      [sortField]="list.sortField()"
-      [sortOrder]="list.tableSortOrder()"
-      [loading]="teams.loading()"
-      [rowHover]="true"
-      [tableStyle]="{ 'width': '100%' }"
+  @if (canUseChart()) {
+    <p-selectbutton
+      pageToolbarEnd
+      aria-label="Teams view"
+      [options]="viewOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      [ngModel]="view()"
+      (ngModelChange)="setView($event)"
     >
-      <ng-template pTemplate="header">
-        <tr>
-          <th scope="col" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
-          <th scope="col" pSortableColumn="memberCount" class="w-32">Members <p-sortIcon field="memberCount" /></th>
-          <th scope="col" pSortableColumn="createdAt">Created <p-sortIcon field="createdAt" /></th>
-          @if (isAdmin()) {
-            <th scope="col" class="text-right" style="width: 8rem"><span class="ds-sr-only">Actions</span></th>
-          }
-        </tr>
+      <ng-template #item let-option>
+        <i [class]="option.icon" aria-hidden="true"></i>
+        <span>{{ option.label }}</span>
       </ng-template>
+    </p-selectbutton>
+  }
 
-      <ng-template pTemplate="body" let-team>
-        <tr>
-          <td class="font-medium text-heading">{{ team.name }}</td>
-          <td class="ds-num">{{ team.memberCount ?? 0 }}</td>
-          <td class="text-muted ds-num">{{ team.createdAt | date: 'mediumDate' }}</td>
-          @if (isAdmin()) {
-            <td class="text-right">
-              <div class="inline-flex gap-1">
-                <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" severity="secondary" (onClick)="openEditDialog(team)" ariaLabel="Edit team" />
-                <p-button
-                  icon="pi pi-trash"
-                  [text]="true"
-                  [rounded]="true"
-                  size="small"
-                  severity="danger"
-                  (onClick)="confirmDelete(team)"
-                  ariaLabel="Delete team"
-                  [loading]="isDeleting()"
-                  [disabled]="isDeleting()"
-                />
-              </div>
-            </td>
-          }
-        </tr>
-      </ng-template>
+  @if (view() === 'chart') {
+    @defer (on immediate) {
+      <app-team-chart
+        (addTeam)="openCreateDialog($event)"
+        (editTeam)="openEditDialog($event)"
+        (manageMembers)="openMembersDialog($event)"
+        (deleteTeam)="confirmDelete($event)"
+      />
+    } @placeholder {
+      <div class="team-chart-placeholder"></div>
+    } @error {
+      <p-message severity="error" styleClass="ds-message">Couldn't load the chart. Refresh the page to try again.</p-message>
+    }
+  } @else {
+    @if (unsavedMoves(); as count) {
+      <p-message severity="info" icon="pi pi-info-circle" styleClass="ds-message">
+        <span>The org chart has {{ count }} unsaved {{ count === 1 ? 'change' : 'changes' }}.</span>
+        <p-button label="Open chart" size="small" text (onClick)="setView('chart')" />
+      </p-message>
+    }
 
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td [attr.colspan]="isAdmin() ? 4 : 3">
-            <app-empty-state icon="pi pi-sitemap" heading="No teams found" />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-    <app-list-paginator
-      [total]="teams.total()"
-      [page]="list.page()"
-      [pageSize]="list.pageSize()"
-      itemLabel="teams"
-      (pageChange)="list.onPage($event)"
-    />
-  </div>
+    @if (teams.error()) {
+      <p-message severity="error" styleClass="ds-message">
+        <span>Couldn't load teams. Try again.</span>
+        <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadTeams()" [disabled]="teams.loading()" />
+      </p-message>
+    }
+
+    <div>
+      <div class="ds-table-scroll">
+        <p-table
+          class="ds-table"
+          [value]="teams.rows()"
+          dataKey="id"
+          [lazy]="true"
+          (onLazyLoad)="list.onLazyLoad($event)"
+          [sortField]="list.sortField()"
+          [sortOrder]="list.tableSortOrder()"
+          [loading]="teams.loading()"
+          [rowHover]="true"
+          [tableStyle]="{ 'width': '100%', 'min-width': '52rem' }"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th scope="col" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+              <th scope="col">Parent department</th>
+              <th scope="col">Department head</th>
+              <th scope="col" pSortableColumn="memberCount" class="w-32">Members <p-sortIcon field="memberCount" /></th>
+              <th scope="col" class="hide-md" pSortableColumn="createdAt">Created <p-sortIcon field="createdAt" /></th>
+              @if (isAdmin()) {
+                <th scope="col" class="text-right" style="width: 10rem"><span class="ds-sr-only">Actions</span></th>
+              }
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-team>
+            <tr>
+              <td>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-medium text-heading">{{ team.name }}</span>
+                  @if (team.description) {
+                    <span class="team-desc text-xs text-muted truncate">{{ team.description }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                @if (team.parentTeam) {
+                  <span class="text-body">{{ team.parentTeam.name }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td>
+                @if (formatLeads(team); as heads) {
+                  <span class="text-heading">{{ heads }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td class="ds-mono">{{ team.memberCount ?? 0 }}</td>
+              <td class="hide-md text-muted ds-mono">{{ team.createdAt | date: 'mediumDate' }}</td>
+              @if (isAdmin()) {
+                <td class="text-right">
+                  <div class="inline-flex gap-1">
+                    <p-button
+                      icon="pi pi-users"
+                      [text]="true"
+                      [rounded]="true"
+                      size="small"
+                      severity="secondary"
+                      pTooltip="Members & heads"
+                      tooltipPosition="left"
+                      [ariaLabel]="'Manage members and heads for ' + team.name"
+                      (onClick)="openMembersDialog(team)"
+                    />
+                    <p-button
+                      icon="pi pi-pencil"
+                      [text]="true"
+                      [rounded]="true"
+                      size="small"
+                      severity="secondary"
+                      pTooltip="Edit team"
+                      tooltipPosition="left"
+                      [ariaLabel]="'Edit ' + team.name"
+                      (onClick)="openEditDialog(team)"
+                    />
+                    <p-button
+                      icon="pi pi-trash"
+                      [text]="true"
+                      [rounded]="true"
+                      size="small"
+                      severity="danger"
+                      pTooltip="Delete team"
+                      tooltipPosition="left"
+                      [ariaLabel]="'Delete ' + team.name"
+                      (onClick)="confirmDelete(team)"
+                      [loading]="isDeleting()"
+                      [disabled]="isDeleting()"
+                    />
+                  </div>
+                </td>
+              }
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td [attr.colspan]="isAdmin() ? 6 : 5">
+                <app-empty-state icon="pi pi-sitemap" heading="No teams found" />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+      <app-list-paginator
+        [total]="teams.total()"
+        [page]="list.page()"
+        [pageSize]="list.pageSize()"
+        itemLabel="teams"
+        (pageChange)="list.onPage($event)"
+      />
+    </div>
+  }
 </app-page>
 
+<!-- Create / Edit Team dialog -->
 <p-dialog
   [header]="isEditing() ? 'Edit team' : 'New team'"
   [visible]="dialogVisible()"
   (visibleChange)="dialogVisible.set($event)"
   [modal]="true"
-  [style]="{ width: '400px' }"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSaving()"
+  [closeOnEscape]="!isSaving()"
+  [style]="{ width: '540px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
-
   <form id="team-form" [formGroup]="teamForm" (ngSubmit)="saveTeam()" class="flex flex-col gap-4 pt-2" novalidate>
-    <div class="flex flex-col gap-1">
-      <label for="team-name" class="text-sm font-medium">Name</label>
+    <div class="flex flex-col gap-1.5">
+      <label for="team-name" class="text-sm font-medium text-heading">Name <span aria-hidden="true">*</span></label>
       <input
         id="team-name"
         pInputText
         formControlName="name"
-        placeholder="Team name"
+        placeholder="e.g. Audio Visual, System Development"
+        maxlength="100"
         required
         [invalid]="teamForm.controls.name.invalid && teamForm.controls.name.touched"
         [attr.aria-invalid]="teamForm.controls.name.invalid && teamForm.controls.name.touched"
       />
       @if (teamForm.controls.name.invalid && teamForm.controls.name.touched) {
-        <small class="text-muted-destructive-foreground">Enter a team name.</small>
+        <small class="text-muted-destructive-foreground" role="alert">Enter a team name (100 characters or fewer).</small>
       }
     </div>
 
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      @if (showParentField()) {
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="team-parent" class="text-sm font-medium text-heading">Parent department</label>
+          <p-select
+            inputId="team-parent"
+            formControlName="parentTeamId"
+            [options]="parentTeamOptions()"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Top-level department"
+            [showClear]="true"
+            [filter]="true"
+            filterBy="name"
+            [loading]="parentTeamSearch.loading()"
+            (onFilter)="parentTeamSearch.search($event.filter)"
+            appendTo="body"
+            class="w-full"
+          />
+        </div>
+      }
+
+      <div class="flex flex-col gap-1.5">
+        <label for="team-sort-order" class="text-sm font-medium text-heading">Sort order</label>
+        <input
+          id="team-sort-order"
+          pInputText
+          type="number"
+          formControlName="sortOrder"
+          class="w-full ds-num"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="team-description" class="text-sm font-medium text-heading">Description</label>
+      <textarea
+        id="team-description"
+        pTextarea
+        formControlName="description"
+        rows="3"
+        maxlength="500"
+        placeholder="What this department owns and delivers across the organization."
+        class="w-full"
+      ></textarea>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="team-welcome-message" class="text-sm font-medium text-heading">Welcome message</label>
+      <textarea
+        id="team-welcome-message"
+        pTextarea
+        formControlName="welcomeMessage"
+        rows="3"
+        maxlength="1000"
+        placeholder="Shown to new hires assigned to this department during staff orientation."
+        class="w-full"
+      ></textarea>
+    </div>
   </form>
 
   <ng-template pTemplate="footer">
@@ -127,8 +290,142 @@
       label="Cancel"
       [text]="true"
       severity="secondary"
+      [disabled]="isSaving()"
       (onClick)="dialogVisible.set(false)"
     />
-    <button pButton type="submit" form="team-form" [label]="isEditing() ? 'Update' : 'Create'" [loading]="isSaving()" [disabled]="isSaving()"></button>
+    <button
+      pButton
+      type="submit"
+      form="team-form"
+      [label]="isEditing() ? 'Save changes' : 'Create'"
+      [loading]="isSaving()"
+      [disabled]="isSaving()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Members & Heads dialog -->
+<p-dialog
+  [header]="'Members & heads' + (membersDialogTeam() ? ' · ' + membersDialogTeam()!.name : '')"
+  [visible]="membersDialogVisible()"
+  (visibleChange)="$event ? null : closeMembersDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '600px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
+>
+  <div class="flex flex-col gap-4 pt-1">
+    <div class="team-add-row">
+      <p-select
+        inputId="team-add-member"
+        [ngModel]="selectedMemberUserId()"
+        (ngModelChange)="selectedMemberUserId.set($event)"
+        [options]="availableOrgMembers()"
+        optionLabel="displayName"
+        optionValue="userId"
+        placeholder="Add an organization member..."
+        [filter]="true"
+        filterBy="displayName,user.email"
+        [showClear]="true"
+        [loading]="orgMemberSearch.loading()"
+        (onFilter)="orgMemberSearch.search($event.filter)"
+        appendTo="body"
+        ariaLabel="Select organization member to add"
+        class="flex-1 min-w-0"
+      />
+      <p-button
+        label="Add"
+        icon="pi pi-user-plus"
+        [loading]="addingMember()"
+        [disabled]="!selectedMemberUserId() || addingMember()"
+        (onClick)="addSelectedMember()"
+      />
+    </div>
+
+    @if (membersError()) {
+      <p-message severity="error" styleClass="ds-message" role="alert">
+        <span>{{ membersError() }}</span>
+        @if (membersDialogTeam(); as team) {
+          <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="loadSelectedTeamMembers(team.id)" />
+        }
+      </p-message>
+    } @else if (membersLoading()) {
+      <div class="flex flex-col gap-3 py-2" role="status" aria-label="Loading team members">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <p-skeleton shape="circle" size="1.75rem" />
+              <p-skeleton width="10rem" height="0.875rem" />
+            </div>
+            <p-skeleton width="6rem" height="1.25rem" />
+          </div>
+        }
+      </div>
+    } @else if (teamMembers().length === 0) {
+      <app-empty-state
+        icon="pi pi-users"
+        heading="No members assigned yet"
+        description="Add members above to build this department's roster and designate department heads."
+      />
+    } @else {
+      <ul class="team-members-list" aria-label="Team members">
+        @for (member of teamMembers(); track member.userId) {
+          <li class="team-member-row">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="avatar bg-secondary text-secondary-foreground uppercase" aria-hidden="true">
+                {{ (member.user?.name || member.user?.email || '?').charAt(0) }}
+              </span>
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-medium text-heading truncate">
+                    {{ member.user?.name || member.user?.email || member.userId }}
+                  </span>
+                  @if (member.isLead) {
+                    <p-tag value="Head" severity="info" [rounded]="true" />
+                  }
+                </div>
+                <span class="text-xs text-muted truncate">
+                  @if (member.jobTitle) {
+                    {{ member.jobTitle }} ·
+                  }
+                  {{ member.user?.email }}
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <label class="ds-toggle text-xs" [attr.for]="'lead-toggle-' + member.userId">
+                <span>Head</span>
+                <p-toggleswitch
+                  [inputId]="'lead-toggle-' + member.userId"
+                  [ngModel]="!!member.isLead"
+                  (ngModelChange)="toggleMemberLead(member, $event)"
+                  [disabled]="togglingLeadUserId() !== null || removingMemberUserId() !== null"
+                />
+              </label>
+
+              <p-button
+                icon="pi pi-times"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                pTooltip="Remove from team"
+                tooltipPosition="left"
+                [ariaLabel]="'Remove ' + (member.user?.name || member.user?.email || 'member') + ' from team'"
+                [loading]="removingMemberUserId() === member.userId"
+                [disabled]="removingMemberUserId() !== null || togglingLeadUserId() !== null"
+                (onClick)="removeMemberFromTeam(member)"
+              />
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Done" severity="secondary" (onClick)="closeMembersDialog()" />
   </ng-template>
 </p-dialog>

@@ -1,4 +1,4 @@
-<app-page [heading]="heading()" [subtitle]="creating ? 'Create a lead in this workspace.' : 'Review and update this lead.'">
+<app-page class="ds-touch" [heading]="heading()" [subtitle]="creating ? 'Create a lead in this workspace.' : 'Review and update this lead.'">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/crm/leads" class="hover:text-primary transition-colors">Leads</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -16,7 +16,7 @@
         [severity]="lead()?.status === 'QUALIFIED' ? 'success' : lead()?.status === 'LOST' ? 'danger' : lead()?.status === 'CONTACTED' ? 'info' : 'warn'"
       />
       @if (receivedAt()) {
-        <span class="ds-muted">Received {{ receivedAt() | date: 'mediumDate' }}</span>
+        <span class="ds-muted">Received <span class="ds-mono">{{ receivedAt() | date: 'mediumDate' }}</span></span>
       }
     </div>
   }

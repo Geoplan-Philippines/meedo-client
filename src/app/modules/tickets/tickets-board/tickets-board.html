@@ -1,7 +1,7 @@
 @if (loading()) {
   <div class="board" role="status" aria-label="Loading board">
     @for (placeholder of [1, 2, 3, 4]; track placeholder) {
-      <div class="column">
+      <div class="column" [class.column--mobile-active]="$first">
         <div class="column-header"><p-skeleton width="6rem" height="0.875rem" /></div>
         <div class="cards">
           @for (row of [1, 2]; track row) {
@@ -20,23 +20,42 @@
     <button pButton type="button" severity="secondary" [outlined]="true" size="small" label="Try again" (click)="reload()"></button>
   </app-empty-state>
 } @else {
+  @if (columns().length) {
+    <!-- Phones: one column at a time, picked from these pills. -->
+    <div class="board-pills ds-phone-only" role="tablist" aria-label="Board columns">
+      @for (column of columns(); track column.id; let index = $index) {
+        @let active = activeMobileColumnKey() === columnKey(column.id);
+        <button type="button" class="board-pill" role="tab" [class.board-pill--active]="active"
+          [attr.aria-selected]="active" [attr.aria-controls]="'board-column-' + columnKey(column.id)" [tabindex]="active ? 0 : -1"
+          (click)="selectMobileColumn(column.id)" (keydown)="onPillKeydown($event, index)">
+          <span class="status-dot" [style.background]="statusColor(column.status?.color)" aria-hidden="true"></span>
+          {{ column.name }}
+          <span class="ds-mono" [attr.aria-label]="column.total + ' tickets'">{{ column.total }}</span>
+        </button>
+      }
+    </div>
+  }
   <div class="board" cdkDropListGroup aria-label="Tickets board">
     @for (column of columns(); track column.id) {
       @let state = page(column.id);
-      <section class="column" cdkDropList [cdkDropListData]="column.id" [cdkDropListSortingDisabled]="true"
+      <section class="column" [id]="'board-column-' + columnKey(column.id)" [class.column--mobile-active]="activeMobileColumnKey() === columnKey(column.id)"
+        cdkDropList [cdkDropListData]="column.id" [cdkDropListSortingDisabled]="true"
         (cdkDropListDropped)="drop($event)" [attr.aria-label]="column.name" [attr.aria-busy]="state.loading">
         <header class="column-header">
           <span class="status-dot" [style.background]="statusColor(column.status?.color)" aria-hidden="true"></span>
           <h2>{{ column.name }}</h2>
-          <span class="total" [attr.aria-label]="column.total + ' tickets'">{{ column.total }}</span>
+          <span class="total ds-mono" [attr.aria-label]="column.total + ' tickets'">{{ column.total }}</span>
         </header>
         <div class="cards">
           @for (ticket of state.tickets; track ticket.id) {
-            <article class="ticket-card" cdkDrag [cdkDragData]="ticket" [cdkDragDisabled]="!!pending()"
-              tabindex="0" [attr.aria-label]="'Open ticket #' + ticket.ticketNumber + ': ' + ticket.title"
+            <article class="ticket-card" cdkDrag [cdkDragData]="ticket" [cdkDragDisabled]="!!pending() || isPhone()"
+              tabindex="0" [attr.aria-label]="(ticket.source === 'EXTERNAL' ? 'Open client ticket #' : 'Open ticket #') + ticket.ticketNumber + ': ' + ticket.title"
               (click)="openTicket.emit(ticket)" (keydown.enter)="openTicket.emit(ticket)">
               <div class="card-top">
-                <span class="ticket-number">#{{ ticket.ticketNumber }}</span>
+                <span class="card-id">
+                  <span class="ticket-number ds-mono">#{{ ticket.ticketNumber }}</span>
+                  <app-ticket-source-badge [source]="ticket.source" />
+                </span>
                 <span class="avatars">
                   @for (avatar of avatars(ticket); track $index) {
                     <p-avatar [label]="avatar.initials" [styleClass]="avatar.className" shape="circle" [title]="avatar.name" [attr.aria-label]="avatar.name" />
@@ -50,6 +69,10 @@
                   <span class="card-project-name">{{ projectName(project) }}</span>
                   <span class="card-project-client">{{ clientName(project.client) || 'No client' }}</span>
                 </div>
+              } @else if (ticket.client; as client) {
+                <div class="card-project" data-testid="ticket-client-context">
+                  <span class="card-project-name">{{ clientName(client) }}</span>
+                </div>
               }
               <div class="card-meta">
                 <span [class]="'priority priority-' + ticket.priority.toLowerCase()">
@@ -59,13 +82,13 @@
                 @if (ticket.sla; as sla) { <app-sla-badge [sla]="sla" /> }
                 <span class="team" [title]="ticket.team?.name ?? 'No team'">{{ ticket.team?.name ?? 'No team' }}</span>
               </div>
-              <label class="move">
+              <label class="move" (click)="$event.stopPropagation()">
                 <span class="ds-sr-only">Move to status</span>
-                <select title="Move to status" [value]="ticket.ticketStatusId ?? ''" [disabled]="!!pending()"
+                <select title="Move to status" [disabled]="!!pending()"
                   (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"
                   (change)="move(ticket, $any($event.target).value || null)">
-                  <option value="">No status</option>
-                  @for (status of moveStatuses(); track status.id) { <option [value]="status.id">{{ status.name }}</option> }
+                  <option value="" [selected]="!ticket.ticketStatusId">No status</option>
+                  @for (status of moveStatuses(); track status.id) { <option [value]="status.id" [selected]="status.id === ticket.ticketStatusId">{{ status.name }}</option> }
                 </select>
               </label>
             </article>

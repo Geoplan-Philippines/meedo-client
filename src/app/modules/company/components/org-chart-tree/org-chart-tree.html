@@ -1,0 +1,435 @@
+<div
+  class="org-chart-root"
+  [class.org-chart-root--compact]="compact()"
+  [class.org-chart-root--animated]="animated()"
+>
+  @if (departments().length === 0) {
+    <div class="border border-border rounded-card bg-surface">
+      <app-empty-state
+        icon="pi pi-sitemap"
+        heading="No departments yet"
+        description="Once departments and team leads are configured in Settings, your organization chart will appear here."
+      />
+    </div>
+  } @else {
+    <div class="org-toolbar">
+      <p-iconfield class="org-search" role="search" aria-label="Search departments or staff">
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          type="search"
+          placeholder="Search departments, people, or job titles…"
+          aria-label="Search departments, people, or job titles"
+          autocomplete="off"
+          maxlength="100"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </p-iconfield>
+
+      <div class="org-meta-strip">
+        <span class="ds-num text-xs text-muted">
+          {{ totalDepartmentCount() }} {{ totalDepartmentCount() === 1 ? 'department' : 'departments' }}
+        </span>
+        <span class="text-faint" aria-hidden="true">·</span>
+        <span class="ds-num text-xs text-muted">
+          {{ totalMemberCount() }} {{ totalMemberCount() === 1 ? 'person' : 'people' }}
+        </span>
+        @if (searchQuery().trim()) {
+          <p-button
+            label="Clear"
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            (onClick)="clearSearch()"
+          />
+        }
+      </div>
+    </div>
+
+    @if (personMatches().length > 0) {
+      <section class="org-search-results" aria-label="Matching people">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-xs font-medium text-muted m-0">
+            Matching people ({{ personMatches().length }}) — select someone to view their department
+          </p>
+        </div>
+        <div class="org-people-chips">
+          @for (match of personMatches(); track match.departmentId + '-' + match.person.memberId) {
+            <button
+              type="button"
+              class="org-person-chip"
+              [class.org-person-chip--active]="
+                highlightedPersonId() === match.person.memberId &&
+                selectedDepartmentId() === match.departmentId
+              "
+              (click)="selectPersonMatch(match)"
+            >
+              <img
+                [src]="resolvePhoto(match.person.image)"
+                [alt]="match.person.name"
+                class="org-avatar-img org-avatar-img--sm"
+              />
+              <span class="min-w-0 text-left">
+                <span class="block text-xs font-semibold text-heading truncate">
+                  {{ match.person.name }}
+                </span>
+                <span class="block text-xs text-muted truncate">
+                  {{ match.person.jobTitle || match.departmentName }}
+                  @if (match.person.jobTitle) {
+                    · {{ match.departmentName }}
+                  }
+                </span>
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    @if (hasSearchMiss()) {
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-base bg-subtle border border-border text-sm text-body"
+        role="status"
+        aria-live="polite"
+      >
+        <span>No departments or colleagues matched "{{ searchQuery() }}".</span>
+        <p-button
+          label="Reset search"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="clearSearch()"
+        />
+      </div>
+    }
+
+    <div class="org-workspace">
+      <section class="org-canvas" aria-label="Organization hierarchy">
+        <div class="org-tree-desktop" aria-label="Organization chart tree">
+          <ul class="org-tree-roots" [class.org-tree-roots--multi]="!isSingleRoot()">
+            @for (rootDept of departments(); track rootDept.id) {
+              <li class="org-root-item">
+                <ng-container
+                  *ngTemplateOutlet="desktopTreeNode; context: { $implicit: rootDept, depth: 0 }"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="org-tree-mobile" aria-label="Organization hierarchy list">
+          <ul class="org-mobile-list">
+            @for (rootDept of departments(); track rootDept.id) {
+              <li class="org-mobile-item">
+                <ng-container
+                  *ngTemplateOutlet="mobileTreeNode; context: { $implicit: rootDept, depth: 0 }"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+
+      @if (selectedEntry(); as entry) {
+        <aside
+          class="org-detail-panel"
+          aria-label="Selected department details"
+          aria-live="polite"
+        >
+          <div class="org-detail-header">
+            @if (entry.breadcrumb.length > 1) {
+              <nav class="org-breadcrumb" aria-label="Department path">
+                @for (crumb of entry.breadcrumb; track crumb.id; let last = $last) {
+                  @if (!last) {
+                    <button
+                      type="button"
+                      class="org-breadcrumb-link"
+                      (click)="selectDepartment(crumb.id)"
+                    >
+                      {{ crumb.name }}
+                    </button>
+                    <i class="pi pi-angle-right text-xs text-faint" aria-hidden="true"></i>
+                  } @else {
+                    <span class="text-heading font-medium">{{ crumb.name }}</span>
+                  }
+                }
+              </nav>
+            }
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-lg font-semibold text-heading m-0">
+                {{ entry.department.name }}
+              </h3>
+              <div class="flex flex-wrap items-center gap-1.5">
+                @if (isUserTeam(entry.department.id)) {
+                  <span class="org-badge org-badge--team">Your Team</span>
+                }
+                <span class="org-badge org-badge--neutral ds-num">
+                  {{ memberCountLabel(entry.department.memberCount) }}
+                </span>
+              </div>
+            </div>
+
+            @if (entry.department.description) {
+              <p class="text-sm text-body leading-relaxed m-0 mt-2">
+                {{ entry.department.description }}
+              </p>
+            }
+          </div>
+
+          @if (entry.department.welcomeMessage) {
+            <div class="org-detail-section">
+              <div class="org-welcome-callout">
+                <i class="pi pi-comment text-primary text-sm shrink-0 mt-0.5" aria-hidden="true"></i>
+                <p class="text-sm text-body leading-relaxed m-0">
+                  {{ entry.department.welcomeMessage }}
+                </p>
+              </div>
+            </div>
+          }
+
+          @if (entry.department.children.length > 0) {
+            <div class="org-detail-section">
+              <h4 class="org-detail-heading">
+                Sub-teams
+                <span class="ds-num text-muted font-normal">({{ entry.department.children.length }})</span>
+              </h4>
+              <div class="flex flex-wrap gap-2 mt-2.5">
+                @for (child of entry.department.children; track child.id) {
+                  <button
+                    type="button"
+                    class="org-subteam-chip"
+                    (click)="selectDepartment(child.id)"
+                  >
+                    <i class="pi pi-sitemap text-xs text-muted" aria-hidden="true"></i>
+                    <span>{{ child.name }}</span>
+                    <span class="ds-num text-xs text-muted">{{ child.memberCount }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          @if (entry.department.leads.length > 0) {
+            <div class="org-detail-section">
+              <h4 class="org-detail-heading">
+                {{ entry.department.leads.length === 1 ? 'Department Head' : 'Department Heads' }}
+              </h4>
+              <ul class="org-person-list mt-2.5">
+                @for (lead of entry.department.leads; track lead.memberId) {
+                  <li
+                    class="org-person-row"
+                    [class.org-person-row--highlighted]="highlightedPersonId() === lead.memberId"
+                  >
+                    <img
+                      [src]="resolvePhoto(lead.image)"
+                      [alt]="lead.name"
+                      class="org-avatar-img"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm font-semibold text-heading">{{ lead.name }}</span>
+                        <span class="org-badge org-badge--lead">Department Head</span>
+                      </div>
+                      @if (lead.jobTitle) {
+                        <p class="text-xs text-body m-0 mt-0.5">{{ lead.jobTitle }}</p>
+                      }
+                      @if (lead.email) {
+                        <a
+                          [href]="'mailto:' + lead.email"
+                          class="org-email-link"
+                        >
+                          {{ lead.email }}
+                        </a>
+                      }
+                      @if (lead.bio) {
+                        <p class="text-xs text-muted leading-relaxed m-0 mt-1.5">{{ lead.bio }}</p>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="org-detail-section">
+            <h4 class="org-detail-heading">
+              Team Members
+              <span class="ds-num text-muted font-normal">({{ selectedNonLeadMembers().length }})</span>
+            </h4>
+
+            @if (selectedNonLeadMembers().length > 0) {
+              <ul class="org-person-list mt-2.5">
+                @for (member of selectedNonLeadMembers(); track member.memberId) {
+                  <li
+                    class="org-person-row"
+                    [class.org-person-row--highlighted]="highlightedPersonId() === member.memberId"
+                  >
+                    <img
+                      [src]="resolvePhoto(member.image)"
+                      [alt]="member.name"
+                      class="org-avatar-img"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <span class="block text-sm font-medium text-heading">{{ member.name }}</span>
+                      @if (member.jobTitle) {
+                        <p class="text-xs text-body m-0 mt-0.5">{{ member.jobTitle }}</p>
+                      }
+                      @if (member.bio) {
+                        <p class="text-xs text-muted leading-relaxed m-0 mt-1">{{ member.bio }}</p>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else if (entry.department.leads.length === 0) {
+              <p class="text-sm text-muted m-0 mt-2">
+                No members assigned to this department yet.
+              </p>
+            } @else {
+              <p class="text-xs text-muted m-0 mt-2">
+                Additional team members will appear here once assigned.
+              </p>
+            }
+          </div>
+        </aside>
+      }
+    </div>
+  }
+</div>
+
+<ng-template #desktopTreeNode let-dept let-depth="depth">
+  <div class="org-branch">
+    <div class="org-node-shell">
+      <button
+        type="button"
+        class="org-node-btn"
+        [class.org-node-btn--root]="depth === 0 && (isSingleRoot() || dept.children.length > 0)"
+        [class.org-node-btn--sub]="depth >= 2"
+        [class.org-node-btn--selected]="isSelected(dept.id)"
+        [class.org-node-btn--match]="isSearchMatch(dept.id)"
+        [class.org-node-btn--dimmed]="isDimmedBySearch(dept.id)"
+        [style.--org-depth]="depth"
+        [attr.aria-pressed]="isSelected(dept.id)"
+        (click)="selectDepartment(dept.id)"
+      >
+        <div class="org-node-top">
+          @if (primaryPerson(dept); as head) {
+            <img [src]="resolvePhoto(head.image)" [alt]="head.name" class="org-node-photo" />
+          } @else if (depth === 0 && (isSingleRoot() || dept.children.length > 0)) {
+            <span class="org-root-icon" aria-hidden="true">
+              <i class="pi pi-building"></i>
+            </span>
+          }
+          <span class="org-node-name">{{ dept.name }}</span>
+        </div>
+
+        <span class="org-node-lead">{{ primaryLeadSummary(dept) }}</span>
+
+        <div class="org-node-foot">
+          <div class="flex items-center gap-1.5 min-w-0">
+            @if (nodeAvatars(dept).length > 1) {
+              <span class="org-node-stack" aria-hidden="true">
+                @for (p of nodeAvatars(dept).slice(1); track p.memberId) {
+                  <img [src]="resolvePhoto(p.image)" alt="" class="org-node-mini-img" />
+                }
+              </span>
+            }
+            <span class="ds-num text-xs text-muted">{{ memberCountLabel(dept.memberCount) }}</span>
+          </div>
+          @if (isUserTeam(dept.id)) {
+            <span class="org-badge org-badge--team">Your Team</span>
+          }
+        </div>
+      </button>
+
+      @if (dept.children.length > 0) {
+        <button
+          type="button"
+          class="org-toggle-btn"
+          [attr.aria-expanded]="isExpanded(dept.id)"
+          [attr.aria-label]="(isExpanded(dept.id) ? 'Collapse ' : 'Expand ') + dept.name + ' sub-teams'"
+          (click)="toggleExpand(dept.id)"
+        >
+          <i
+            [class]="isExpanded(dept.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+            aria-hidden="true"
+          ></i>
+          <span class="ds-num">{{ dept.children.length }}</span>
+        </button>
+      }
+    </div>
+
+    @if (dept.children.length > 0 && isExpanded(dept.id)) {
+      <ul class="org-children">
+        @for (child of dept.children; track child.id) {
+          <li class="org-child-item">
+            <ng-container
+              *ngTemplateOutlet="desktopTreeNode; context: { $implicit: child, depth: depth + 1 }"
+            />
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</ng-template>
+
+<ng-template #mobileTreeNode let-dept let-depth="depth">
+  <div class="org-mobile-row">
+    <button
+      type="button"
+      class="org-mobile-btn"
+      [class.org-mobile-btn--root]="depth === 0 && isSingleRoot()"
+      [class.org-mobile-btn--selected]="isSelected(dept.id)"
+      [class.org-mobile-btn--match]="isSearchMatch(dept.id)"
+      [class.org-mobile-btn--dimmed]="isDimmedBySearch(dept.id)"
+      [attr.aria-pressed]="isSelected(dept.id)"
+      (click)="selectDepartment(dept.id)"
+    >
+      <div class="min-w-0 flex-1 text-left">
+        <div class="flex flex-wrap items-center gap-1.5">
+          @if (depth === 0 && isSingleRoot()) {
+            <i class="pi pi-building text-primary text-xs" aria-hidden="true"></i>
+          }
+          <span class="text-sm font-semibold text-heading">{{ dept.name }}</span>
+          @if (isUserTeam(dept.id)) {
+            <span class="org-badge org-badge--team">Your Team</span>
+          }
+        </div>
+        <span class="block text-xs text-muted mt-0.5">
+          {{ primaryLeadSummary(dept) }} · <span class="ds-num">{{ memberCountLabel(dept.memberCount) }}</span>
+        </span>
+      </div>
+      <i class="pi pi-angle-right text-xs text-faint shrink-0" aria-hidden="true"></i>
+    </button>
+
+    @if (dept.children.length > 0) {
+      <button
+        type="button"
+        class="org-mobile-toggle"
+        [attr.aria-expanded]="isExpanded(dept.id)"
+        [attr.aria-label]="(isExpanded(dept.id) ? 'Collapse ' : 'Expand ') + dept.name + ' sub-teams'"
+        (click)="toggleExpand(dept.id)"
+      >
+        <i
+          [class]="isExpanded(dept.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+          aria-hidden="true"
+        ></i>
+      </button>
+    }
+  </div>
+
+  @if (dept.children.length > 0 && isExpanded(dept.id)) {
+    <ul class="org-mobile-children">
+      @for (child of dept.children; track child.id) {
+        <li class="org-mobile-child-item">
+          <ng-container
+            *ngTemplateOutlet="mobileTreeNode; context: { $implicit: child, depth: depth + 1 }"
+          />
+        </li>
+      }
+    </ul>
+  }
+</ng-template>

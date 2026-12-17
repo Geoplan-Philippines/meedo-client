@@ -14,6 +14,7 @@ export const settingsRoutes: Routes = [
   {
     path: 'teams',
     component: Teams,
+    canDeactivate: [(teams: Teams) => teams.confirmDiscardChanges()],
   },
   {
     path: 'categories',
@@ -29,6 +30,11 @@ export const settingsRoutes: Routes = [
       import('./attendance/attendance.routes').then((m) => m.attendanceRoutes),
   },
   {
+    path: 'profile',
+    loadComponent: () =>
+      import('./profile/profile').then((m) => m.ProfileSettings),
+  },
+  {
     path: 'organization',
     loadComponent: () =>
       import('./organization/organization').then((m) => m.OrganizationSettings),
@@ -37,6 +43,12 @@ export const settingsRoutes: Routes = [
     path: 'users',
     component: Users,
     canActivate: [orgAdminGuard],
+  },
+  {
+    path: 'onboarding',
+    canActivate: [orgAdminGuard],
+    loadComponent: () =>
+      import('./onboarding/onboarding-settings').then((m) => m.OnboardingSettings),
   },
   {
     path: 'audit-log',

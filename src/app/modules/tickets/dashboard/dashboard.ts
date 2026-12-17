@@ -216,7 +216,10 @@ export class Dashboard implements OnInit {
   }
 
   isOverdue(ticket: Ticket): boolean {
-    return !!ticket.dueDate && new Date(ticket.dueDate) < this.today;
+    if (!ticket.dueDate) return false;
+    const category = ticket.ticketStatus?.category;
+    if (category === 'COMPLETED' || category === 'CANCELED') return false;
+    return new Date(ticket.dueDate) < this.today;
   }
 
   /** Up to three assignee avatars for the row; the rest collapse into a +N chip. */

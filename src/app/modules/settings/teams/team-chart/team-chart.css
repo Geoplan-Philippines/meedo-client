@@ -1,0 +1,335 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 26rem;
+}
+
+.chart-body {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.chart-frame {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+f-flow {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+f-flow.f-dragging {
+  cursor: grabbing;
+}
+
+.chart-tools,
+.chart-view {
+  position: absolute;
+  top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+.chart-tools {
+  right: 0.75rem;
+}
+
+.chart-view {
+  left: 0.75rem;
+}
+
+.chart-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4.5rem;
+  padding-top: 3.5rem;
+}
+
+.chart-loading-row {
+  display: flex;
+  gap: 1.5rem;
+}
+
+/* Boxes. The size matches TEAM_BOX_WIDTH and TEAM_BOX_HEIGHT in team-hierarchy.util.ts. */
+.team-box {
+  width: 168px;
+  height: 84px;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--card-radius);
+  transition: opacity 150ms ease;
+}
+
+.team-box:hover {
+  border-color: var(--text-faint);
+}
+
+.team-box.is-changed {
+  border-color: var(--primary);
+  border-style: dashed;
+}
+
+.team-box.is-selected {
+  border-color: var(--primary);
+  background: var(--selected);
+}
+
+.team-box.is-blocked {
+  opacity: 0.4;
+}
+
+f-flow.f-connections-dragging .team-box:not(.is-blocked):hover {
+  background: var(--selected);
+  border-color: var(--primary);
+}
+
+.team-box-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.team-box-main:focus-visible,
+.team-unlink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.team-box-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-heading);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.team-box-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.team-box-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-box-count {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-box-count .pi {
+  font-size: 0.75rem;
+}
+
+/* Dots: 12px to look at, 28px to grab. */
+.team-dot {
+  position: absolute;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  background: var(--page);
+  border: 2px solid var(--text-faint);
+  border-radius: 50%;
+  cursor: crosshair;
+}
+
+.team-dot::after {
+  position: absolute;
+  inset: -10px;
+  content: '';
+  border-radius: 50%;
+}
+
+.team-dot-up {
+  top: -7px;
+}
+
+.team-dot-down {
+  bottom: -7px;
+}
+
+.team-dot.is-linked {
+  background: var(--text-faint);
+}
+
+.team-dot:hover,
+.team-dot.f-connector-connectable {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.team-unlink {
+  position: absolute;
+  top: -12px;
+  left: calc(50% + 18px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--text-muted);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.team-unlink .pi {
+  font-size: 0.625rem;
+}
+
+.team-unlink:hover {
+  color: var(--text-heading);
+  border-color: var(--text-faint);
+}
+
+.team-box:hover .team-unlink,
+.team-box.is-selected .team-unlink,
+.team-unlink:focus-visible {
+  opacity: 1;
+}
+
+f-flow.f-dragging .team-unlink {
+  opacity: 0;
+}
+
+/* Lines are drawn inside the library's own components. */
+:host ::ng-deep .f-connection-path {
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 1.5;
+}
+
+:host ::ng-deep .f-connection-for-create .f-connection-path {
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+
+:host ::ng-deep .f-connection-selection,
+:host ::ng-deep .f-connection-drag-handle {
+  fill: none;
+  stroke: none;
+}
+
+f-connection.is-moving {
+  opacity: 0.25;
+}
+
+/* Details of the selected team */
+.team-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 1rem;
+  width: 17rem;
+  padding: 1rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+.team-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.team-panel-title {
+  margin: 0;
+  padding-top: 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+
+.team-panel-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.team-panel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.team-panel-field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-heading);
+}
+
+.team-panel-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.375rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.team-panel-facts dt {
+  color: var(--text-muted);
+}
+
+.team-panel-facts dd {
+  margin: 0;
+  text-align: right;
+  color: var(--text-heading);
+}
+
+.team-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-box,
+  .team-unlink {
+    transition: none;
+  }
+}

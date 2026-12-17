@@ -5,7 +5,7 @@ This project uses a feature-based architecture. Place new code accordingly.
 ```
 src/app/
   core/           # cross-cutting singletons (auth, interceptors, guards, types)
-  layout/         # app chrome: main-layout, header, sidebar
+  layout/         # app chrome: main-layout, sidebar + desktop-header (desktop), header + mobile-nav + more-sheet (below 1024px), nav-items (shared links)
   modules/        # feature folders — see below
   shared/ui/      # reusable, feature-agnostic UI components
   app.routes.ts   # top-level lazy routes
@@ -29,7 +29,7 @@ src/app/
 
 ## Layout
 
-- New pages default to being rendered inside `MainLayout` (header + sidebar). Do NOT strip app chrome for "premium feel" pages unless the user explicitly asks.
+- New pages default to being rendered inside `MainLayout` (sidebar and slim header on desktop; top bar + bottom tab bar below 1024px). Do NOT strip app chrome for "premium feel" pages unless the user explicitly asks.
 
 ## Routing
 

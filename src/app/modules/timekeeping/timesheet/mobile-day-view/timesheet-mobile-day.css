@@ -1,0 +1,206 @@
+/* The host adds no box, so the action bar is a direct child of the page body:
+   it can rest below the entry log and stick for the whole page. */
+:host { display: contents; }
+
+.day-view { min-width: 0; }
+
+/* ─── Week strip ───────────────────────────────────────── */
+.day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-inline: calc(var(--page-gutter) * -1);
+  padding: 0.5rem calc(var(--page-gutter) - 0.25rem);
+  border-bottom: 1px solid var(--divider);
+  background: var(--chrome);
+}
+
+.day-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 54px;
+  padding: 0.375rem 0 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-heading);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.day-pill:hover { background: var(--hover); }
+
+.day-pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: 1px;
+}
+
+.pill-weekday,
+.pill-total {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.pill-number {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.day-pill--future .pill-number {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.pill-marks {
+  display: flex;
+  gap: 0.1875rem;
+  height: 0.25rem;
+}
+
+.pill-mark {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: var(--pill-radius);
+}
+
+.pill-mark--today { background: var(--primary); }
+.pill-mark--client { background: var(--warning); }
+
+.day-pill[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.day-pill[aria-pressed='true'] > * { color: var(--primary-foreground); }
+.day-pill[aria-pressed='true'] .pill-mark { background: currentColor; }
+
+/* ─── Selected day ─────────────────────────────────────── */
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.day-title {
+  margin: 0;
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.day-client { min-width: 0; }
+
+.day-total {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.entry--target {
+  box-shadow: inset 2px 0 0 var(--primary);
+  background: var(--selected);
+}
+
+.entry-hours {
+  flex-shrink: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.entry-client {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-task,
+.entry-rejection {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.entry-task {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.entry-task--full { display: block; }
+.entry-rejection { color: var(--muted-destructive-foreground); }
+
+.chip,
+.status {
+  padding: 0.0625rem 0.4375rem;
+  border-radius: var(--pill-radius);
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip abbr { text-decoration: none; }
+
+.status { margin-left: auto; }
+.status--submitted { background: var(--muted-info); color: var(--muted-info-foreground); }
+.status--approved { background: var(--muted-success); color: var(--muted-success-foreground); }
+.status--rejected { background: var(--muted-destructive); color: var(--muted-destructive-foreground); }
+
+.add-icon { color: var(--primary); }
+
+.day-empty {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.day-empty:hover { background: none; }
+
+/* ─── Action bar ───────────────────────────────────────────
+   Last in the page body. The negative margin covers the body's 2rem bottom
+   padding, so the bar rests flush on the tab bar. */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  order: 1;
+  gap: 0.5rem;
+  margin: auto calc(var(--page-gutter) * -1) -2rem;
+  padding: 0.75rem var(--page-gutter);
+  border-top: 1px solid var(--border);
+  background: var(--page);
+}
+
+.action-bar .p-button {
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.log-btn { flex: 1; }
+.submit-btn { flex-shrink: 0; }
+
+/* The smallest phones: both buttons still fit on one line. */
+@media (max-width: 359.98px) {
+  .action-bar { padding-inline: 1rem; }
+  :host ::ng-deep .action-bar .p-button-icon { display: none; }
+}

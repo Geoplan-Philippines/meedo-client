@@ -5,8 +5,8 @@
   [modal]="true"
   [draggable]="false"
   [closeOnEscape]="!isSaving()"
-  [style]="{ width: '32rem' }"
-  [breakpoints]="{ '640px': '95vw' }"
+  [style]="{ width: '32rem', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <form class="deployment-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="field">

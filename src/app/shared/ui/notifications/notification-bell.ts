@@ -21,7 +21,7 @@ import { notificationRoute } from '../../../core/notifications/notification-rout
       class="bell"
       aria-label="Notifications"
       [attr.aria-expanded]="open()"
-      aria-controls="notifications-panel"
+      [attr.aria-controls]="open() ? 'notifications-panel' : null"
       (click)="toggle()"
     >
       <i class="pi pi-bell" aria-hidden="true"></i>
@@ -112,6 +112,9 @@ import { notificationRoute } from '../../../core/notifications/notification-rout
     }
   `,
   styleUrl: './notification-bell.css',
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+  },
 })
 export class NotificationBell {
   readonly notifications = inject(NotificationsSocketService);
@@ -121,6 +124,9 @@ export class NotificationBell {
   readonly open = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
+  onEscape() {
+    if (this.open()) this.open.set(false);
+  }
   toggle() {
     this.open.update((value) => !value);
     if (!this.open()) return;

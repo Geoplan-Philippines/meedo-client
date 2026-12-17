@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -43,12 +43,14 @@ import { MemberDirectoryService } from '../../../core/members/member-directory.s
 import { WorkspaceService } from '../../clients/services/workspace.service';
 import { pagedSearch } from '../../../shared/data/paged-search';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TicketRequesterSection } from '../ticket-requester-section/ticket-requester-section';
+import { TicketSourceBadge } from '../ticket-source-badge/ticket-source-badge';
 import { TicketThread } from '../ticket-thread/ticket-thread';
 import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { TicketTitleEditor } from '../ticket-title-editor/ticket-title-editor';
-import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH } from '../tickets.constants';
+import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH, MY_TICKETS_QUERY_PARAMS } from '../tickets.constants';
 
-import { Ticket, TicketRelation, UpdateTicketPayload } from '../models/ticket.model';
+import { Ticket, TicketRelation, TrackingLinkState, UpdateTicketPayload } from '../models/ticket.model';
 import { Status } from '../models/status.model';
 import { Project } from '../models/projects.model';
 import { OrgMember } from '../models/members.model';
@@ -84,6 +86,8 @@ type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     PageLayout,
     EmptyState,
     TicketThread,
+    TicketRequesterSection,
+    TicketSourceBadge,
     MarkdownEditor,
     TicketTitleEditor,
     SlaBadge,
@@ -113,6 +117,16 @@ export class TicketDetail {
 
   readonly ticket = signal<Ticket | null>(null);
   readonly descriptionMaxLength = TICKET_DESCRIPTION_MAX_LENGTH;
+
+  /** True when the user arrived from the "My tickets" view (?from=my in the URL). */
+  private readonly fromMyTickets = toSignal(
+    this.route.queryParamMap.pipe(map(params => params.get('from') === 'my')),
+    { initialValue: this.route.snapshot.queryParamMap.get('from') === 'my' },
+  );
+  /** Query params to restore the right ticket list when navigating back. */
+  readonly backQueryParams = computed(() => this.fromMyTickets() ? MY_TICKETS_QUERY_PARAMS : {});
+  /** Label for the breadcrumb back link. */
+  readonly backLabel = computed(() => this.fromMyTickets() ? 'My tickets' : 'Tickets');
   /** loading → skeleton · ready → content · not-found → 404 · error → load failed (retryable). */
   readonly loadState = signal<'loading' | 'ready' | 'not-found' | 'error'>('loading');
   readonly loadErrorStatus = signal<number | null>(null);
@@ -131,7 +145,7 @@ export class TicketDetail {
     fetch: (query) => this.directory.list({ ...query, sortField: 'name', sortOrder: 'asc', teamId: this.ticket()?.teamId ?? undefined }),
   });
   /** Project picker; the API only returns projects the user may see. */
-  readonly projectPicker = pagedSearch<Project>({ fetch: (query) => this.projectsService.search(query) });
+  readonly projectPicker = pagedSearch<Project>({ fetch: (query) => this.projectsService.search(query), pageSize: 5 });
 
   readonly linkSearch = signal('');
   readonly linkResults = signal<Ticket[]>([]);
@@ -198,10 +212,18 @@ export class TicketDetail {
     return due ? new Date(due) : null;
   });
 
-  /** Overdue = a due date strictly before the start of today (matches the list). */
+  /** Overdue = an open ticket whose due date is strictly before the start of today (matches the list). */
   readonly isOverdue = computed(() => {
-    const due = this.ticket()?.dueDate;
-    return !!due && new Date(due) < this.today;
+    const ticket = this.ticket();
+    if (!ticket?.dueDate) return false;
+    const statusId = ticket.ticketStatusId ?? ticket.ticketStatus?.id;
+    const category =
+      ticket.ticketStatus?.category ??
+      this.statuses().find((status) => status.id === statusId)?.category;
+    // If a status is assigned but category is unresolvable (statuses still loading), suppress the warning.
+    if (statusId && category === undefined) return false;
+    if (category === 'COMPLETED' || category === 'CANCELED') return false;
+    return new Date(ticket.dueDate) < this.today;
   });
 
   /** True when every visible team member is already an assignee. */
@@ -321,7 +343,11 @@ export class TicketDetail {
   // ─── Inline property edits (optimistic + PATCH) ─────────
   readonly canEdit = computed(() => this.authService.isAdmin() || this.ticket()?.createdById === this.authService.currentUser()?.id);
   readonly canEditProject = computed(() => this.canEdit() && (!this.ticket()?.projectId || this.projectVisible()));
-  readonly clientName = computed(() => clientDisplayName(this.ticket()?.project?.client) || 'No client');
+  /** A client ticket without a project still knows its client. */
+  readonly clientName = computed(() => {
+    const ticket = this.ticket();
+    return clientDisplayName(ticket?.project?.client) || clientDisplayName(ticket?.client) || 'No client';
+  });
 
   /**
    * Shows the change at once and saves it. `fromServer` picks fields to take
@@ -352,7 +378,7 @@ export class TicketDetail {
   setStatus(status: Status): void {
     this.applyPatch(
       { ticketStatusId: status.id },
-      { ticketStatusId: status.id, ticketStatus: { id: status.id, name: status.name, color: status.color } },
+      { ticketStatusId: status.id, ticketStatus: { id: status.id, name: status.name, color: status.color, category: status.category } },
     );
   }
 
@@ -410,6 +436,7 @@ export class TicketDetail {
           client: project.client,
         },
       },
+      savedClient,
     );
   }
 
@@ -419,7 +446,7 @@ export class TicketDetail {
 
   clearProject(): void {
     if (!this.canEditProject()) return;
-    this.applyPatch({ projectId: null }, { projectId: undefined, project: null });
+    this.applyPatch({ projectId: null }, { projectId: undefined, project: null }, savedClient);
   }
 
   setDueDate(date: Date | null): void {
@@ -543,6 +570,13 @@ export class TicketDetail {
 
   /** Upload handler for the description editor (paste / drop / attach). Arrow keeps `this`. */
   readonly uploadAttachment = (file: File) => this.attachmentsService.upload(file);
+  /** Upload handler for files on a client reply. */
+  readonly uploadReplyAttachment = (file: File) => this.attachmentsService.uploadItem(file);
+
+  /** A rotated or revoked tracking link shows at once, without reloading the ticket. */
+  onTrackingChanged(link: TrackingLinkState): void {
+    this.ticket.update((ticket) => ticket && { ...ticket, ...link });
+  }
 
   // ─── Helpers ────────────────────────────────────────────
   safeStatusColor(color?: string | null): string {
@@ -560,4 +594,9 @@ export class TicketDetail {
   memberAvatarClass(member: OrgMember): string {
     return getAvatarClass(member.displayName || member.id);
   }
+}
+
+/** The server moves a ticket's client along with its project. */
+function savedClient(saved: Ticket): Partial<Ticket> {
+  return { clientId: saved.clientId, client: saved.client };
 }

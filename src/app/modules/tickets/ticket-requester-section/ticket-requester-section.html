@@ -1,0 +1,33 @@
+<p-confirmdialog />
+
+<dl class="requester">
+  <div class="row">
+    <dt>Name</dt>
+    <dd>{{ ticket().requesterName || 'Not given' }}</dd>
+  </div>
+  <div class="row">
+    <dt>Email</dt>
+    <dd class="ds-mono email">{{ ticket().requesterEmail || 'Not given' }}</dd>
+  </div>
+  <div class="row">
+    <dt>Tracking link</dt>
+    <dd class="status" data-testid="tracking-status" aria-live="polite">
+      <span class="ds-dot" [class.ds-dot--success]="trackingUrl()" aria-hidden="true"></span>
+      {{ trackingUrl() ? 'Active' : 'Revoked' }}
+    </dd>
+  </div>
+</dl>
+
+<div class="actions">
+  @if (trackingUrl()) {
+    <p-button label="Copy link" icon="pi pi-copy" size="small" severity="secondary" [outlined]="true" (onClick)="copyLink()" />
+    <p-button label="Resend email" icon="pi pi-envelope" size="small" severity="secondary" [text]="true"
+      [loading]="busy() === 'resend'" [disabled]="!canManage() || busy() !== null" (onClick)="resend()" />
+  }
+  <p-button [label]="trackingUrl() ? 'Rotate link' : 'Create new link'" icon="pi pi-refresh" size="small" severity="secondary" [text]="true"
+    [loading]="busy() === 'rotate'" [disabled]="!canManage() || busy() !== null" (onClick)="confirmRotate()" />
+  @if (trackingUrl()) {
+    <p-button label="Revoke" icon="pi pi-ban" size="small" severity="danger" [text]="true"
+      [loading]="busy() === 'revoke'" [disabled]="!canManage() || busy() !== null" (onClick)="confirmRevoke()" />
+  }
+</div>

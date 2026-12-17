@@ -3,46 +3,67 @@
   min-width: 0;
 }
 
-.app-header {
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  box-sizing: content-box;
+  min-height: 3rem;
+  padding: env(safe-area-inset-top) 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--chrome);
+}
+
+/* Icons stay small; the links around them keep a 44px touch target. */
+.top-bar-brand,
+.top-bar-profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius);
+}
+
+/* The artwork has a long shadow on its left; crop to the two figures on the right. */
+.top-bar-mark {
+  display: flex;
+  justify-content: flex-end;
+  width: 1.25rem;
+  height: 1.625rem;
+  overflow: hidden;
+}
+
+.top-bar-mark img {
+  flex-shrink: 0;
+  width: auto;
+  max-width: none;
+  height: 100%;
+}
+
+.top-bar-profile img {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pill-radius);
+  object-fit: cover;
+  object-position: top;
+}
+
+.top-bar-title {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.app-logo {
-  max-width: clamp(6rem, 30vw, 11.5rem);
-}
-
-.header-actions {
-  max-width: 65vw;
-}
-
-:host ::ng-deep .header-icon-btn .p-button {
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-}
-
-.sidebar-toggle-icon {
-  width: 1.125rem;
-  height: 1.125rem;
-}
-
-
-@media (max-width: 420px) {
-  .app-logo {
-    max-width: 5.75rem;
-  }
-
-  .header-actions {
-    gap: 0.125rem;
-    max-width: 58vw;
-  }
-
-  .optional-action {
-    display: none;
-  }
-
-  :host ::ng-deep .header-icon-btn .p-button {
-    width: 2rem;
-    height: 2rem;
-  }
+a:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
 }

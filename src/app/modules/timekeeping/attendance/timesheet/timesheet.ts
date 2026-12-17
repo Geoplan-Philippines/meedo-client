@@ -241,6 +241,9 @@ export class Timesheet implements OnInit {
     return !!first && !!last && new Date(last).getTime() > new Date(first).getTime();
   });
 
+  /** The elapsed counter is running: clocked in, with no later clock-out. */
+  readonly isOnShift = computed(() => this.hasClockedIn() && !this.hasClosed());
+
   /** Live span from first-in to last-out (or now while still clocked in). */
   readonly elapsedLabel = computed(() => {
     const first = this.firstIn();

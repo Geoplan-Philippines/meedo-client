@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* As tall as the sidebar's logo row; the right padding lines the last icon up with the page content. */
+.desktop-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-right: 2.0625rem;
+}
+
+.sidebar-toggle-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.trail {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding-left: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.trail-divider {
+  color: var(--text-faint);
+}
+
+.trail-page {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--text-heading);
+  text-overflow: ellipsis;
+}

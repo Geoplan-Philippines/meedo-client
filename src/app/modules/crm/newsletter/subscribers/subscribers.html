@@ -1,4 +1,4 @@
-<app-page heading="Subscribers" subtitle="People subscribed to the newsletter.">
+<app-page class="ds-touch" heading="Subscribers" subtitle="People subscribed to the newsletter.">
   <app-stat-strip pageSummary label="Subscriber statistics" [items]="statItems()" />
 
   <p-tabs pageTabs [value]="activeTab()" (valueChange)="setTab($any($event))" [scrollable]="true" [showNavigators]="false">
@@ -52,75 +52,77 @@
         }
       </div>
     } @else {
-      <p-table
-        class="ds-table"
-        [value]="subscribers.rows()"
-        dataKey="id"
-        [lazy]="true"
-        (onLazyLoad)="list.onLazyLoad($event)"
-        [sortField]="list.sortField()"
-        [sortOrder]="list.tableSortOrder()"
-        [loading]="subscribers.loading()"
-        [tableStyle]="{ 'width': '100%' }"
-        [rowHover]="true"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            @if (show('name')) { <th pSortableColumn="name" scope="col">Name <p-sortIcon field="name" /></th> }
-            @if (show('email')) { <th pSortableColumn="email" scope="col">Email <p-sortIcon field="email" /></th> }
-            @if (show('source')) { <th pSortableColumn="source" scope="col" class="hide-lg">Source <p-sortIcon field="source" /></th> }
-            @if (show('status')) { <th pSortableColumn="status" scope="col">Status <p-sortIcon field="status" /></th> }
-            @if (show('createdAt')) { <th pSortableColumn="createdAt" scope="col">Subscribed on <p-sortIcon field="createdAt" /></th> }
-          </tr>
-        </ng-template>
+      <div class="ds-table-scroll">
+        <p-table
+          class="ds-table"
+          [value]="subscribers.rows()"
+          dataKey="id"
+          [lazy]="true"
+          (onLazyLoad)="list.onLazyLoad($event)"
+          [sortField]="list.sortField()"
+          [sortOrder]="list.tableSortOrder()"
+          [loading]="subscribers.loading()"
+          [tableStyle]="{ width: '100%', 'min-width': '40rem' }"
+          [rowHover]="true"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              @if (show('name')) { <th pSortableColumn="name" scope="col">Name <p-sortIcon field="name" /></th> }
+              @if (show('email')) { <th pSortableColumn="email" scope="col">Email <p-sortIcon field="email" /></th> }
+              @if (show('source')) { <th pSortableColumn="source" scope="col" class="hide-lg">Source <p-sortIcon field="source" /></th> }
+              @if (show('status')) { <th pSortableColumn="status" scope="col">Status <p-sortIcon field="status" /></th> }
+              @if (show('createdAt')) { <th pSortableColumn="createdAt" scope="col">Subscribed on <p-sortIcon field="createdAt" /></th> }
+            </tr>
+          </ng-template>
 
-        <ng-template pTemplate="body" let-subscriber>
-          <tr class="ds-row-link" tabindex="0" (click)="openSubscriber(subscriber)" (keydown.enter)="openSubscriber(subscriber)">
-            @if (show('name')) {
-              <td>
-                <div class="subscriber-identity">
-                  <span [class]="getAvatarClass(subscriber)" aria-hidden="true">{{ getInitials(subscriber) }}</span>
-                  <span class="subscriber-name" [class.ds-muted]="!subscriber.name">{{ subscriber.name || 'No name' }}</span>
-                  @if (subscriber.isArchived) { <app-archived-tag /> }
-                </div>
-              </td>
-            }
-            @if (show('email')) {
-              <td>
-                <a class="subscriber-email" [href]="'mailto:' + subscriber.email" (click)="$event.stopPropagation()">{{ subscriber.email }}</a>
-              </td>
-            }
-            @if (show('source')) {
-              <td class="hide-lg">
-                @if (subscriber.source) { {{ subscriber.source }} } @else { <span class="ds-muted">None</span> }
-              </td>
-            }
-            @if (show('status')) {
-              <td>
-                <p-tag
-                  [severity]="statusSeverity(subscriber.status)"
-                  [value]="(subscriber.status || 'subscribed') | titlecase"
-                  [rounded]="true"
+          <ng-template pTemplate="body" let-subscriber>
+            <tr class="ds-row-link" tabindex="0" (click)="openSubscriber(subscriber)" (keydown.enter)="openSubscriber(subscriber)">
+              @if (show('name')) {
+                <td>
+                  <div class="subscriber-identity">
+                    <span [class]="getAvatarClass(subscriber)" aria-hidden="true">{{ getInitials(subscriber) }}</span>
+                    <span class="subscriber-name" [class.ds-muted]="!subscriber.name">{{ subscriber.name || 'No name' }}</span>
+                    @if (subscriber.isArchived) { <app-archived-tag /> }
+                  </div>
+                </td>
+              }
+              @if (show('email')) {
+                <td>
+                  <a class="subscriber-email" [href]="'mailto:' + subscriber.email" (click)="$event.stopPropagation()">{{ subscriber.email }}</a>
+                </td>
+              }
+              @if (show('source')) {
+                <td class="hide-lg">
+                  @if (subscriber.source) { {{ subscriber.source }} } @else { <span class="ds-muted">None</span> }
+                </td>
+              }
+              @if (show('status')) {
+                <td>
+                  <p-tag
+                    [severity]="statusSeverity(subscriber.status)"
+                    [value]="(subscriber.status || 'subscribed') | titlecase"
+                    [rounded]="true"
+                  />
+                </td>
+              }
+              @if (show('createdAt')) {
+                <td class="subscriber-date ds-mono">{{ subscriber.createdAt | date: 'MMM d, y' }}</td>
+              }
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td [attr.colspan]="columnCount()">
+                <app-empty-state
+                  [heading]="list.search() ? 'No subscribers found' : (list.filters().isArchived ? 'No archived subscribers' : 'No subscribers yet')"
+                  [description]="list.search() ? 'No subscribers match your search. Try a different name or email.' : (list.filters().isArchived ? 'There are no archived subscribers.' : 'Subscribers appear here after someone signs up on the website.')"
                 />
               </td>
-            }
-            @if (show('createdAt')) {
-              <td class="subscriber-date">{{ subscriber.createdAt | date: 'MMM d, y' }}</td>
-            }
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td [attr.colspan]="columnCount()">
-              <app-empty-state
-                [heading]="list.search() ? 'No subscribers found' : (list.filters().isArchived ? 'No archived subscribers' : 'No subscribers yet')"
-                [description]="list.search() ? 'No subscribers match your search. Try a different name or email.' : (list.filters().isArchived ? 'There are no archived subscribers.' : 'Subscribers appear here after someone signs up on the website.')"
-              />
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
       <app-list-paginator
         [total]="subscribers.total()"
         [page]="list.page()"

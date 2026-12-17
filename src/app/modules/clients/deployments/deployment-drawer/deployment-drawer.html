@@ -2,7 +2,7 @@
   [visible]="deploymentId() !== null"
   (visibleChange)="onVisibleChange($event)"
   position="right"
-  styleClass="deployment-drawer"
+  styleClass="deployment-drawer ds-touch"
   header="Deployment"
 >
   @switch (state()) {
@@ -31,14 +31,14 @@
         <dl class="facts">
           <div>
             <dt>Dates</dt>
-            <dd>{{ formatRange(d.startDate, d.endDate) }}</dd>
+            <dd class="ds-mono">{{ formatRange(d.startDate, d.endDate) }}</dd>
           </div>
           <div>
             <dt>Deployed today</dt>
             <dd>
-              {{ d.deployedTodayCount }}
+              <span class="ds-mono">{{ d.deployedTodayCount }}</span>
               @if (d.headcount !== null) {
-                of {{ d.headcount }} requested
+                of <span class="ds-mono">{{ d.headcount }}</span> requested
               }
             </dd>
           </div>
@@ -79,7 +79,7 @@
       </section>
 
       <section class="block" aria-labelledby="deployed-people-heading">
-        <h3 id="deployed-people-heading" class="block-subtitle">People ({{ d.members.length }})</h3>
+        <h3 id="deployed-people-heading" class="block-subtitle">People <span class="ds-mono">({{ d.members.length }})</span></h3>
 
         @if (d.members.length === 0) {
           <p class="hint">No one is deployed yet.</p>
@@ -90,7 +90,7 @@
                 <div class="person-main">
                   <span class="person-name">{{ personName(member) }}</span>
                   <span class="person-sub">
-                    {{ member.user.employeeCode || member.user.email }}
+                    <span [class.ds-mono]="!!member.user.employeeCode">{{ member.user.employeeCode || member.user.email }}</span>
                     @if (member.isDeployedToday) {
                       <span class="today-chip">Deployed today</span>
                     }
@@ -131,9 +131,9 @@
                     </form>
                   } @else {
                     <span class="person-dates">
-                      {{ formatRange(member.startDate, member.endDate) }}
+                      <span class="ds-mono">{{ formatRange(member.startDate, member.endDate) }}</span>
                       @if (member.clientDayCount > 0) {
-                        · {{ member.clientDayCount }} {{ member.clientDayCount === 1 ? 'day' : 'days' }} recorded
+                        · <span class="ds-mono">{{ member.clientDayCount }}</span> {{ member.clientDayCount === 1 ? 'day' : 'days' }} recorded
                       }
                     </span>
                   }

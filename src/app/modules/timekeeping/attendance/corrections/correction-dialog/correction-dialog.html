@@ -5,7 +5,7 @@
   [modal]="true"
   [draggable]="false"
   [style]="{ width: '32rem' }"
-  [breakpoints]="{ '640px': '95vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <form class="correction-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (kindOptions().length > 1) {
@@ -42,11 +42,11 @@
         <div class="field-row">
           <div class="field">
             <label class="field-label" for="correction-date">Date</label>
-            <input id="correction-date" class="native-input" type="date" formControlName="date" [max]="today" required />
+            <input id="correction-date" class="native-input ds-mono" type="date" formControlName="date" [max]="today" required />
           </div>
           <div class="field">
             <label class="field-label" for="correction-time">Time</label>
-            <input id="correction-time" class="native-input" type="time" formControlName="time" required />
+            <input id="correction-time" class="native-input ds-mono" type="time" formControlName="time" required />
           </div>
         </div>
         <p class="field-hint">Times are Asia/Manila. A clock-out must be within 16 hours of its clock-in.</p>
@@ -54,15 +54,18 @@
       @case ('CHANGE_ACCOUNT') {
         <div class="field">
           <label class="field-label" for="correction-day">Day</label>
-          <input id="correction-day" class="native-input" type="date" formControlName="date" [max]="today" required />
+          <input id="correction-day" class="native-input ds-mono" type="date" formControlName="date" [max]="today" required />
         </div>
       }
       @case ('VOID_PUNCH') {
         @if (targetEvent(); as event) {
           <p class="void-target">
             <i class="pi pi-ban" aria-hidden="true"></i>
-            Void <strong>{{ eventTypeLabels[event.eventType] }}</strong> at
-            {{ event.timestamp | date: 'MMM d, y, h:mm a' : '+0800' }}. It stays on record, marked void, and stops counting.
+            <span>
+              Void <strong>{{ eventTypeLabels[event.eventType] }}</strong> at
+              <span class="ds-mono">{{ event.timestamp | date: 'MMM d, y, h:mm a' : '+0800' }}</span>. It stays on record,
+              marked void, and stops counting.
+            </span>
           </p>
         }
       }

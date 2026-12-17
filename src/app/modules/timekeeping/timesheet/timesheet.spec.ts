@@ -170,6 +170,14 @@ describe('Timesheet', () => {
     expect(component.cellHoursTotal(cellEntries)).toBe(8);
   });
 
+  it('keeps the phone day inside the loaded week', () => {
+    component.onWeekChange(new Date(2026, 5, 24));
+    expect(component.selectedDayKey()).toBe('2026-06-24');
+
+    component.selectedDate.set(new Date(2026, 5, 10));
+    expect(component.selectedDayKey()).toBe('2026-06-08');
+  });
+
   it('does not add a project row when the period is locked', () => {
     component.isLocked.set(true);
     component.openAddProjectModal();

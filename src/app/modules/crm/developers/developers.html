@@ -1,4 +1,4 @@
-<app-page heading="Developers" subtitle="Connect the Geoplan website to this workspace.">
+<app-page class="ds-touch" heading="Developers" subtitle="Connect the Geoplan website to this workspace.">
   @if (loading()) {
     <div class="form-skeleton" role="status">
       <span class="ds-sr-only">Loading developer details…</span>
@@ -14,7 +14,7 @@
       <div>
         <dt>Base URL</dt>
         <dd>
-          <code>{{ baseUrl }}</code>
+          <code class="ds-mono">{{ baseUrl }}</code>
           <button pButton type="button" severity="secondary" [text]="true" size="small" [label]="copiedBase() ? 'Copied' : 'Copy'" (click)="copy('base')"></button>
         </dd>
       </div>
@@ -22,7 +22,7 @@
         <dt>Organization slug</dt>
         <dd>
           @if (slug()) {
-            <code>{{ slug() }}</code>
+            <code class="ds-mono">{{ slug() }}</code>
             <button pButton type="button" severity="secondary" [text]="true" size="small" [label]="copiedSlug() ? 'Copied' : 'Copy'" (click)="copy('slug')"></button>
           } @else {
             <span class="ds-muted">Not available yet</span>
@@ -33,7 +33,7 @@
         <dt>Key prefix</dt>
         <dd>
           @if (prefix()) {
-            <code>{{ prefix() }}</code>
+            <code class="ds-mono">{{ prefix() }}</code>
             <button pButton type="button" severity="secondary" [text]="true" size="small" [label]="copiedPrefix() ? 'Copied' : 'Copy'" (click)="copy('prefix')"></button>
           } @else {
             <span class="ds-muted">No key yet.</span>
@@ -59,8 +59,8 @@
     @if (guide()) {
       <section class="guide" aria-labelledby="guide-heading">
         <h2 id="guide-heading" class="ds-section-title">Integration guide</h2>
-        <p class="ds-section-sub">From <code>GET {{ docsUrl }}</code></p>
-        <pre>{{ guide() }}</pre>
+        <p class="ds-section-sub">From <code class="ds-mono">GET {{ docsUrl }}</code></p>
+        <pre class="ds-mono">{{ guide() }}</pre>
       </section>
     }
   }

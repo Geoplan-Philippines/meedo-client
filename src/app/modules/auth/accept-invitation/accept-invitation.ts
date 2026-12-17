@@ -160,7 +160,7 @@ export class AcceptInvitation implements OnInit {
   }
 
   skipPassword(): void {
-    this.router.navigate(['/timekeeping/attendance']);
+    this.router.navigate(['/company/onboarding']);
   }
 
   savePassword(): void {
@@ -193,6 +193,6 @@ export class AcceptInvitation implements OnInit {
   }
 
   goToDashboard(): void {
-    this.router.navigate(['/timekeeping/attendance']);
+    this.router.navigate(['/company/onboarding']);
   }
 }

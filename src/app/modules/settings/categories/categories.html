@@ -1,4 +1,4 @@
-<app-page heading="Ticket categories" subtitle="Groups used to classify tickets.">
+<app-page class="ds-touch" heading="Ticket categories" subtitle="Groups used to classify tickets.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -55,76 +55,78 @@
     </app-empty-state>
   } @else {
     <div>
-      <p-table
-        class="ds-table"
-        [value]="categories.rows()"
-        [lazy]="true"
-        (onLazyLoad)="list.onLazyLoad($event)"
-        [sortField]="list.sortField()"
-        [sortOrder]="list.tableSortOrder()"
-        [loading]="categories.loading()"
-        dataKey="id"
-        [rowHover]="true"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th scope="col" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
-            <th scope="col">Title prefix</th>
-            <th scope="col" class="hidden md:table-cell">Description</th>
-            <th scope="col" class="hidden md:table-cell" pSortableColumn="updatedAt">Updated <p-sortIcon field="updatedAt" /></th>
-            <th scope="col" class="text-right"><span class="ds-sr-only">Actions</span></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-category>
-          <tr>
-            <td>
-              <span class="font-medium text-heading">{{ category.name }}</span>
-            </td>
-            <td>
-              @if (category.titlePrefix) {
-                <span class="prefix-tag">[{{ category.titlePrefix }}]</span>
-              } @else {
-                <span class="text-muted">None</span>
-              }
-            </td>
-            <td class="hidden md:table-cell text-muted">
-              @if (category.description) { {{ category.description }} } @else { None }
-            </td>
-            <td class="hidden md:table-cell text-muted ds-num">{{ category.updatedAt | date: 'medium' }}</td>
-            <td class="text-right whitespace-nowrap">
-              <div class="inline-flex items-center gap-0.5">
-                <p-button
-                  icon="pi pi-pencil"
-                  severity="secondary"
-                  text
-                  rounded
-                  size="small"
-                  [ariaLabel]="'Edit ' + category.name"
-                  pTooltip="Edit"
-                  tooltipPosition="top"
-                  (onClick)="openEdit(category)"
-                />
-                <p-button
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  rounded
-                  size="small"
-                  [ariaLabel]="'Delete ' + category.name"
-                  pTooltip="Delete"
-                  tooltipPosition="top"
-                  (onClick)="askDelete(category)"
-                />
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="5"><app-empty-state icon="pi pi-tags" heading="No categories match your search" /></td>
-          </tr>
-        </ng-template>
-      </p-table>
+      <div class="ds-table-scroll">
+        <p-table
+          class="ds-table"
+          [value]="categories.rows()"
+          [lazy]="true"
+          (onLazyLoad)="list.onLazyLoad($event)"
+          [sortField]="list.sortField()"
+          [sortOrder]="list.tableSortOrder()"
+          [loading]="categories.loading()"
+          dataKey="id"
+          [rowHover]="true"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th scope="col" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+              <th scope="col">Title prefix</th>
+              <th scope="col" class="hidden md:table-cell">Description</th>
+              <th scope="col" class="hidden md:table-cell" pSortableColumn="updatedAt">Updated <p-sortIcon field="updatedAt" /></th>
+              <th scope="col" class="text-right"><span class="ds-sr-only">Actions</span></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-category>
+            <tr>
+              <td>
+                <span class="font-medium text-heading">{{ category.name }}</span>
+              </td>
+              <td>
+                @if (category.titlePrefix) {
+                  <span class="prefix-tag ds-mono">[{{ category.titlePrefix }}]</span>
+                } @else {
+                  <span class="text-muted">None</span>
+                }
+              </td>
+              <td class="hidden md:table-cell text-muted">
+                @if (category.description) { {{ category.description }} } @else { None }
+              </td>
+              <td class="hidden md:table-cell text-muted ds-mono">{{ category.updatedAt | date: 'medium' }}</td>
+              <td class="text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-0.5">
+                  <p-button
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    text
+                    rounded
+                    size="small"
+                    [ariaLabel]="'Edit ' + category.name"
+                    pTooltip="Edit"
+                    tooltipPosition="top"
+                    (onClick)="openEdit(category)"
+                  />
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    text
+                    rounded
+                    size="small"
+                    [ariaLabel]="'Delete ' + category.name"
+                    pTooltip="Delete"
+                    tooltipPosition="top"
+                    (onClick)="askDelete(category)"
+                  />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5"><app-empty-state icon="pi pi-tags" heading="No categories match your search" /></td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
       <app-list-paginator
         [total]="categories.total()"
         [page]="list.page()"
@@ -150,7 +152,8 @@
   [draggable]="false"
   [resizable]="false"
   [closable]="!isDeleting()"
-  [style]="{ width: '440px' }"
+  [style]="{ width: '440px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
   header="Delete category"
 >
   <div class="flex flex-col gap-3 text-sm text-body">

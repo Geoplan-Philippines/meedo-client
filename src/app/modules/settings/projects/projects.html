@@ -1,4 +1,4 @@
-<app-page [heading]="routeClientId() ? (routeClientName()?.name ?? 'Projects') : 'Projects'" [subtitle]="subtitle()">
+<app-page class="ds-touch" [heading]="routeClientId() ? (routeClientName()?.name ?? 'Projects') : 'Projects'" [subtitle]="subtitle()">
   @if (routeClientId()) {
     <app-workspace-breadcrumb pageBreadcrumb [clientId]="routeClientId()" [projectId]="routeProjectId()" />
   } @else {
@@ -129,7 +129,7 @@
                   <span class="group-header">
                     <span class="group-title">{{ group.name }}</span>
                     @if (group.isArchived) { <app-archived-tag /> }
-                    <span class="group-count">{{ groupTotal(group.clientId) }}</span>
+                    <span class="group-count ds-mono">{{ groupTotal(group.clientId) }}</span>
                   </span>
                 </th>
               </tr>
@@ -156,13 +156,13 @@
                         <span class="row-quote" [title]="project.quoteSubject">{{ project.quoteSubject }}</span>
                         <span aria-hidden="true">·</span>
                       }
-                      <span class="row-wo">{{ project.workOrderNumber }}</span>
+                      <span class="row-wo ds-mono">{{ project.workOrderNumber }}</span>
                     </span>
                   </button>
                 </td>
                 <td class="col-status">{{ project.status }}</td>
-                <td class="col-num text-right">{{ project.total | number: '1.2-2' }}</td>
-                <td class="col-date text-right">{{ project.reportedDate ? (project.reportedDate | date: 'mediumDate') : 'No date' }}</td>
+                <td class="col-num ds-mono text-right">{{ project.total | number: '1.2-2' }}</td>
+                <td class="col-date ds-mono text-right">{{ project.reportedDate ? (project.reportedDate | date: 'mediumDate') : 'No date' }}</td>
                 <td class="col-actions text-right" (click)="$event.stopPropagation()">
                   @if (isAdmin()) {
                     <p-button

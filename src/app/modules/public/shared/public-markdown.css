@@ -1,0 +1,72 @@
+.public-md {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+.public-md > * + * { margin-top: 0.75rem; }
+.public-md h3 {
+  font-size: 1rem;
+  color: var(--text-heading);
+}
+.public-md strong {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+.public-md :is(ul, ol) { padding-left: 1.5rem; }
+.public-md ul { list-style: disc; }
+.public-md ol { list-style: decimal; }
+.public-md hr { border-color: var(--border); }
+.public-md blockquote {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--border-strong);
+}
+.public-md :is(code, pre) {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  background: var(--subtle);
+  border-radius: var(--radius);
+}
+.public-md code { padding: 0.125rem 0.25rem; }
+.public-md pre {
+  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+}
+.public-md pre code { padding: 0; }
+.public-md a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.public-md a:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.public-md__image {
+  display: inline-block;
+  max-width: 100%;
+}
+.public-md__image img {
+  width: auto;
+  max-width: 100%;
+  max-height: 16rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+/* Same look as .file in public-attachment-list. */
+.public-md a.public-md__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-heading);
+  text-decoration: none;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.public-md__file .pi { color: var(--text-faint); }
+.public-md a.public-md__file:hover { background: var(--hover); }

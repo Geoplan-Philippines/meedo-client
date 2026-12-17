@@ -8,4 +8,5 @@ export const environment = {
   production: false,
   notificationsSocketUrl: 'http://127.0.0.1:9',
   apiBaseUrl: 'http://localhost:14200/api/v1',
+  onboardingUrl: '',
 };

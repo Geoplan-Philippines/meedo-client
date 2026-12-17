@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { ArchivedTag } from '../../../../shared/ui/archived-tag/archived-tag';
 import { ProjectAccessPanel } from './project-access-panel';
 import { ClientTypeahead } from '../../shared/client-typeahead';
+import { IntakeLinksPanel } from '../../../clients/intake-links/intake-links-panel/intake-links-panel';
 import { UNASSIGNED_CLIENT_ID, workspaceLinks } from '../../../clients/models/workspace.model';
 import { ClientOption } from '../../customers/models/client.model';
 import { ProjectAdminService } from '../services/project-admin.service';
@@ -38,7 +39,7 @@ type DetailState =
 
 @Component({
   selector: 'app-project-detail-drawer',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, DecimalPipe, ButtonModule, DrawerModule, InputTextModule, ClientTypeahead, ArchivedTag, ProjectAccessPanel],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, DecimalPipe, ButtonModule, DrawerModule, InputTextModule, ClientTypeahead, ArchivedTag, ProjectAccessPanel, IntakeLinksPanel],
   templateUrl: './project-detail-drawer.html',
   styleUrl: './project-detail-drawer.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +47,7 @@ type DetailState =
 export class ProjectDetailDrawer {
   private readonly projectAdmin = inject(ProjectAdminService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly intakePanel = viewChild(IntakeLinksPanel);
 
   readonly projectId = input<string | null>(null);
   readonly isAdmin = input(false);

@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="Tickets" subtitle="Open, assign, and follow tickets.">
+<app-page class="ds-touch" heading="Tickets" subtitle="Open, assign, and follow tickets.">
   @if (scopeProjectId()) {
     <app-workspace-breadcrumb pageBreadcrumb [clientId]="scopeClientId()" [projectId]="scopeProjectId()" [tickets]="true" />
   }
@@ -19,7 +19,7 @@
           [attr.aria-label]="tab.tooltip ? tab.label + ': ' + tab.tooltip : tab.label"
         >
           {{ tab.label }}
-          <p-badge [value]="viewCount(tab.value)" [severity]="view() === tab.value ? null : 'secondary'" />
+          <p-badge class="ds-mono" [value]="viewCount(tab.value)" [severity]="view() === tab.value ? null : 'secondary'" />
         </p-tab>
       }
     </p-tablist>
@@ -52,7 +52,7 @@
     <i pButtonIcon class="pi pi-filter" aria-hidden="true"></i>
     <span pButtonLabel>Filter</span>
     @if (activeFilterCount() > 0) {
-      <p-badge class="filter-btn-count" [value]="activeFilterCount()" />
+      <p-badge class="filter-btn-count ds-mono" [value]="activeFilterCount()" />
     }
   </button>
   @if (currentMemberId()) {
@@ -80,7 +80,7 @@
           (click)="removeStatus(status.id)"
           [attr.aria-label]="'Remove status filter: ' + status.name"
         >
-          <span class="chip-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+          <span class="ds-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
           {{ status.name }}
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
@@ -92,7 +92,7 @@
           (click)="removePriority(priority.value)"
           [attr.aria-label]="'Remove priority filter: ' + priority.label"
         >
-          <span [class]="'chip-dot ds-dot ds-dot--' + priority.value.toLowerCase()" aria-hidden="true"></span>
+          <span [class]="'ds-dot ds-dot--' + priority.value.toLowerCase()" aria-hidden="true"></span>
           {{ priority.label }}
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
@@ -106,6 +106,13 @@
         >
           <i class="pi pi-users chip-icon" aria-hidden="true"></i>
           {{ team.name }}
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
+      @if (selectedSourceChip(); as source) {
+        <button class="filter-chip" type="button" (click)="setSource('all')" [attr.aria-label]="'Remove source filter: ' + source.label">
+          <i [class]="source.icon + ' chip-icon'" aria-hidden="true"></i>
+          {{ source.label }}
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
       }
@@ -149,7 +156,7 @@
       }
     } @else {
       <p-table
-        class="ds-table tickets-table"
+        class="ds-table tickets-table ds-wide-only"
         [value]="tickets()"
         dataKey="id"
         [lazy]="true"
@@ -183,10 +190,11 @@
               <button
                 class="ticket-title-btn"
                 type="button"
-                [attr.aria-label]="'Open ticket #' + ticket.ticketNumber + ': ' + ticket.title"
+                [attr.aria-label]="(ticket.source === 'EXTERNAL' ? 'Open client ticket #' : 'Open ticket #') + ticket.ticketNumber + ': ' + ticket.title"
                 [appPrefetch]="'/tickets/' + ticket.id"
               >
-                <span class="ticket-number">#{{ ticket.ticketNumber }}</span>
+                <span class="ticket-number ds-mono">#{{ ticket.ticketNumber }}</span>
+                <app-ticket-source-badge [source]="ticket.source" />
                 <span class="ticket-title" [title]="ticket.title">{{ ticket.title }}</span>
               </button>
             </td>
@@ -194,7 +202,7 @@
               @if (ticket.ticketStatus) {
                 <span class="status-cell">
                   <span
-                    class="status-dot"
+                    class="ds-dot"
                     [style.background-color]="safeStatusColor(ticket.ticketStatus.color)"
                     aria-hidden="true"
                   ></span>
@@ -215,11 +223,16 @@
                 <span class="project-cell">
                   <span class="project-customer" [title]="projectName(project)">{{ projectName(project) }}</span>
                   <span class="project-wo">
-                    <span data-testid="ticket-client">{{ clientName(project) }}</span>
+                    <span data-testid="ticket-client">{{ clientName(ticket) }}</span>
                     @if (project.workOrderNumber && project.workOrderNumber !== projectName(project)) {
-                      <span> · {{ project.workOrderNumber }}</span>
+                      <span> · <span class="ds-mono">{{ project.workOrderNumber }}</span></span>
                     }
                   </span>
+                </span>
+              } @else if (ticket.client) {
+                <span class="project-cell">
+                  <span class="project-customer" data-testid="ticket-client" [title]="clientName(ticket)">{{ clientName(ticket) }}</span>
+                  <span class="project-wo">No project</span>
                 </span>
               } @else {
                 <span class="muted">None</span>
@@ -240,7 +253,7 @@
                 <span class="muted">Unassigned</span>
               }
             </td>
-            <td class="date-cell">
+            <td class="date-cell ds-mono">
               @if (ticket.dueDate) {
                 <span [class.due-overdue]="isOverdue(ticket)">{{ ticket.dueDate | date: 'MMM d, y' }}</span>
               } @else {
@@ -266,6 +279,78 @@
           </tr>
         </ng-template>
       </p-table>
+
+      <!-- Phones: two-line rows; the whole row opens the ticket. -->
+      @if (tickets().length) {
+        <ul class="ds-rows ds-phone-only ticket-rows" aria-label="Tickets" [attr.aria-busy]="isLoading()">
+          @for (ticket of tickets(); track ticket.id) {
+            @let avatars = visibleAssignees(ticket);
+            <li>
+              <button type="button" class="ds-row-btn" (click)="openDetail(ticket)" [appPrefetch]="'/tickets/' + ticket.id">
+                <span class="ds-row-top">
+                  <span class="ds-mono ds-muted row-number">#{{ ticket.ticketNumber }}</span>
+                  <span class="ds-row-title">{{ ticket.title }}</span>
+                  @if (ticket.ticketStatus; as status) {
+                    <span class="row-status">
+                      <span class="ds-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+                      <span class="row-status-name">{{ status.name }}</span>
+                    </span>
+                  }
+                </span>
+                <span class="ds-row-meta">
+                  <app-ticket-source-badge [source]="ticket.source" />
+                  @if (ticket.project; as project) {
+                    @if (project.workOrderNumber) {
+                      <span class="ds-mono row-project">{{ project.workOrderNumber }}</span>
+                    } @else {
+                      <span class="row-project">{{ projectName(project) }}</span>
+                    }
+                    <span class="row-sep" aria-hidden="true">·</span>
+                  } @else if (ticket.client) {
+                    <span class="row-project">{{ clientName(ticket) }}</span>
+                    <span class="row-sep" aria-hidden="true">·</span>
+                  }
+                  <span [class]="priorityCellClass(ticket.priority)">
+                    <span [class]="'ds-dot ds-dot--' + ticket.priority.toLowerCase()" aria-hidden="true"></span>
+                    {{ ticket.priority | titlecase }}
+                  </span>
+                  @if (ticket.dueDate) {
+                    <span class="row-sep" aria-hidden="true">·</span>
+                    <span class="row-due" [class.due-overdue]="isOverdue(ticket)">
+                      <span>{{ isOverdue(ticket) ? 'Overdue' : 'Due' }}</span>
+                      <span class="ds-mono">{{ ticket.dueDate | date: 'MMM d' }}</span>
+                    </span>
+                  }
+                  @if (avatars.length) {
+                    <span class="avatar-stack" role="img" [attr.aria-label]="'Assigned to ' + getMemberNames(ticket)">
+                      @for (assignee of avatars; track $index) {
+                        <span [class]="assignee.className" aria-hidden="true">{{ assignee.initials }}</span>
+                      }
+                      @if (extraAssigneeCount(ticket) > 0) {
+                        <span class="avatar avatar-more" aria-hidden="true">+{{ extraAssigneeCount(ticket) }}</span>
+                      }
+                    </span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (isLoading()) {
+        <div class="ds-table-skeleton ds-phone-only" role="status" aria-label="Loading tickets">
+          @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+            <div class="skeleton-row"><p-skeleton width="100%" height="0.875rem" /></div>
+          }
+        </div>
+      } @else {
+        <app-empty-state
+          class="ds-phone-only"
+          icon="pi pi-ticket"
+          heading="No tickets found"
+          [description]="searchTerm() ? 'No tickets match &quot;' + searchTerm() + '&quot;. Try different keywords.' : 'Get started by creating your first ticket.'"
+        />
+      }
+
       <app-list-paginator
         [total]="totalRecords()"
         [page]="list.page()"
@@ -285,7 +370,7 @@
   [maximizable]="true"
   [draggable]="false"
   [dismissableMask]="true"
-  styleClass="ticket-compose"
+  styleClass="ticket-compose ds-sheet ds-touch"
 >
   <ng-template pTemplate="header">
     <span class="compose-chip">
@@ -356,7 +441,7 @@
         [attr.aria-label]="'Status: ' + (selectedStatus()?.name ?? 'not set')"
       >
         @if (selectedStatus(); as status) {
-          <span class="pill-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+          <span class="ds-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
           <span class="pill-label">{{ status.name }}</span>
         } @else {
           <i class="pi pi-circle pill-icon" aria-hidden="true"></i>
@@ -371,7 +456,7 @@
         aria-haspopup="true"
         [attr.aria-label]="'Priority: ' + selectedPriorityOption().label"
       >
-        <span [class]="'pill-dot prio-dot-' + selectedPriorityOption().value.toLowerCase()" aria-hidden="true"></span>
+        <span [class]="'ds-dot ds-dot--' + selectedPriorityOption().value.toLowerCase()" aria-hidden="true"></span>
         <span class="pill-label">{{ selectedPriorityOption().label }}</span>
       </button>
 
@@ -448,6 +533,8 @@
         <span class="pill-label">{{ composeDueDate() ? (composeDueDate() | date: 'MMM d') : 'Due date' }}</span>
       </button>
     </div>
+
+    <app-ticket-client-fields [project]="selectedProject()" />
   </form>
 
   <ng-template pTemplate="footer">
@@ -470,7 +557,7 @@
 </p-dialog>
 
 <!-- ─── Compose pill pickers ───────────────────────────── -->
-<p-popover #statusPop styleClass="filter-popover">
+<p-popover #statusPop styleClass="filter-popover ds-pop-sheet">
   <div class="filter-menu">
     <div class="filter-menu-header"><span class="filter-menu-title">Status</span></div>
     <ul class="filter-list" role="menu">
@@ -483,7 +570,7 @@
             [attr.aria-checked]="selectedStatus()?.id === status.id"
             (click)="setStatusValue(status.id); statusPop.hide()"
           >
-            <span class="status-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+            <span class="ds-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
             <span class="option-label">{{ status.name }}</span>
             @if (selectedStatus()?.id === status.id) {
               <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
@@ -497,7 +584,7 @@
   </div>
 </p-popover>
 
-<p-popover #priorityPop styleClass="filter-popover">
+<p-popover #priorityPop styleClass="filter-popover ds-pop-sheet">
   <div class="filter-menu">
     <div class="filter-menu-header"><span class="filter-menu-title">Priority</span></div>
     <ul class="filter-list" role="menu">
@@ -510,7 +597,7 @@
             [attr.aria-checked]="selectedPriorityOption().value === priority.value"
             (click)="setPriorityValue(priority.value); priorityPop.hide()"
           >
-            <span [class]="'prio-dot prio-dot-' + priority.value.toLowerCase()" aria-hidden="true"></span>
+            <span [class]="'ds-dot ds-dot--' + priority.value.toLowerCase()" aria-hidden="true"></span>
             <span class="option-label">{{ priority.label }}</span>
             @if (selectedPriorityOption().value === priority.value) {
               <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
@@ -522,7 +609,7 @@
   </div>
 </p-popover>
 
-<p-popover #assigneePop styleClass="filter-popover" (onShow)="composeAssignees.open()">
+<p-popover #assigneePop styleClass="filter-popover ds-pop-sheet" (onShow)="composeAssignees.open()">
   <div class="filter-menu">
     <div class="picker-search">
       <i class="pi pi-search" aria-hidden="true"></i>
@@ -596,7 +683,7 @@
   </div>
 </p-popover>
 
-<p-popover #projectPop styleClass="filter-popover" (onShow)="composeProjects.open()">
+<p-popover #projectPop styleClass="filter-popover ds-pop-sheet" (onShow)="composeProjects.open()">
   <div class="filter-menu">
     <div class="picker-search">
       <i class="pi pi-search" aria-hidden="true"></i>
@@ -643,7 +730,7 @@
   </div>
 </p-popover>
 
-<p-popover #categoryPop styleClass="filter-popover" (onShow)="categoryMenu.reset()">
+<p-popover #categoryPop styleClass="filter-popover ds-pop-sheet" (onShow)="categoryMenu.reset()">
   <app-ticket-category-menu
     #categoryMenu
     [categories]="categories()"
@@ -655,7 +742,7 @@
   />
 </p-popover>
 
-<p-popover #teamPop styleClass="filter-popover">
+<p-popover #teamPop styleClass="filter-popover ds-pop-sheet">
   <div class="filter-menu">
     <div class="filter-menu-header"><span class="filter-menu-title">Team</span></div>
     <ul class="filter-list filter-list--scroll" role="menu">
@@ -681,7 +768,7 @@
   </div>
 </p-popover>
 
-<p-popover #dueDatePop styleClass="filter-popover">
+<p-popover #dueDatePop styleClass="filter-popover ds-pop-sheet">
   <div class="filter-menu filter-menu--date">
     <p-datepicker
       [ngModel]="composeDueDate()"
@@ -704,7 +791,8 @@
   [modal]="true"
   [visible]="editDialogVisible()"
   (onHide)="closeEditDialog()"
-  [style]="{ width: '560px' }"
+  [style]="{ width: '560px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
   [draggable]="false"
 >
   <form id="edit-ticket-form" [formGroup]="editTicketForm" (ngSubmit)="updateTicket()" class="dialog-form" novalidate>
@@ -788,7 +876,7 @@
         @if (editProjectReadOnly()) {
           @if (selectedTicket()?.project; as project) {
             <div data-testid="edit-ticket-project-context">
-              <span>{{ projectName(project) }}</span> · <span>{{ clientName(project) }}</span>
+              <span>{{ projectName(project) }}</span> · <span>{{ clientName({ project }) }}</span>
             </div>
           }
         } @else {
@@ -836,7 +924,7 @@
   </ng-template>
 </p-dialog>
 
-<p-popover #filterPopover styleClass="filter-popover" (onHide)="onFilterPopoverHide()">
+<p-popover #filterPopover styleClass="filter-popover ds-pop-sheet" (onHide)="onFilterPopoverHide()">
   <div class="filter-menu">
     @switch (filterPanel()) {
       @case ('status') {
@@ -861,9 +949,9 @@
                     <path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                 </span>
-                <span class="status-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
+                <span class="ds-dot" [style.background-color]="safeStatusColor(status.color)" aria-hidden="true"></span>
                 <span class="option-label">{{ status.name }}</span>
-                <span class="option-count">{{ statusCount(status.id) }}</span>
+                <span class="option-count ds-mono">{{ statusCount(status.id) }}</span>
               </button>
             </li>
           } @empty {
@@ -893,9 +981,9 @@
                     <path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                 </span>
-                <span [class]="'prio-dot prio-dot-' + priority.value.toLowerCase()" aria-hidden="true"></span>
+                <span [class]="'ds-dot ds-dot--' + priority.value.toLowerCase()" aria-hidden="true"></span>
                 <span class="option-label">{{ priority.label }}</span>
-                <span class="option-count">{{ priorityCount(priority.value) }}</span>
+                <span class="option-count ds-mono">{{ priorityCount(priority.value) }}</span>
               </button>
             </li>
           }
@@ -932,6 +1020,28 @@
           }
         </ul>
       }
+      @case ('source') {
+        <div class="filter-menu-header">
+          <button class="filter-back" type="button" (click)="backToFilterRoot()" aria-label="Back to filters">
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <span class="filter-menu-title">Source</span>
+        </div>
+        <ul class="filter-list" role="menu">
+          @for (source of sourceOptions; track source.value) {
+            @let checked = (selectedSource() ?? 'all') === source.value;
+            <li>
+              <button class="filter-option" type="button" role="menuitemradio" [attr.aria-checked]="checked" (click)="setSource(source.value)">
+                <i [class]="source.icon + ' facet-icon facet-icon--sm'" aria-hidden="true"></i>
+                <span class="option-label">{{ source.label }}</span>
+                @if (checked) {
+                  <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
       @default {
         <div class="filter-menu-header">
           <span class="filter-menu-title">Filter</span>
@@ -942,7 +1052,7 @@
               <i class="pi pi-circle facet-icon" aria-hidden="true"></i>
               <span class="facet-label">Status</span>
               @if (selectedStatusIds().length) {
-                <span class="facet-count">{{ selectedStatusIds().length }}</span>
+                <span class="facet-count ds-mono">{{ selectedStatusIds().length }}</span>
               }
               <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
             </button>
@@ -952,7 +1062,7 @@
               <i class="pi pi-flag facet-icon" aria-hidden="true"></i>
               <span class="facet-label">Priority</span>
               @if (selectedPriorities().length) {
-                <span class="facet-count">{{ selectedPriorities().length }}</span>
+                <span class="facet-count ds-mono">{{ selectedPriorities().length }}</span>
               }
               <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
             </button>
@@ -962,7 +1072,17 @@
               <i class="pi pi-users facet-icon" aria-hidden="true"></i>
               <span class="facet-label">Team</span>
               @if (selectedTeamIds().length) {
-                <span class="facet-count">{{ selectedTeamIds().length }}</span>
+                <span class="facet-count ds-mono">{{ selectedTeamIds().length }}</span>
+              }
+              <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
+            </button>
+          </li>
+          <li>
+            <button class="filter-facet" type="button" role="menuitem" (click)="openFilterPanel('source')">
+              <i class="pi pi-globe facet-icon" aria-hidden="true"></i>
+              <span class="facet-label">Source</span>
+              @if (selectedSource()) {
+                <span class="facet-count ds-mono">1</span>
               }
               <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
             </button>

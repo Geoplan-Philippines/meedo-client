@@ -1,7 +1,7 @@
 
 
 .prefix-tag {
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-heading);

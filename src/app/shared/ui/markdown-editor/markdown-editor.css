@@ -455,7 +455,7 @@
   background: var(--color-popover);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-base);
-  box-shadow: 0 6px 14px -4px rgb(11 22 31 / 0.24);
+  box-shadow: var(--shadow-frame);
   font-family: var(--font-body);
 }
 
@@ -560,7 +560,7 @@
   background: var(--color-popover);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-base);
-  box-shadow: 0 4px 10px -2px rgb(11 22 31 / 0.22);
+  box-shadow: var(--shadow-frame);
   font-family: var(--font-body);
 }
 

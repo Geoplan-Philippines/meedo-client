@@ -1,0 +1,328 @@
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+.guide-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-top: 1.25rem;
+}
+
+.guide-content {
+  padding-top: 1.25rem;
+}
+
+.guide-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.guide-overview-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 52rem;
+}
+
+.guide-org-logo {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius);
+  object-fit: contain;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.guide-title {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text-heading);
+}
+
+.guide-lead {
+  margin: 0.375rem 0 0;
+  max-width: 66ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.guide-section-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.guide-prose {
+  max-width: 72ch;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-body);
+}
+
+.guide-letter {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--subtle);
+}
+
+.guide-panel {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+
+.guide-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  background: var(--subtle);
+}
+
+/* Sits on the heading's line; no fill behind it. */
+.guide-icon {
+  flex-shrink: 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.guide-values-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--divider);
+}
+
+@media (min-width: 768px) {
+  .guide-values-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+}
+
+.guide-value-item {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.guide-avatar-img {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--pill-radius);
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.guide-avatar-img--xl {
+  width: 3rem;
+  height: 3rem;
+}
+
+.guide-avatar-lg {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.75rem;
+}
+
+.guide-avatar-xl {
+  width: 3rem;
+  height: 3rem;
+  font-size: 0.9375rem;
+}
+
+.guide-schedule-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .guide-schedule-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .guide-schedule-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+.guide-day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.guide-day-cell--rest {
+  border-color: var(--divider);
+  background: var(--subtle);
+}
+
+.guide-policy-dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--divider);
+}
+
+@media (min-width: 768px) {
+  .guide-policy-dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+}
+
+.guide-policy-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: 0.875rem;
+}
+
+.guide-policy-row dt {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.guide-policy-row dd {
+  margin: 0;
+  color: var(--text-heading);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+.guide-holiday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--subtle);
+  font-size: 0.8125rem;
+}
+
+.guide-bullet-list {
+  margin: 0;
+  padding-left: 1.125rem;
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.guide-check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.guide-check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.guide-numbered-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: decimal;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.guide-link {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.guide-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.guide-route-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.guide-route-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.guide-link:focus-visible,
+.guide-route-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.guide-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--pill-radius);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.guide-pill--primary {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.guide-pill--info {
+  background: var(--muted-info);
+  color: var(--muted-info-foreground);
+}
+
+.guide-pill--success {
+  background: var(--muted-success);
+  color: var(--muted-success-foreground);
+}
+
+.guide-pill--neutral {
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
+}

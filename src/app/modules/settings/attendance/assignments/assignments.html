@@ -1,4 +1,4 @@
-<app-page heading="Assignments" subtitle="Decide which weekly schedule each team and person follows.">
+<app-page class="ds-touch" heading="Assignments" subtitle="Decide which weekly schedule each team and person follows.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -7,8 +7,8 @@
     <span class="text-heading" aria-current="page">Assignments</span>
   </nav>
 
-  <a pageBreadcrumb routerLink="/settings/attendance" class="back-link inline-flex items-center gap-1.5 w-fit font-medium text-muted hover:text-primary transition-colors">
-    <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+  <a pageBreadcrumb routerLink="/settings/attendance" class="back-link">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>
     Back to Attendance settings
   </a>
 
@@ -69,39 +69,41 @@
           <input pInputText type="search" [value]="teamList.searchInput()" (input)="onTeamSearch($event)" placeholder="Search teams…" aria-label="Search teams" autocomplete="off" maxlength="100" />
         </p-iconfield>
         <div>
-          <p-table class="ds-table" [value]="teams.rows()" [loading]="teams.loading()" dataKey="id" [rowHover]="true">
-            <ng-template pTemplate="header">
-              <tr>
-                <th scope="col">Team</th>
-                <th scope="col" class="w-80">Schedule</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-row>
-              <tr>
-                <td class="font-medium text-heading">{{ row.name }}</td>
-                <td>
-                  <p-select
-                    [ngModel]="row.weeklyScheduleId"
-                    [options]="scheduleOptions()"
-                    optionLabel="label" optionValue="value"
-                    placeholder="Uses org default"
-                    [showClear]="row.weeklyScheduleId !== null"
-                    [disabled]="isSaving(row.id) || scheduleOptions().length === 0"
-                    [loading]="isSaving(row.id)"
-                    appendTo="body" styleClass="w-full"
-                    [ariaLabel]="'Schedule for ' + row.name"
-                    (onChange)="onTeamSchedule(row, $event.value)"
-                    (onClear)="onTeamSchedule(row, null)"
-                  />
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="2"><app-empty-state class="empty-state--compact" icon="pi pi-search" heading="No teams match your search." /></td>
-              </tr>
-            </ng-template>
-          </p-table>
+          <div class="ds-table-scroll">
+            <p-table class="ds-table" [value]="teams.rows()" [loading]="teams.loading()" dataKey="id" [rowHover]="true" [tableStyle]="{ 'min-width': '32rem' }">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th scope="col">Team</th>
+                  <th scope="col" class="w-80">Schedule</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-row>
+                <tr>
+                  <td class="font-medium text-heading">{{ row.name }}</td>
+                  <td>
+                    <p-select
+                      [ngModel]="row.weeklyScheduleId"
+                      [options]="scheduleOptions()"
+                      optionLabel="label" optionValue="value"
+                      placeholder="Uses org default"
+                      [showClear]="row.weeklyScheduleId !== null"
+                      [disabled]="isSaving(row.id) || scheduleOptions().length === 0"
+                      [loading]="isSaving(row.id)"
+                      appendTo="body" styleClass="w-full"
+                      [ariaLabel]="'Schedule for ' + row.name"
+                      (onChange)="onTeamSchedule(row, $event.value)"
+                      (onClear)="onTeamSchedule(row, null)"
+                    />
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="2"><app-empty-state class="empty-state--compact" icon="pi pi-search" heading="No teams match your search." /></td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
           <app-list-paginator
             [total]="teams.total()"
             [page]="teamList.page()"
@@ -130,44 +132,46 @@
           <input pInputText type="search" [value]="employeeList.searchInput()" (input)="onEmployeeSearch($event)" placeholder="Search by name or email…" aria-label="Search employees" autocomplete="off" maxlength="100" />
         </p-iconfield>
         <div>
-          <p-table class="ds-table" [value]="employees.rows()" [loading]="employees.loading()" dataKey="userId" [rowHover]="true">
-            <ng-template pTemplate="header">
-              <tr>
-                <th scope="col">Person</th>
-                <th scope="col" class="w-80">Personal override</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-row>
-              <tr>
-                <td>
-                  <div class="flex flex-col leading-tight min-w-0">
-                    <span class="font-medium text-heading truncate">{{ row.name }}</span>
-                    <span class="text-xs text-muted truncate">{{ row.email }}</span>
-                  </div>
-                </td>
-                <td>
-                  <p-select
-                    [ngModel]="row.weeklyScheduleId"
-                    [options]="scheduleOptions()"
-                    optionLabel="label" optionValue="value"
-                    placeholder="Team or default"
-                    [showClear]="row.weeklyScheduleId !== null"
-                    [disabled]="isSaving(row.userId) || scheduleOptions().length === 0"
-                    [loading]="isSaving(row.userId)"
-                    appendTo="body" styleClass="w-full"
-                    [ariaLabel]="'Personal schedule for ' + row.name"
-                    (onChange)="onEmployeeSchedule(row, $event.value)"
-                    (onClear)="onEmployeeSchedule(row, null)"
-                  />
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="2"><app-empty-state class="empty-state--compact" icon="pi pi-search" heading="No people match your search." /></td>
-              </tr>
-            </ng-template>
-          </p-table>
+          <div class="ds-table-scroll">
+            <p-table class="ds-table" [value]="employees.rows()" [loading]="employees.loading()" dataKey="userId" [rowHover]="true" [tableStyle]="{ 'min-width': '34rem' }">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th scope="col">Person</th>
+                  <th scope="col" class="w-80">Personal override</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-row>
+                <tr>
+                  <td>
+                    <div class="flex flex-col leading-tight min-w-0">
+                      <span class="font-medium text-heading truncate">{{ row.name }}</span>
+                      <span class="text-xs text-muted truncate">{{ row.email }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <p-select
+                      [ngModel]="row.weeklyScheduleId"
+                      [options]="scheduleOptions()"
+                      optionLabel="label" optionValue="value"
+                      placeholder="Team or default"
+                      [showClear]="row.weeklyScheduleId !== null"
+                      [disabled]="isSaving(row.userId) || scheduleOptions().length === 0"
+                      [loading]="isSaving(row.userId)"
+                      appendTo="body" styleClass="w-full"
+                      [ariaLabel]="'Personal schedule for ' + row.name"
+                      (onChange)="onEmployeeSchedule(row, $event.value)"
+                      (onClear)="onEmployeeSchedule(row, null)"
+                    />
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="2"><app-empty-state class="empty-state--compact" icon="pi pi-search" heading="No people match your search." /></td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
           <app-list-paginator
             [total]="employees.total()"
             [page]="employeeList.page()"
@@ -225,7 +229,7 @@
                 </span>
               }
             </div>
-            <span class="text-sm text-muted tabular-nums">{{ result.date }}</span>
+            <span class="text-sm text-muted ds-mono">{{ result.date }}</span>
           </div>
 
           <dl class="grid grid-cols-2 sm:grid-cols-4 gap-y-3 gap-x-4">
@@ -247,7 +251,7 @@
             </div>
             <div class="flex flex-col gap-0.5">
               <dt class="text-xs uppercase tracking-wide text-muted">Expected hours</dt>
-              <dd class="text-sm font-medium text-heading tabular-nums">{{ hours(result.expectedHours) }}h</dd>
+              <dd class="text-sm font-medium text-heading ds-mono">{{ hours(result.expectedHours) }}h</dd>
             </div>
           </dl>
 
@@ -255,7 +259,7 @@
             <div class="flex items-center gap-2.5 rounded-base border border-border bg-surface p-3">
               <span class="inline-block w-3 h-3 rounded-full border border-border shrink-0" [style.background-color]="shift.color" aria-hidden="true"></span>
               <span class="font-medium text-heading">{{ shift.name }}</span>
-              <span class="text-muted text-sm tabular-nums">{{ time12h(shift.startTime) }} to {{ time12h(shift.endTime) }}</span>
+              <span class="text-muted text-sm ds-mono">{{ time12h(shift.startTime) }} to {{ time12h(shift.endTime) }}</span>
               @if (result.isFlexible) {
                 <span class="inline-flex items-center gap-1 rounded-full bg-muted-warning px-2 py-0.5 text-[11px] text-muted-warning-foreground">Flexible</span>
               }

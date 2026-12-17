@@ -20,6 +20,8 @@ import { StatusesService } from './services/statuses.service';
 import { TicketCategoriesService } from './services/ticket-categories.service';
 import { TicketsService } from './services/tickets.service';
 import { TicketDepartmentService, TicketDepartmentOptions } from './services/ticket-department.service';
+import { ClientOption } from '../settings/customers/models/client.model';
+import { TicketClientFields } from './ticket-client-fields/ticket-client-fields';
 import { Tickets } from './tickets';
 import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH } from './tickets.constants';
 
@@ -126,9 +128,9 @@ describe('Tickets', { timeout: 15_000 }, () => {
     expect(button.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('asks the API for one page, newest first, and loads no project or member lists up front', () => {
+  it('asks the API for one page of open tickets, newest first, and loads no project or member lists up front', () => {
     expect(service.getAll).toHaveBeenCalledWith(expect.objectContaining({
-      page: 1, limit: 25, view: 'all', sortField: 'createdAt', sortOrder: 'desc', assigneeId: undefined,
+      page: 1, limit: 25, view: 'open', sortField: 'createdAt', sortOrder: 'desc', assigneeId: undefined,
     }));
     expect(fixture.nativeElement.textContent).toContain('Showing 1 to 25 of 100 tickets');
     expect(projects.search).not.toHaveBeenCalled();
@@ -555,6 +557,73 @@ describe('Tickets', { timeout: 15_000 }, () => {
       const key = Object.keys(localStorage).find((name) => name.startsWith('meedo:draft:'));
       expect(key).toContain(encodeURIComponent(member.userId));
       expect(key).toContain(encodeURIComponent(member.organizationId));
+    });
+  });
+
+  describe('client tickets', () => {
+    const clientFields = () => fixture.debugElement.query(By.directive(TicketClientFields)).componentInstance as TicketClientFields;
+    const fillRequester = () => clientFields().form.setValue({ requesterName: ' Maria Santos ', requesterEmail: 'maria@client.test', sendTrackingEmail: true });
+    const openCreate = async () => {
+      component.openCreateDialog();
+      component.ticketForm.controls.title.setValue('Meter offline');
+      await settle();
+    };
+
+    it('marks client tickets in the list and leaves internal ones unmarked', async () => {
+      service.getAll.mockReturnValue(of(page([{ ...ticket, id: 'ext', source: 'EXTERNAL' as const }, { ...ticket, source: 'INTERNAL' as const }])));
+      await recreate();
+      const rows = [...fixture.nativeElement.querySelectorAll('tbody tr')] as HTMLElement[];
+      expect(rows[0].querySelector('.source-badge')?.textContent).toContain('Client');
+      expect(rows[1].querySelector('.source-badge')).toBeNull();
+    });
+
+    it('filters the list and the facets by source, and leaves it out otherwise', async () => {
+      expect(service.getAll.mock.lastCall?.[0]).not.toHaveProperty('source');
+      expect(service.getFacets.mock.lastCall?.[0]).not.toHaveProperty('source');
+      await TestBed.inject(Router).navigateByUrl('/?source=EXTERNAL');
+      await settle();
+      expect(service.getAll).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'EXTERNAL', page: 1 }));
+      expect(service.getFacets).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'EXTERNAL' }));
+      expect(component.activeFilterCount()).toBe(1);
+      component.clearFilters();
+      await settle();
+      expect(service.getAll.mock.lastCall?.[0]).not.toHaveProperty('source');
+    });
+
+    it('creates a ticket for the chosen client when the switch is on', async () => {
+      await openCreate();
+      clientFields().enabled.set(true);
+      await settle();
+      component.saveTicket();
+      expect(service.createTicket).not.toHaveBeenCalled();
+      fillRequester();
+      clientFields().pickedClient.set({ id: 'c1', name: 'Meralco' } as ClientOption);
+      component.saveTicket();
+      expect(service.createTicket).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Meter offline', source: 'EXTERNAL', clientId: 'c1',
+        requesterName: 'Maria Santos', requesterEmail: 'maria@client.test', sendTrackingEmail: true,
+      }));
+    });
+
+    it('takes the client from the project when it has one', async () => {
+      await openCreate();
+      projects.search.mockReturnValue(of(page([{ id: 'p1', name: 'Rollout', clientId: 'c9', clientName: 'Alpha' }])));
+      component.composeProjects.open();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      component.ticketForm.controls.projectId.setValue('p1');
+      clientFields().enabled.set(true);
+      await settle();
+      expect(fixture.nativeElement.ownerDocument.querySelector('[data-testid="project-client"]')?.textContent).toContain('Alpha');
+      fillRequester();
+      component.saveTicket();
+      expect(service.createTicket).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'p1', clientId: 'c9', source: 'EXTERNAL' }));
+    });
+
+    it('adds nothing to the request while the switch is off', async () => {
+      await openCreate();
+      component.saveTicket();
+      const payload = service.createTicket.mock.lastCall?.[0];
+      for (const key of ['source', 'clientId', 'requesterName', 'requesterEmail', 'sendTrackingEmail']) expect(payload).not.toHaveProperty(key);
     });
   });
 });

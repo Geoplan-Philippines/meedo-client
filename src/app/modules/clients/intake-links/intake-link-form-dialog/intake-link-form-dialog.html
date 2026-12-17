@@ -1,0 +1,115 @@
+<p-dialog
+  [header]="link() ? 'Edit intake link' : 'Create intake link'"
+  [visible]="visible()"
+  (visibleChange)="$event ? null : close()"
+  [modal]="true"
+  [draggable]="false"
+  [closeOnEscape]="!isSaving()"
+  [style]="{ width: '32rem', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
+  appendTo="body"
+>
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()" (keydown.escape)="onEscape($event)" novalidate>
+    <div class="field">
+      <label class="field-label" for="intake-label">Name</label>
+      <input
+        id="intake-label"
+        pInputText
+        formControlName="label"
+        [attr.maxlength]="labelMaxLength"
+        autocomplete="off"
+        placeholder="e.g. Meralco support page"
+        [attr.aria-invalid]="showError('label')"
+        [attr.aria-describedby]="showError('label') ? 'intake-label-error' : 'intake-label-hint'"
+      />
+      @if (showError('label')) {
+        <small id="intake-label-error" class="field-error">Enter a name of up to {{ labelMaxLength }} characters.</small>
+      } @else {
+        <small id="intake-label-hint" class="hint">Clients see this name on the page.</small>
+      }
+    </div>
+
+    @if (!projectId()) {
+      <div class="field">
+        <label class="field-label" for="intake-project">Project <span class="optional">(optional)</span></label>
+        <p-select
+          inputId="intake-project"
+          formControlName="projectId"
+          [options]="projectOptions()"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="All client projects"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="name"
+          [loading]="projects.loading()"
+          (onFilter)="projects.search($event.filter)"
+          (onChange)="chooseProject($event.value)"
+          [emptyMessage]="projects.failed() ? 'Projects could not be loaded.' : 'No active projects.'"
+          appendTo="body"
+          [fluid]="true"
+        />
+      </div>
+    }
+
+    <div class="field">
+      <label class="field-label" for="intake-team">Default team <span class="optional">(optional)</span></label>
+      <p-select
+        inputId="intake-team"
+        formControlName="defaultTeamId"
+        [options]="teamOptions()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="No team"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="name"
+        [loading]="teams.loading()"
+        (onFilter)="teams.search($event.filter)"
+        (onChange)="chooseTeam($event.value)"
+        [emptyMessage]="teams.failed() ? 'Teams could not be loaded.' : 'No teams.'"
+        appendTo="body"
+        [fluid]="true"
+      />
+      <small class="hint">New tickets from this link go to this team.</small>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="intake-domains">Allowed email domains <span class="optional">(optional)</span></label>
+      <textarea
+        id="intake-domains"
+        pTextarea
+        class="ds-mono"
+        rows="2"
+        formControlName="domains"
+        placeholder="meralco.com.ph"
+        autocapitalize="off"
+        spellcheck="false"
+        [attr.aria-invalid]="showError('domains')"
+        [attr.aria-describedby]="showError('domains') ? 'intake-domains-error' : 'intake-domains-hint'"
+      ></textarea>
+      @if (showError('domains')) {
+        <small id="intake-domains-error" class="field-error">{{ domainsError() }}</small>
+      } @else {
+        <small id="intake-domains-hint" class="hint">One per line or separated by commas. Leave empty to allow any valid email.</small>
+      }
+    </div>
+
+    <label class="active-row" for="intake-enabled">
+      <p-toggleswitch inputId="intake-enabled" formControlName="isEnabled" />
+      <span>
+        <span class="field-label">Active</span>
+        <small class="hint">Clients can send tickets while this is on.</small>
+      </span>
+    </label>
+
+    @if (saveError(); as message) {
+      <p class="save-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="close()" [disabled]="isSaving()" />
+      <p-button [label]="link() ? 'Save' : 'Create link'" type="submit" [loading]="isSaving()" />
+    </div>
+  </form>
+</p-dialog>

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { LayoutService } from '../layout.service';
 import { Sidebar } from './sidebar';
 
 @Component({ template: '' })
@@ -21,6 +22,7 @@ describe('Sidebar', () => {
 
   beforeEach(async () => {
     isAdmin.set(true);
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [Sidebar],
       providers: [
@@ -38,7 +40,7 @@ describe('Sidebar', () => {
       .toEqual(['Workspace', 'Tickets', 'Timekeeping', 'Website']);
     expect(labels()).toEqual([
       'My tickets',
-      'Clients', 'Users', 'Teams',
+      'Clients', 'Users', 'Teams', 'Company Guide',
       'Ticket overview', 'Tickets',
       'Time overview', 'Attendance', 'Corrections', 'Timesheet', 'Approvals', 'Deployment report',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
@@ -47,9 +49,47 @@ describe('Sidebar', () => {
     expect(text).not.toMatch(/Dashboard|CRM|See all|Projects|New project|Audit log/);
   });
 
-  it('has no user row', () => {
-    expect(element().textContent).not.toContain('Maria Santos');
-    expect(element().querySelector('button')).toBeNull();
+  describe('brand and signed-in user', () => {
+    const button = (name: string) => element().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+
+    it('shows the Meedo logo, and the compact mark on the rail', () => {
+      const logos = () => [...element().querySelectorAll<HTMLImageElement>('img[alt="Meedo"]')].map((img) => img.getAttribute('src'));
+      expect(logos()).toEqual(['/images/app-logo.png']);
+      TestBed.inject(LayoutService).toggleSidebarCollapsed();
+      fixture.detectChanges();
+      expect(logos()).toEqual(['/images/logo.svg']);
+    });
+
+    it('labels its links on the icon rail, where their text is hidden', () => {
+      const aside = element().querySelector('aside#app-sidebar')!;
+      expect(aside.getAttribute('aria-label')).toBe('Main navigation');
+
+      TestBed.inject(LayoutService).toggleSidebarCollapsed();
+      fixture.detectChanges();
+      expect(aside.getAttribute('aria-label')).toBe('Collapsed main navigation');
+      expect(link('Clients').getAttribute('aria-label')).toBe('Clients');
+      expect(element().querySelector('.sidebar-user')!.getAttribute('aria-label')).toBe('My profile');
+      expect(button('Sign out')).not.toBeNull();
+    });
+
+    it('names the signed-in user and role, linked to their profile, with Settings beside it', () => {
+      const user = element().querySelector<HTMLAnchorElement>('a.sidebar-user')!;
+      expect(user.getAttribute('href')).toBe('/settings/profile');
+      expect([...user.querySelectorAll('span')].some((span) => span.textContent === 'Maria Santos')).toBe(true);
+      expect(user.textContent).toContain('Org Admin');
+      isAdmin.set(false);
+      fixture.detectChanges();
+      expect(user.textContent).toContain('Member');
+
+      const settings = element().querySelector<HTMLAnchorElement>('a[aria-label="Settings"]')!;
+      expect(settings.getAttribute('href')).toBe('/settings');
+      expect(settings.classList.contains('sidebar-link')).toBe(false);
+    });
+
+    it('asks for confirmation on Sign out', () => {
+      button('Sign out')!.click();
+      expect(TestBed.inject(LayoutService).logoutDialogOpen()).toBe(true);
+    });
   });
 
   it('nests Subscribers and Campaigns under a Newsletter label', () => {
@@ -72,6 +112,7 @@ describe('Sidebar', () => {
     expect(link('Clients').getAttribute('href')).toBe('/clients');
     expect(link('Users').getAttribute('href')).toBe('/settings/users');
     expect(link('Teams').getAttribute('href')).toBe('/settings/teams');
+    expect(link('Company Guide').getAttribute('href')).toBe('/company');
     expect(link('Leads').getAttribute('href')).toBe('/crm/leads');
     expect(link('Subscribers').getAttribute('href')).toBe('/crm/newsletter/subscribers');
     expect(link('Campaigns').getAttribute('href')).toBe('/crm/newsletter/campaigns');
@@ -89,7 +130,7 @@ describe('Sidebar', () => {
     fixture.detectChanges();
     expect(labels()).toEqual([
       'My tickets',
-      'Clients', 'Teams',
+      'Clients', 'Teams', 'Company Guide',
       'Ticket overview', 'Tickets',
       'Attendance', 'Corrections', 'Timesheet',
       'Leads', 'Subscribers', 'Campaigns', 'Developers',
@@ -111,6 +152,8 @@ describe('Sidebar', () => {
     ['/settings/projects', 'Clients'],
     ['/settings/users', 'Users'],
     ['/settings/teams', 'Teams'],
+    ['/company', 'Company Guide'],
+    ['/company/onboarding', 'Company Guide'],
     ['/timekeeping/dashboard', 'Time overview'],
     ['/timekeeping/timesheet', 'Timesheet'],
     ['/timekeeping/timesheet/approval', 'Approvals'],

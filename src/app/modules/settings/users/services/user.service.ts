@@ -108,6 +108,18 @@ export class UserService {
       .pipe(map((response) => response.data));
   }
 
+  uploadMemberPhoto(memberId: string, file: File): Observable<{ url: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http
+      .post<ApiResponse<{ url: string }>>(
+        `${this.adminUrl}/members/${memberId}/photo`,
+        formData,
+        { withCredentials: true },
+      )
+      .pipe(map((response) => response.data));
+  }
+
   deactivateMember(memberId: string): Observable<void> {
     return this.http.patch<void>(`${this.adminUrl}/members/${memberId}/deactivate`, {}, { withCredentials: true });
   }

@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="Approvals" subtitle="Review submitted timesheets and lock the week.">
+<app-page class="ds-touch" heading="Approvals" subtitle="Review submitted timesheets and lock the week.">
   <button
     pageActions
     pButton
@@ -65,7 +65,7 @@
       ariaLabel="Select a date in the approval week"
     />
     <button class="week-nav-btn" pButton type="button" severity="secondary" [text]="true" icon="pi pi-chevron-right" (click)="nextWeek()" [disabled]="isLoading()" aria-label="Next week"></button>
-    <span class="week-range-label">{{ weekLabel() }}</span>
+    <span class="week-range-label ds-mono">{{ weekLabel() }}</span>
     @if (isPeriodLocked()) {
       <p-tag aria-label="Period is locked" value="Locked" icon="pi pi-lock" severity="warn" [rounded]="true" />
     }
@@ -74,7 +74,7 @@
   <!-- Bulk action bar (appears when rows are selected) -->
   @if (selectedCount() > 0) {
     <div class="bulk-bar" role="status" aria-live="polite">
-      <span class="bulk-count">{{ selectedCount() }} {{ selectedCount() === 1 ? 'row' : 'rows' }} selected</span>
+      <span class="bulk-count"><span class="ds-mono">{{ selectedCount() }}</span> {{ selectedCount() === 1 ? 'row' : 'rows' }} selected</span>
       <div class="bulk-actions">
         <button pButton type="button" size="small" icon="pi pi-check" label="Approve" (click)="approveSelected()" [loading]="isApproving()" [disabled]="isPeriodLocked()"></button>
         <button pButton type="button" size="small" severity="danger" [outlined]="true" icon="pi pi-times" label="Reject" (click)="openRejectDialog()" [disabled]="isApproving() || isPeriodLocked()"></button>
@@ -154,12 +154,12 @@
               </td>
               <td>{{ employee.department || '—' }}</td>
               <td class="col-status"><p-tag [value]="employee.status | titlecase" [severity]="statusSeverity(employee.status)" [rounded]="true" /></td>
-              <td class="col-num">{{ employee.totalHours | number: '1.1-1' }}h</td>
-              <td class="col-num">{{ employee.regularHours | number: '1.1-1' }}h</td>
-              <td class="col-num">{{ employee.overtimeHours | number: '1.1-1' }}h</td>
-              <td class="col-num">{{ employeeLeaveAndNightHours(employee) | number: '1.1-1' }}h</td>
-              <td class="col-num">{{ employee.offsetHours | number: '1.1-1' }}h</td>
-              <td class="col-num">
+              <td class="col-num ds-mono">{{ employee.totalHours | number: '1.1-1' }}h</td>
+              <td class="col-num ds-mono">{{ employee.regularHours | number: '1.1-1' }}h</td>
+              <td class="col-num ds-mono">{{ employee.overtimeHours | number: '1.1-1' }}h</td>
+              <td class="col-num ds-mono">{{ employeeLeaveAndNightHours(employee) | number: '1.1-1' }}h</td>
+              <td class="col-num ds-mono">{{ employee.offsetHours | number: '1.1-1' }}h</td>
+              <td class="col-num ds-mono">
                 <div class="pending-cell">
                   @if (employeeSubmittedCount(employee) > 0) {
                     <span class="pending-count">{{ employeeSubmittedCount(employee) }}</span>
@@ -202,31 +202,40 @@
       <app-empty-state icon="pi pi-spin pi-spinner" heading="Loading approval summary…" />
     } @else {
       @for (employee of employees(); track employee.userId) {
-        <article
-          class="mobile-card"
-          role="button"
-          tabindex="0"
-          [attr.aria-label]="'View details for ' + employee.employeeName"
-          (click)="selectEmployee(employee)"
-          (keydown.enter)="selectEmployee(employee)"
-          (keydown.space)="selectEmployee(employee)"
-        >
+        <article class="mobile-card" (click)="selectEmployee(employee)">
           <div class="mobile-card-top">
-            <div class="employee-cell">
-              <div class="employee-avatar" aria-hidden="true">{{ getInitials(employee.employeeName) }}</div>
-              <div class="employee-info">
+            <button
+              type="button"
+              class="employee-cell row-open"
+              [attr.aria-label]="'View details for ' + employee.employeeName"
+              (click)="selectEmployee(employee); $event.stopPropagation()"
+            >
+              <span class="employee-avatar" aria-hidden="true">{{ getInitials(employee.employeeName) }}</span>
+              <span class="employee-info">
                 <strong>{{ employee.employeeName }}</strong>
-                <small>{{ employee.employeeEmail }}</small>
-              </div>
-            </div>
+                <small>{{ employee.department || employee.employeeEmail }}</small>
+              </span>
+            </button>
             <p-tag [value]="employee.status | titlecase" [severity]="statusSeverity(employee.status)" [rounded]="true" />
           </div>
           <dl class="mobile-metrics">
-            <div><dt>Total</dt><dd>{{ employee.totalHours | number: '1.1-1' }}h</dd></div>
-            <div><dt>Regular</dt><dd>{{ employee.regularHours | number: '1.1-1' }}h</dd></div>
-            <div><dt>OT</dt><dd>{{ employee.overtimeHours | number: '1.1-1' }}h</dd></div>
-            <div><dt>Pending</dt><dd>{{ employeeSubmittedCount(employee) }}</dd></div>
+            <div><dt>Total</dt><dd class="ds-mono">{{ employee.totalHours | number: '1.1-1' }}h</dd></div>
+            <div><dt>Regular</dt><dd class="ds-mono">{{ employee.regularHours | number: '1.1-1' }}h</dd></div>
+            <div><dt>OT</dt><dd class="ds-mono">{{ employee.overtimeHours | number: '1.1-1' }}h</dd></div>
+            <div><dt>Pending</dt><dd class="ds-mono">{{ employeeSubmittedCount(employee) }}</dd></div>
           </dl>
+          <button
+            pButton
+            type="button"
+            class="mobile-review"
+            severity="secondary"
+            [outlined]="true"
+            label="Review"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            (click)="navigateToReview($event, employee)"
+            [attr.aria-label]="'Review timesheet for ' + employee.employeeName"
+          ></button>
         </article>
       } @empty {
         <app-empty-state heading="No timesheets found" description="Try changing the week or adjusting your filters." />
@@ -253,9 +262,9 @@
         [attr.aria-label]="'Submission details for ' + emp.employeeName"
         (click)="$event.stopPropagation()"
       >
-        <div class="detail-panel-head">
-          <h2 class="detail-heading">Submission Details</h2>
-          <button type="button" class="panel-close" (click)="closePanel()" aria-label="Close">
+        <div class="dialog-header">
+          <h2 class="dialog-title">Submission details</h2>
+          <button type="button" class="dialog-close-btn" (click)="closePanel()" aria-label="Close">
             <i class="pi pi-times" aria-hidden="true"></i>
           </button>
         </div>
@@ -267,7 +276,7 @@
             <div class="detail-meta">
               <span class="detail-name-row">
                 <strong class="detail-name">{{ emp.employeeName }}</strong>
-                <span [class]="statusClass(emp.status)">{{ emp.status }}</span>
+                <span [class]="statusClass(emp.status)">{{ emp.status | titlecase }}</span>
               </span>
               <small class="detail-email">{{ emp.employeeEmail }}</small>
               @if (emp.department) {
@@ -277,12 +286,12 @@
           </div>
 
           <div class="detail-section">
-            <span class="detail-section-label">Hourly Summary</span>
+            <h3 class="ds-section-title">Hourly summary</h3>
             <div class="day-grid">
               @for (day of weekDays(); track $index) {
                 <div class="day-cell">
                   <span class="day-name">{{ dayLabel(day) }}</span>
-                  <strong class="day-hours">
+                  <strong class="day-hours ds-mono">
                     @if (employeeDayHours(emp, day) > 0) {
                       {{ employeeDayHours(emp, day) | number: '1.0-1' }}h
                     } @else {
@@ -293,15 +302,13 @@
               }
               <div class="day-cell day-cell--total">
                 <span class="day-name">Total</span>
-                <strong class="day-hours">{{ emp.totalHours | number: '1.0-1' }}h</strong>
+                <strong class="day-hours ds-mono">{{ emp.totalHours | number: '1.0-1' }}h</strong>
               </div>
             </div>
           </div>
 
           <div class="detail-section detail-section--entries">
-            <div class="detail-section-head">
-              <span class="detail-section-label">Daily Entries <span class="entry-count-badge">{{ emp.entries.length }}</span></span>
-            </div>
+            <h3 class="ds-section-title">Daily entries <span class="entry-count ds-mono">{{ emp.entries.length }}</span></h3>
             <div class="entries-scroll">
               <table class="entries-table">
                 <thead>
@@ -315,9 +322,9 @@
                 <tbody>
                   @for (entry of emp.entries; track entry.id) {
                     <tr [class.entry-row--approved]="entry.status === 'APPROVED'" [class.entry-row--rejected]="entry.status === 'REJECTED'">
-                      <td class="entry-date">{{ entry.workDate | date: 'MMM d':'UTC' }}</td>
+                      <td class="entry-date ds-mono">{{ entry.workDate | date: 'MMM d':'UTC' }}</td>
                       <td class="entry-task">
-                        @if (entry.ticket) { <span>Ticket #{{ entry.ticket.ticketNumber }}</span> }
+                        @if (entry.ticket) { <span class="entry-ticket">Ticket <span class="ds-mono">#{{ entry.ticket.ticketNumber }}</span></span> }
                         <span class="entry-project">{{ projectLabel(entry) }}</span>
                         @if (entry.task) {
                           <button type="button" class="task-cell-btn" (click)="openTaskPreview(entry)" aria-label="View full task description">
@@ -325,12 +332,14 @@
                           </button>
                         }
                       </td>
-                      <td class="entry-hrs">{{ entry.hours | number: '1.1-1' }}</td>
+                      <td class="entry-hrs ds-mono">{{ entry.hours | number: '1.1-1' }}h</td>
                       <td class="entry-status-cell">
-                        @if (entry.status === 'SUBMITTED' && !isPeriodLocked()) { <button pButton type="button" label="Edit submitted entry" (click)="editEntry(entry)"></button> }
-                        <span [class]="statusClass(entry.status)">{{ entry.status }}</span>
+                        <span [class]="statusClass(entry.status)">{{ entry.status | titlecase }}</span>
                         @if (entry.rejectionReason) {
                           <small class="rejection-note">{{ entry.rejectionReason }}</small>
+                        }
+                        @if (entry.status === 'SUBMITTED' && !isPeriodLocked()) {
+                          <button pButton type="button" size="small" severity="secondary" [outlined]="true" label="Edit" aria-label="Edit submitted entry" (click)="editEntry(entry)"></button>
                         }
                       </td>
                     </tr>
@@ -379,9 +388,9 @@
   @if (taskPreviewContent(); as content) {
     <div class="dialog-backdrop" role="presentation" (click)="closeTaskPreview()">
       <div class="app-dialog task-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="task-preview-title" (click)="$event.stopPropagation()">
-        <div class="detail-panel-head">
-          <h2 id="task-preview-title" class="detail-heading">Task Description</h2>
-          <button type="button" class="panel-close" (click)="closeTaskPreview()" aria-label="Close">
+        <div class="dialog-header">
+          <h2 id="task-preview-title" class="dialog-title">Task description</h2>
+          <button type="button" class="dialog-close-btn" (click)="closeTaskPreview()" aria-label="Close">
             <i class="pi pi-times" aria-hidden="true"></i>
           </button>
         </div>

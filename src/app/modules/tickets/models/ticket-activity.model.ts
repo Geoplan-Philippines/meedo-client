@@ -5,7 +5,9 @@ export type TicketActivityType =
   | 'PRIORITY_CHANGED'
   | 'COMMENTED'
   | 'ARCHIVED'
-  | 'RESTORED';
+  | 'RESTORED'
+  | 'CLIENT_REPLIED'
+  | 'CLIENT_REOPENED';
 
 export interface ActivityActor {
   id: string;
@@ -19,7 +21,7 @@ export interface ActivityActor {
 
 import { CommentMention } from './ticket-comment.model';
 
-/** The comment a COMMENTED entry refers to; null once that comment was deleted. */
+/** The comment a COMMENTED or CLIENT_REPLIED entry refers to; null once that comment was deleted. */
 export interface ActivityComment {
   id: string;
   body: string;
@@ -30,6 +32,7 @@ export interface TicketActivity {
   id: string;
   ticketId: string;
   actorMemberId: string | null;
+  /** Null when the client did it, or when the member has since left. */
   actor: ActivityActor | null;
   type: TicketActivityType;
   meta: Record<string, unknown> | null;

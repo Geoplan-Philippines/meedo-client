@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
+import { onboardingHandoffGuard } from './core/auth/onboarding-handoff.guard';
 
 /** The app chrome (header, sidebar, notifications) loads with the first signed-in page, not at startup. */
 const loadMainLayout = () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout);
@@ -49,6 +50,22 @@ export const routes: Routes = [
       import('./modules/crm/crm.routes').then((m) => m.crmRoutes),
   },
   {
+    path: 'company/onboarding',
+    canActivate: [authGuard, onboardingHandoffGuard],
+    loadComponent: () =>
+      import('./modules/company/onboarding-presentation/onboarding-presentation').then(
+        (m) => m.OnboardingPresentation,
+      ),
+  },
+  {
+    path: 'company',
+    loadComponent: loadMainLayout,
+    canActivate: [authGuard],
+    data: { preload: true },
+    loadChildren: () =>
+      import('./modules/company/company.routes').then((m) => m.companyRoutes),
+  },
+  {
     path: 'settings',
     loadComponent: loadMainLayout,
     canActivate: [authGuard],
@@ -71,6 +88,16 @@ export const routes: Routes = [
     path: 'unsubscribe/:token',
     loadComponent: () =>
       import('./modules/public/unsubscribe/unsubscribe').then((m) => m.UnsubscribePage),
+  },
+  {
+    path: 'support/:token',
+    loadComponent: () =>
+      import('./modules/public/support-intake/support-intake').then((m) => m.SupportIntakePage),
+  },
+  {
+    path: 'track/:token',
+    loadComponent: () =>
+      import('./modules/public/ticket-tracker/ticket-tracker').then((m) => m.TicketTrackerPage),
   },
   {
     path: 'privacy',

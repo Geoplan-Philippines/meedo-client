@@ -1,0 +1,620 @@
+:host { display: block; min-width: 0; }
+
+.cam-tour {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.cam-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cam-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.cam-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ed-ink);
+}
+
+.cam-subtitle {
+  margin: 0.375rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.cam-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.cam-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid var(--ed-hairline-strong);
+  border-radius: var(--pill-radius);
+  background: var(--ed-white);
+  color: var(--ed-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.cam-action-btn:hover {
+  border-color: var(--ed-cobalt);
+  background: var(--ed-cobalt-tint);
+  color: var(--ed-cobalt);
+}
+
+.cam-counter {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ed-cobalt);
+  padding: 0.3125rem 0.75rem;
+  border-radius: var(--pill-radius);
+  background: var(--ed-cobalt-tint);
+}
+
+/* ─── Open architectural stage (NO floating scrollable card!) ────────── */
+.cam-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--ed-hairline-strong);
+  border-bottom: 1px solid var(--ed-hairline-strong);
+}
+
+@media (min-width: 960px) {
+  .cam-stage--split {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.18fr);
+    align-items: stretch;
+  }
+}
+
+.cam-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(22rem, 58dvh, 36rem);
+  overflow: hidden;
+  background: transparent;
+}
+
+.cam-stage--split .cam-viewport {
+  height: clamp(16rem, 34dvh, 22rem);
+  border-bottom: 1px solid var(--ed-hairline);
+}
+
+@media (min-width: 960px) {
+  .cam-stage--split .cam-viewport {
+    height: clamp(25rem, 58dvh, 35rem);
+    border-bottom: 0;
+    border-right: 1px solid var(--ed-hairline-strong);
+  }
+}
+
+.cam-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: transform 840ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.cam-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cam-edge {
+  fill: none;
+  stroke: var(--ed-hairline-strong);
+  stroke-width: 1.5;
+  transition: stroke 420ms ease, stroke-width 420ms ease, opacity 420ms ease;
+}
+
+/* 1-by-1 SVG connector draw-on animation during overview build (normalized via pathLength="100") */
+.cam-edge--build {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: cam-edge-draw 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--reveal, 1) * 145ms + 220ms);
+}
+
+@keyframes cam-edge-draw {
+  from { stroke-dashoffset: 100; opacity: 0.35; }
+  to   { stroke-dashoffset: 0;   opacity: 1; }
+}
+
+.cam-edge--lit {
+  stroke: var(--ed-cobalt);
+  stroke-width: 2.75;
+  stroke-dasharray: 100;
+  animation: cam-edge-lit 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cam-edge-lit {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.cam-edge--dim { opacity: 0.22; }
+
+/* Concentric sonar wave rings radiating from the focused org chart node */
+.cam-node-sonar {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.cam-node-sonar-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  border: 2px solid var(--ed-cobalt);
+  will-change: transform, opacity;
+  animation: cam-sonar-ping 960ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cam-node-sonar-ring--2 {
+  border-width: 1.5px;
+  animation-delay: 130ms;
+}
+
+.cam-node-sonar-ring--3 {
+  border-width: 1px;
+  animation-delay: 260ms;
+}
+
+/* ─── Crisp architectural department nodes with 1-by-1 zoom + ping build ─ */
+.cam-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--ed-hairline-strong);
+  border-radius: 0.375rem;
+  background: var(--ed-white);
+  color: var(--text-body);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 280ms ease, background-color 280ms ease, opacity 380ms ease, box-shadow 320ms ease;
+}
+
+.cam-node--build {
+  animation: cam-node-pop 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--reveal, 0) * 145ms + 200ms);
+}
+
+.cam-node--build::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--ed-cobalt);
+  pointer-events: none;
+  animation: cam-sonar-ping 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--reveal, 0) * 145ms + 230ms);
+}
+
+@keyframes cam-node-pop {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.cam-node:hover { border-color: var(--ed-cobalt); background: var(--ed-cobalt-tint); }
+.cam-node--root { border: 2px solid var(--ed-cobalt); background: var(--ed-white); }
+.cam-node--active { z-index: 4; border: 2px solid var(--ed-cobalt); background: var(--ed-white); box-shadow: var(--ed-shadow-soft); }
+.cam-node--ancestor { opacity: 0.88; border-color: var(--ed-cobalt); }
+.cam-node--dim { opacity: 0.24; }
+
+.cam-node-avatars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  margin-bottom: 0.125rem;
+}
+
+.cam-node-photo {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--pill-radius);
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid var(--ed-cobalt);
+  flex-shrink: 0;
+}
+
+.cam-node--root .cam-node-photo { width: 3rem; height: 3rem; border-color: var(--ed-ink); }
+.cam-node-initials { width: 2.5rem; height: 2.5rem; font-size: 0.8125rem; flex-shrink: 0; }
+
+.cam-node-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--pill-radius);
+  background: var(--ed-cobalt-tint);
+  color: var(--ed-cobalt);
+}
+
+.cam-mini-stack { display: flex; align-items: center; }
+
+.cam-mini-photo,
+.cam-mini-initials {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--pill-radius);
+  object-fit: cover;
+  object-position: top center;
+  border: 1.5px solid var(--ed-white);
+  margin-left: -0.375rem;
+  font-size: 0.5625rem;
+}
+
+.cam-mini-photo:first-child,
+.cam-mini-initials:first-child { margin-left: 0; }
+
+.cam-node-name {
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ed-ink);
+}
+
+.cam-node--root .cam-node-name { font-size: 0.9375rem; }
+
+.cam-node-meta {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cam-your-team {
+  margin-top: 0.125rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--pill-radius);
+  background: var(--ed-cobalt);
+  color: var(--ed-white);
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+/* ─── Open-Stage 1-by-1 Editorial Person Spotlight (ZERO box, ZERO scroll) ─ */
+.cam-feature {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.5rem 0.25rem 1.5rem 0;
+}
+
+@media (min-width: 960px) {
+  .cam-feature {
+    padding: 1.75rem 0.5rem 1.75rem 2.75rem;
+  }
+}
+
+.cam-feature-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cam-dept-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 54ch;
+}
+
+.cam-spotlight-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 0.25rem 0;
+}
+
+.cam-portrait-sonar {
+  position: absolute;
+  top: 50%;
+  left: 6rem;
+  z-index: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.cam-portrait-sonar-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 15rem;
+  height: 15rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--ed-cobalt);
+  will-change: transform, opacity;
+  animation: cam-sonar-ping 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cam-portrait-sonar-ring--2 {
+  border-width: 1px;
+  animation-delay: 115ms;
+}
+
+.cam-spotlight-body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .cam-spotlight-body {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+}
+
+.cam-spotlight-body--forward {
+  animation: cam-person-zoom-fwd 580ms cubic-bezier(0.16, 1, 0.3, 1) 30ms both;
+}
+
+.cam-spotlight-body--backward {
+  animation: cam-person-zoom-bwd 480ms cubic-bezier(0.16, 1, 0.3, 1) 30ms both;
+}
+
+@keyframes cam-person-zoom-fwd {
+  from { opacity: 0; clip-path: circle(16% at 24% 48%); transform: scale(0.92); }
+  to   { opacity: 1; clip-path: circle(145% at 24% 48%); transform: scale(1); }
+}
+
+@keyframes cam-person-zoom-bwd {
+  from { opacity: 0; transform: scale(1.06); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.cam-hero-frame {
+  margin: 0;
+  animation: cam-portrait-zoom 620ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both;
+}
+
+@keyframes cam-portrait-zoom {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.cam-hero-photo {
+  display: block;
+  width: 100%;
+  max-width: 12rem;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 0.375rem;
+  border: 1px solid var(--ed-hairline-strong);
+  box-shadow: var(--ed-shadow-soft);
+}
+
+.cam-hero-initials {
+  width: 11rem;
+  height: 11rem;
+  font-size: 2.75rem;
+}
+
+.cam-hero-copy { min-width: 0; }
+.cam-name-mask { overflow: hidden; }
+
+.cam-hero-name {
+  margin: 0;
+  font-size: clamp(1.625rem, 2.4vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--ed-ink);
+  animation: cam-name-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) 190ms both;
+}
+
+@keyframes cam-name-rise {
+  from { opacity: 0; transform: translateY(105%); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.cam-hero-role {
+  margin: 0.375rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ed-cobalt);
+}
+
+.cam-hero-rule {
+  width: 3.25rem;
+  height: 2.5px;
+  margin-top: 1rem;
+  background: var(--ed-cobalt);
+  transform-origin: left center;
+  animation: cam-rule-draw 460ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+}
+
+@keyframes cam-rule-draw {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.cam-hero-bio {
+  margin: 1rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-body);
+  max-width: 44ch;
+}
+
+.cam-hero-bio--muted { color: var(--text-muted); }
+
+/* Zero-scroll inline teammate switcher strip */
+.cam-member-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--ed-hairline);
+}
+
+.cam-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border: 1px solid var(--ed-hairline-strong);
+  border-radius: var(--pill-radius);
+  background: var(--ed-white);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.cam-member-chip:hover {
+  border-color: var(--ed-cobalt);
+  color: var(--ed-ink);
+}
+
+.cam-member-chip--active,
+.cam-member-chip--active:hover {
+  border-color: var(--ed-cobalt);
+  background: var(--ed-cobalt);
+  color: var(--ed-white);
+  font-weight: 600;
+}
+
+.cam-member-chip--seen {
+  color: var(--ed-ink);
+  border-color: var(--ed-cobalt);
+}
+
+.cam-chip-photo,
+.cam-chip-init {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--pill-radius);
+  object-fit: cover;
+  object-position: top center;
+  font-size: 0.625rem;
+  flex-shrink: 0;
+}
+
+.cam-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem 0.625rem;
+  border-radius: var(--pill-radius);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cam-pill--solid  { background: var(--ed-cobalt); color: var(--ed-white); }
+.cam-pill--cobalt { background: var(--ed-cobalt-tint); color: var(--ed-cobalt); }
+.cam-pill--lead   { background: var(--ed-brass-tint); color: var(--ed-brass); }
+
+/* ─── Minimal horizontal department rail ─────────────────────────────── */
+.cam-stop-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.cam-stop-chip {
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--ed-hairline-strong);
+  border-radius: var(--pill-radius);
+  background: var(--ed-white);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.cam-stop-chip:hover { border-color: var(--ed-cobalt); color: var(--ed-ink); }
+.cam-stop-chip--active,
+.cam-stop-chip--active:hover {
+  border-color: var(--ed-cobalt);
+  background: var(--ed-cobalt);
+  color: var(--ed-white);
+  font-weight: 600;
+}
+.cam-stop-chip--done { color: var(--ed-ink); }
+
+.cam-node:focus-visible,
+.cam-action-btn:focus-visible,
+.cam-member-chip:focus-visible,
+.cam-stop-chip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cam-world,
+  .cam-edge,
+  .cam-node { transition: none; }
+
+  .cam-node-sonar,
+  .cam-portrait-sonar,
+  .cam-node--build::after { display: none; }
+
+  .cam-edge--build,
+  .cam-edge--lit,
+  .cam-node--build,
+  .cam-spotlight-body--forward,
+  .cam-spotlight-body--backward,
+  .cam-hero-frame,
+  .cam-hero-name,
+  .cam-hero-rule {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

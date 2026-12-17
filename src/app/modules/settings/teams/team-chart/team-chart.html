@@ -1,0 +1,208 @@
+@if (store.error()) {
+  <p-message severity="error" styleClass="ds-message">
+    <span>Couldn't load the org chart. Try again.</span>
+    <p-button label="Retry" icon="pi pi-refresh" size="small" severity="danger" text (onClick)="store.reload()" [disabled]="store.loading()" />
+  </p-message>
+}
+
+<div class="chart-body">
+  <div #frame class="chart-frame">
+    @if (boxes().length) {
+      <f-flow
+        fDraggable
+        role="group"
+        aria-label="Org chart"
+        (fFullRendered)="onRendered()"
+        (fDragStarted)="onDragStarted($event)"
+        (fDragEnded)="onDragEnded()"
+        (fCreateConnection)="onConnect($event)"
+      >
+        <f-background>
+          <f-circle-pattern color="var(--border)" [radius]="20" />
+        </f-background>
+
+        <f-canvas fZoom [fZoomMinimum]="minScale" [fZoomMaximum]="maxScale" (fCanvasChange)="onViewMoved()">
+          <f-connection-for-create fType="segment" fBehavior="fixed" [fRadius]="8" [fOffset]="20" />
+
+          @for (line of lines(); track line.teamId) {
+            <f-connection
+              [class.is-moving]="isBeingMoved(line.teamId)"
+              [fConnectionId]="line.teamId"
+              [fSourceId]="line.from"
+              [fTargetId]="line.to"
+              fType="segment"
+              fBehavior="fixed"
+              [fRadius]="8"
+              [fOffset]="20"
+              fReassignDisabled
+              fSelectionDisabled
+              aria-hidden="true"
+            />
+          }
+
+          @for (box of boxes(); track box.team.id) {
+            <div
+              fNode
+              class="team-box"
+              [class.is-selected]="box.team.id === selectedId()"
+              [class.is-changed]="box.changed"
+              [class.is-blocked]="isBlocked(box.team.id)"
+              [attr.data-team-id]="box.team.id"
+              [attr.aria-label]="box.team.name"
+              [fNodeId]="box.team.id"
+              [fNodePosition]="box.position"
+              fNodeDraggingDisabled
+              fNodeSelectionDisabled
+            >
+              <button
+                type="button"
+                fDragBlocker
+                class="team-box-main"
+                [attr.aria-pressed]="box.team.id === selectedId()"
+                (click)="select(box.team.id)"
+              >
+                <span class="team-box-name">{{ box.team.name }}</span>
+                <span class="team-box-meta">
+                  <span class="team-box-head">{{ box.heads || 'No head' }}</span>
+                  <span class="team-box-count">
+                    <i class="pi pi-users" aria-hidden="true"></i>
+                    {{ box.memberCount }}
+                    <span class="ds-sr-only">{{ box.memberCount === 1 ? 'member' : 'members' }}</span>
+                  </span>
+                </span>
+                <span class="ds-sr-only">
+                  {{ box.parentName ? 'Reports to ' + box.parentName : 'Top-level team' }}{{ box.changed ? ', not saved yet' : '' }}
+                </span>
+              </button>
+
+              <span
+                fConnector
+                class="team-dot team-dot-up"
+                [class.is-linked]="box.parentId"
+                title="Drag to the team it reports to"
+                fConnectorConnectableSide="top"
+                [fConnectorId]="box.upId"
+                [fCanBeConnectedTo]="box.upTargets"
+              ></span>
+              <span
+                fConnector
+                class="team-dot team-dot-down"
+                [class.is-linked]="box.hasReports"
+                title="Drag to a team that reports to this one"
+                fConnectorConnectableSide="bottom"
+                [fConnectorId]="box.downId"
+                [fCanBeConnectedTo]="box.downTargets"
+              ></span>
+
+              @if (box.parentName) {
+                <button
+                  type="button"
+                  fDragBlocker
+                  class="team-unlink"
+                  [attr.aria-label]="'Disconnect ' + box.team.name + ' from ' + box.parentName"
+                  [title]="'Disconnect from ' + box.parentName"
+                  (click)="move(box.team.id, null)"
+                >
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          }
+        </f-canvas>
+      </f-flow>
+
+      <div class="chart-tools" role="toolbar" aria-label="Org chart changes">
+        <p-button
+          icon="pi pi-undo"
+          severity="secondary"
+          [text]="true"
+          ariaLabel="Undo"
+          pTooltip="Undo"
+          tooltipPosition="bottom"
+          [disabled]="!store.canUndo() || saving()"
+          (onClick)="undo()"
+        />
+        <p-button
+          icon="pi pi-undo -scale-x-100"
+          severity="secondary"
+          [text]="true"
+          ariaLabel="Redo"
+          pTooltip="Redo"
+          tooltipPosition="bottom"
+          [disabled]="!store.canRedo() || saving()"
+          (onClick)="redo()"
+        />
+        @if (store.changes().length) {
+          <p-button label="Discard" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="discard()" />
+        }
+        <p-button label="Save" [loading]="saving()" [disabled]="!store.changes().length || saving()" (onClick)="save()" />
+      </div>
+
+      <div class="chart-view" role="toolbar" aria-label="Chart view">
+        <p-button icon="pi pi-minus" severity="secondary" [text]="true" size="small" ariaLabel="Zoom out" (onClick)="zoom(-1)" />
+        <p-button icon="pi pi-plus" severity="secondary" [text]="true" size="small" ariaLabel="Zoom in" (onClick)="zoom(1)" />
+        <p-button label="Fit" severity="secondary" [text]="true" size="small" ariaLabel="Fit the chart to the screen" (onClick)="fit()" />
+      </div>
+    } @else if (store.loaded()) {
+      <app-empty-state icon="pi pi-sitemap" heading="No teams yet" description="Add your first team to start the org chart.">
+        <p-button label="New team" icon="pi pi-plus" (onClick)="addTeam.emit(null)" />
+      </app-empty-state>
+    } @else if (!store.error()) {
+      <div class="chart-loading" role="status" aria-label="Loading the org chart">
+        <p-skeleton width="13rem" height="5.25rem" />
+        <div class="chart-loading-row">
+          @for (item of [1, 2, 3]; track item) {
+            <p-skeleton width="13rem" height="5.25rem" />
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (selected(); as box) {
+    <aside class="team-panel" [attr.aria-label]="box.team.name + ' details'">
+      <div class="team-panel-head">
+        <h2 class="team-panel-title">{{ box.team.name }}</h2>
+        <p-button icon="pi pi-times" size="small" severity="secondary" [text]="true" [rounded]="true" ariaLabel="Close details" (onClick)="closePanel()" />
+      </div>
+      @if (box.team.description) {
+        <p class="team-panel-text">{{ box.team.description }}</p>
+      }
+
+      <div class="team-panel-field">
+        <label for="chart-reports-to">Reports to</label>
+        <p-select
+          inputId="chart-reports-to"
+          [ngModel]="box.parentId"
+          (ngModelChange)="move(box.team.id, $event ?? null)"
+          [options]="parentOptions()"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Top-level team"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="name"
+          [disabled]="saving()"
+          appendTo="body"
+          class="w-full"
+        />
+      </div>
+
+      <dl class="team-panel-facts">
+        <dt>Head</dt>
+        <dd>{{ box.heads || 'None' }}</dd>
+        <dt>Members</dt>
+        <dd>{{ box.memberCount }}</dd>
+      </dl>
+
+      <div class="team-panel-actions">
+        <p-button label="Edit details" icon="pi pi-pencil" severity="secondary" [outlined]="true" [fluid]="true" (onClick)="editTeam.emit(box.team)" />
+        <p-button label="Members & heads" icon="pi pi-users" severity="secondary" [outlined]="true" [fluid]="true" (onClick)="manageMembers.emit(box.team)" />
+        <p-button label="Add a team under it" icon="pi pi-plus" severity="secondary" [outlined]="true" [fluid]="true" (onClick)="addTeam.emit(box.team)" />
+        <p-button label="Delete team" icon="pi pi-trash" severity="danger" [text]="true" [fluid]="true" (onClick)="deleteTeam.emit(box.team)" />
+      </div>
+    </aside>
+  }
+</div>
+
+<p class="ds-sr-only" role="status">{{ announcement() }}</p>
