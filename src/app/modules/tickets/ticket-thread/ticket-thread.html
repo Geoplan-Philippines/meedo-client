@@ -19,7 +19,7 @@
                 <app-comment-body class="activity-excerpt" [body]="comment.body" [mentions]="comment.mentions" />
               }
             </div>
-            <span class="activity-time text-muted">{{ activity.createdAt | date: 'MMM d, h:mm a' }}</span>
+            <span class="activity-time ds-mono text-muted">{{ activity.createdAt | date: 'MMM d, h:mm a' }}</span>
           </li>
         }
       </ul>
@@ -33,14 +33,24 @@
     }
 
     <!-- Reusable comment row (used for both top-level comments and replies). -->
-    <ng-template #row let-comment="comment">
+    <ng-template #row let-comment="comment" let-parent="parent">
+      @let kind = variant(comment);
       <article class="c-row">
         <span class="avatar" [class]="avatarClass(authorName(comment))" aria-hidden="true">{{ initials(authorName(comment)) }}</span>
         <div class="c-body">
           <div class="c-meta">
             <span class="c-author">{{ authorName(comment) }}</span>
-            <span class="c-time" [title]="comment.createdAt | date: 'MMM d, y, h:mm a'">{{ relTime(comment.createdAt) }}</span>
-            @if (comment.canModify && editingCommentId() !== comment.id) {
+            <span class="c-time ds-mono" [title]="comment.createdAt | date: 'MMM d, y, h:mm a'">{{ relTime(comment.createdAt) }}</span>
+            <!-- A reply under a comment is marked only when it differs from that comment. -->
+            @if (kind && (!parent || variant(parent) !== kind)) {
+              <span class="c-pill" [class]="'c-pill--' + kind">
+                @if (kind === 'note') {
+                  <i class="pi pi-lock" aria-hidden="true"></i>
+                }
+                {{ kind === 'note' ? 'Internal' : kind === 'staff' ? 'Sent to client' : 'Client' }}
+              </span>
+            }
+            @if (comment.canModify && kind !== 'client' && editingCommentId() !== comment.id) {
               <span class="c-actions">
                 <button type="button" class="c-action" aria-label="Edit" (click)="startEditComment(comment)">
                   <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -54,6 +64,7 @@
 
           @if (editingCommentId() === comment.id) {
             <app-mention-textarea class="mt-1" [formControl]="editCommentControl" [ticketId]="ticketId()" [rows]="2" ariaLabel="Edit comment"
+              [mentionsEnabled]="kind !== 'staff'" [submitOnEnter]="kind !== 'staff'"
               [maxLength]="commentMaxLength" [describedBy]="'edit-comment-feedback-' + comment.id" [invalid]="editCommentControl.invalid"
               (submitted)="isSavingComment() ? null : saveEditComment(comment)" (escaped)="cancelEditComment()" />
             <app-input-feedback [feedbackId]="'edit-comment-feedback-' + comment.id" label="Comment" [required]="true"
@@ -65,50 +76,56 @@
           } @else {
             <app-comment-body class="c-text" [body]="comment.body" [mentions]="comment.mentions ?? []" />
           }
+          @if (comment.attachments?.length) {
+            <app-public-attachment-list class="c-files" [attachments]="comment.attachments" />
+          }
         </div>
       </article>
     </ng-template>
 
     @if (comments().length) {
-      <ul class="thread-list" aria-label="Comments">
+      <ul class="thread-list" [class.thread-list--external]="isExternal()" aria-label="Comments">
         @for (comment of comments(); track comment.id) {
-          <li class="thread">
+          @let kind = variant(comment);
+          <li class="thread" [class]="kind ? 'thread--' + kind : ''">
             <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ comment }" />
 
             @if (comment.replies?.length) {
               <div class="replies">
                 @for (reply of comment.replies ?? []; track reply.id) {
-                  <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ comment: reply }" />
+                  <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ comment: reply, parent: comment }" />
                 }
               </div>
             }
 
-            <div class="reply-foot">
-              @if (replyingToId() === comment.id) {
-                <div class="c-row">
-                  <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
-                  <div class="c-body">
-                    <app-mention-textarea #replyBox [formControl]="replyControl" [ticketId]="ticketId()" placeholder="Write a reply… Type @ to mention someone" ariaLabel="Write a reply"
-                      [maxLength]="commentMaxLength" [describedBy]="'reply-feedback-' + comment.id" [invalid]="replyControl.invalid && (replyControl.dirty || replyControl.touched)"
-                      (submitted)="isPostingReply() ? null : postReply(comment)" (escaped)="cancelReply()" />
-                    <app-input-feedback [feedbackId]="'reply-feedback-' + comment.id" label="Reply" [required]="true"
-                      [value]="replyControl.value" [maxLength]="commentMaxLength" [showRequired]="replyControl.touched" />
-                    <div class="flex items-center justify-between gap-2 mt-2">
-                      <span class="text-muted text-xs">Enter to send · Esc to cancel</span>
-                      <div class="flex items-center gap-2">
-                        <p-button label="Cancel" severity="secondary" [text]="true" size="small" (onClick)="cancelReply()" [disabled]="isPostingReply()" />
-                        <p-button icon="pi pi-arrow-up" [rounded]="true" size="small" ariaLabel="Send reply" (onClick)="postReply(comment)" [loading]="isPostingReply()" [disabled]="replyControl.invalid || isPostingReply()" />
+            @if (comment.visibility !== 'PUBLIC') {
+              <div class="reply-foot">
+                @if (replyingToId() === comment.id) {
+                  <div class="c-row">
+                    <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
+                    <div class="c-body">
+                      <app-mention-textarea #replyBox [formControl]="replyControl" [ticketId]="ticketId()" placeholder="Write a reply… Type @ to mention someone" ariaLabel="Write a reply"
+                        [maxLength]="commentMaxLength" [describedBy]="'reply-feedback-' + comment.id" [invalid]="replyControl.invalid && (replyControl.dirty || replyControl.touched)"
+                        (submitted)="isPostingReply() ? null : postReply(comment)" (escaped)="cancelReply()" />
+                      <app-input-feedback [feedbackId]="'reply-feedback-' + comment.id" label="Reply" [required]="true"
+                        [value]="replyControl.value" [maxLength]="commentMaxLength" [showRequired]="replyControl.touched" />
+                      <div class="flex items-center justify-end md:justify-between gap-2 mt-2">
+                        <span class="text-muted text-xs ds-wide-only">Enter to send · Esc to cancel</span>
+                        <div class="flex items-center gap-2">
+                          <p-button label="Cancel" severity="secondary" [text]="true" size="small" (onClick)="cancelReply()" [disabled]="isPostingReply()" />
+                          <p-button icon="pi pi-arrow-up" [rounded]="true" size="small" ariaLabel="Send reply" (onClick)="postReply(comment)" [loading]="isPostingReply()" [disabled]="replyControl.invalid || isPostingReply()" />
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              } @else {
-                <button type="button" class="reply-open" (click)="startReply(comment)" [attr.aria-label]="'Reply to ' + authorName(comment)">
-                  <i class="pi pi-reply" aria-hidden="true"></i>
-                  <span>Reply</span>
-                </button>
-              }
-            </div>
+                } @else {
+                  <button type="button" class="reply-open" (click)="startReply(comment)" [attr.aria-label]="'Reply to ' + authorName(comment)">
+                    <i class="pi pi-reply" aria-hidden="true"></i>
+                    <span>Reply</span>
+                  </button>
+                }
+              </div>
+            }
           </li>
         }
       </ul>
@@ -125,19 +142,79 @@
     }
 
     <!-- New top-level comment composer. -->
-    <div class="composer">
-      <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
-      <div class="c-body">
-        <app-mention-textarea inputId="ticket-comment" [formControl]="commentControl" [ticketId]="ticketId()" placeholder="Leave a comment… Type @ to mention someone" ariaLabel="Add a comment"
-          [maxLength]="commentMaxLength" [describedBy]="'comment-feedback-' + ticketId()" [invalid]="commentControl.invalid && (commentControl.dirty || commentControl.touched)"
-          (submitted)="isPostingComment() ? null : postComment()" />
-        <app-input-feedback [feedbackId]="'comment-feedback-' + ticketId()" label="Comment" [required]="true"
-          [value]="commentControl.value" [maxLength]="commentMaxLength" [showRequired]="commentControl.touched" />
-        <div class="flex items-center justify-between gap-2 mt-2">
-          <span class="text-muted text-xs">Enter to send · Shift+Enter for a new line · &#64; to mention</span>
-          <p-button icon="pi pi-arrow-up" [rounded]="true" size="small" ariaLabel="Post comment" (onClick)="postComment()" [loading]="isPostingComment()" [disabled]="commentControl.invalid || isPostingComment()" />
+    @if (isExternal()) {
+      <div class="composer composer--external">
+        <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
+        <div class="c-body">
+          <div class="mode-tabs" role="tablist" aria-label="Who this message is for">
+            <button #noteTab type="button" role="tab" id="composer-tab-note" class="mode-tab mode-tab--note" aria-controls="composer-panel"
+              [attr.aria-selected]="!isClientReply()" [tabIndex]="isClientReply() ? -1 : 0"
+              (click)="setComposerMode('note')" (keydown)="onComposerTabKey($event, clientTab)">
+              <i class="pi pi-lock" aria-hidden="true"></i>
+              Internal note
+            </button>
+            <button #clientTab type="button" role="tab" id="composer-tab-client" class="mode-tab mode-tab--client" aria-controls="composer-panel"
+              [attr.aria-selected]="isClientReply()" [tabIndex]="isClientReply() ? 0 : -1"
+              (click)="setComposerMode('client')" (keydown)="onComposerTabKey($event, noteTab)">
+              <i class="pi pi-envelope" aria-hidden="true"></i>
+              Reply to client
+            </button>
+          </div>
+
+          @let control = isClientReply() ? clientReplyControl : commentControl;
+          <div class="composer-panel" id="composer-panel" role="tabpanel" [class.composer-panel--client]="isClientReply()"
+            [attr.aria-labelledby]="isClientReply() ? 'composer-tab-client' : 'composer-tab-note'">
+            @if (isClientReply()) {
+              <p class="client-banner" id="client-reply-banner" [class.client-banner--off]="!trackingActive()">
+                @if (trackingActive()) {
+                  Visible to client &amp; sent by email{{ requesterEmail() ? ' to ' + requesterEmail() : '' }}
+                } @else {
+                  Tracking link revoked: the client won't be emailed until you create a new link
+                }
+              </p>
+            }
+            <app-mention-textarea class="composer-input" inputId="ticket-comment" [formControl]="control" [ticketId]="ticketId()" [rows]="2"
+              [placeholder]="isClientReply() ? 'Write a reply to the client…' : 'Write an internal note… Only visible to your team. Type @ to mention'"
+              [ariaLabel]="isClientReply() ? 'Reply to client' : 'Write an internal note'"
+              [mentionsEnabled]="!isClientReply()" [submitOnEnter]="!isClientReply()"
+              [maxLength]="commentMaxLength" [describedBy]="(isClientReply() ? 'client-reply-banner ' : '') + 'comment-feedback-' + ticketId()"
+              [invalid]="control.invalid && (control.dirty || control.touched)"
+              (submitted)="isClientReply() ? sendToClient() : postComment()" />
+            <app-input-feedback [feedbackId]="'comment-feedback-' + ticketId()" [label]="isClientReply() ? 'Reply' : 'Note'" [required]="true"
+              [value]="control.value" [maxLength]="commentMaxLength" [showRequired]="control.touched" />
+            @if (!isClientReply()) {
+              <div class="composer-foot flex items-center justify-between gap-2 mt-2">
+                <span class="text-muted text-xs ds-wide-only">Enter to send · Shift+Enter for a new line · &#64; to mention</span>
+                <p-button icon="pi pi-arrow-up" [rounded]="true" size="small" ariaLabel="Post internal note" (onClick)="postComment()" [loading]="isPostingComment()" [disabled]="commentControl.invalid || isPostingComment()" />
+              </div>
+            }
+            <!-- Hidden rather than removed, so a file keeps uploading while a note is written. -->
+            <app-reply-attachments [hidden]="!isClientReply()" [upload]="upload()" [disabled]="isPostingComment()"
+              [(attachments)]="replyFiles" [(uploading)]="isUploadingFiles">
+              <span class="text-muted text-xs ds-wide-only">Ctrl+Enter to send</span>
+              <span class="send-client">
+                <p-button label="Send to client" icon="pi pi-send" size="small" (onClick)="sendToClient()"
+                  [loading]="isPostingComment()" [disabled]="clientReplyControl.invalid || isPostingComment() || isUploadingFiles()" />
+              </span>
+            </app-reply-attachments>
+          </div>
         </div>
       </div>
-    </div>
+    } @else {
+      <div class="composer">
+        <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
+        <div class="c-body">
+          <app-mention-textarea inputId="ticket-comment" [formControl]="commentControl" [ticketId]="ticketId()" placeholder="Leave a comment… Type @ to mention someone" ariaLabel="Add a comment"
+            [maxLength]="commentMaxLength" [describedBy]="'comment-feedback-' + ticketId()" [invalid]="commentControl.invalid && (commentControl.dirty || commentControl.touched)"
+            (submitted)="isPostingComment() ? null : postComment()" />
+          <app-input-feedback [feedbackId]="'comment-feedback-' + ticketId()" label="Comment" [required]="true"
+            [value]="commentControl.value" [maxLength]="commentMaxLength" [showRequired]="commentControl.touched" />
+          <div class="composer-foot flex items-center justify-between gap-2 mt-2">
+            <span class="text-muted text-xs ds-wide-only">Enter to send · Shift+Enter for a new line · &#64; to mention</span>
+            <p-button icon="pi pi-arrow-up" [rounded]="true" size="small" ariaLabel="Post comment" (onClick)="postComment()" [loading]="isPostingComment()" [disabled]="commentControl.invalid || isPostingComment()" />
+          </div>
+        </div>
+      </div>
+    }
   }
 </section>

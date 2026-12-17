@@ -44,6 +44,7 @@ let nextId = 0;
  * ticket, filtered as you type; arrows move, Enter or Tab picks, Esc closes.
  * The box shows `@Name`; the form value is the stored markup with
  * `@[Name](userId)` tokens. Backspace at the end of a mention removes it whole.
+ * With `mentionsEnabled` off, @ is plain text.
  */
 @Component({
   selector: 'app-mention-textarea',
@@ -65,8 +66,11 @@ export class MentionTextarea implements ControlValueAccessor, AfterViewInit {
   readonly rows = input(1);
   /** Native limit on the shown text; the form control validates the stored markup. */
   readonly maxLength = input<number | null>(null);
+  readonly mentionsEnabled = input(true);
+  /** Off: Enter adds a line and Ctrl or Cmd + Enter submits, for messages that can't be taken back. */
+  readonly submitOnEnter = input(true);
 
-  /** Enter (without Shift) while the list is closed. */
+  /** Enter (without Shift) while the list is closed; see `submitOnEnter`. */
   readonly submitted = output<void>();
   /** Esc while the list is closed. */
   readonly escaped = output<void>();
@@ -136,6 +140,10 @@ export class MentionTextarea implements ControlValueAccessor, AfterViewInit {
         this.close();
       });
     });
+
+    effect(() => {
+      if (!this.mentionsEnabled()) untracked(() => this.close());
+    });
   }
 
   ngAfterViewInit(): void {
@@ -186,7 +194,7 @@ export class MentionTextarea implements ControlValueAccessor, AfterViewInit {
       event.preventDefault();
       return;
     }
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && (this.submitOnEnter() ? !event.shiftKey : event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       this.submitted.emit();
     } else if (event.key === 'Escape') {
@@ -201,6 +209,10 @@ export class MentionTextarea implements ControlValueAccessor, AfterViewInit {
 
   /** Re-checks for an @ search where the caret now is. */
   updateTrigger(): void {
+    if (!this.mentionsEnabled()) {
+      this.close();
+      return;
+    }
     const element = this.field().nativeElement;
     const caret = element.selectionStart ?? 0;
     const found = element.selectionStart === element.selectionEnd ? activeMentionQuery(this.text, caret, this.ranges) : null;

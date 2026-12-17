@@ -1,0 +1,43 @@
+@if (count()) {
+  <ul class="chips" aria-label="Files to send">
+    @for (file of attachments(); track $index) {
+      <li class="chip">
+        <i class="pi pi-file" aria-hidden="true"></i>
+        <span class="name">{{ file.name }}</span>
+        <span class="meta ds-mono">{{ size(file.bytes) }}</span>
+        <button type="button" class="remove" [disabled]="disabled()" [attr.aria-label]="'Remove ' + file.name" (click)="remove(file)">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </li>
+    }
+    @for (file of pending(); track file.id) {
+      <li class="chip">
+        <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+        <span class="name">{{ file.name }}</span>
+        <span class="meta">Uploading…</span>
+        <button type="button" class="remove" [attr.aria-label]="'Cancel upload of ' + file.name" (click)="cancel(file.id)">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@if (errors().length) {
+  <div class="errors" role="alert">
+    @for (error of errors(); track $index) {
+      <p>{{ error }}</p>
+    }
+  </div>
+}
+
+<div class="foot">
+  @if (upload()) {
+    <input #fileInput type="file" multiple hidden [accept]="acceptedTypes" (change)="onFilesPicked()" />
+    <button #attachButton type="button" class="attach" aria-label="Attach files" title="Attach up to {{ maxFiles }} files, 10 MB each"
+      [disabled]="disabled() || count() >= maxFiles" (click)="fileInput.click()">
+      <i class="pi pi-paperclip" aria-hidden="true"></i>
+    </button>
+  }
+  <ng-content />
+</div>

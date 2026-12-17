@@ -112,3 +112,8 @@
 @media (max-width: 640px) {
   .mention-panel { width: 100%; }
 }
+
+@media (max-width: 767.98px) {
+  .mention-input { min-height: 2.75rem; font-size: 1rem; }
+  .mention-option { min-height: 2.75rem; }
+}

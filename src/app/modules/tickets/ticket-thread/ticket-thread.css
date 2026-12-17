@@ -184,6 +184,124 @@
   padding-top: 1rem;
 }
 
+/* ── Client tickets: who sees each comment ─────────────── */
+.thread-list--external {
+  gap: 0.5rem;
+  border-bottom: 0;
+}
+
+.thread--note,
+.thread--staff,
+.thread--client {
+  padding-inline: 0.75rem;
+  border-top: 0;
+}
+
+.thread--note {
+  border-left: 2px solid var(--warning);
+  background: color-mix(in srgb, var(--muted-warning) 55%, var(--page));
+}
+
+.thread--staff {
+  border-left: 2px solid var(--primary);
+  background: var(--page);
+}
+
+.thread--client {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--subtle);
+}
+
+.c-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  padding: 0.125rem 0.4375rem;
+  border-radius: var(--pill-radius);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.c-pill .pi { font-size: 0.625rem; }
+.c-pill--note { background: var(--muted-warning); color: var(--muted-warning-foreground); }
+.c-pill--staff { background: var(--primary-soft); color: var(--primary-soft-foreground); }
+/* The outline keeps it visible on the client's own grey card. */
+.c-pill--client {
+  border: 1px solid var(--border-strong);
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
+}
+
+.c-files {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.mode-tabs {
+  display: inline-flex;
+  gap: 0.125rem;
+  max-width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.125rem;
+  border-radius: var(--radius);
+  background: var(--subtle);
+}
+
+.mode-tab {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  color: var(--text-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mode-tab .pi { font-size: 0.75rem; }
+.mode-tab:hover { color: var(--text-heading); }
+
+.mode-tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.mode-tab--note[aria-selected='true'] { background: var(--muted-warning); color: var(--muted-warning-foreground); }
+.mode-tab--client[aria-selected='true'] { background: var(--primary); color: var(--primary-foreground); }
+
+.composer-panel {
+  padding-left: 0.625rem;
+  border-left: 2px solid var(--warning);
+}
+
+.composer-panel--client {
+  padding: 0.625rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+}
+
+.client-banner {
+  margin-bottom: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--primary-soft-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.client-banner--off { background: var(--muted-warning); color: var(--muted-warning-foreground); }
+.send-client { margin-left: auto; }
+
 @media (prefers-reduced-motion: reduce) {
   .c-actions,
   .c-action,
@@ -226,4 +344,47 @@
 @media (max-width: 480px) {
   .activity-row { flex-wrap: wrap; }
   .activity-time { width: 100%; margin-left: 1.25rem; }
+}
+
+/* ─── Phones: the composer docks to the bottom edge, above the tab bar ── */
+@media (max-width: 767.98px) {
+  .composer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin: 1rem calc(var(--page-gutter) * -1) -2rem; /* cancels the page gutter and bottom padding */
+    padding: 0.625rem var(--page-gutter);
+    border-top: 1px solid var(--border);
+    background: var(--page);
+  }
+
+  /* Text box and send button on one line; the counter or error below. */
+  .composer > .avatar { display: none; }
+  .composer > .c-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 0.5rem;
+  }
+  .composer app-input-feedback { grid-row: 2; grid-column: 1 / -1; }
+  .composer-foot { margin-top: 0; }
+
+  /* Client tickets: the switch on its own line, then the same one-line note box. */
+  .composer--external > .c-body { display: block; }
+  /* Unstick the tall client-reply panel on phones so it does not cover half the thread while scrolling. */
+  .composer--external:has(.composer-panel--client) { position: static; margin-bottom: 0; }
+  .mode-tabs { display: flex; }
+  .mode-tab { min-height: 2.75rem; padding-inline: 0.5rem; }
+  .composer-panel:not(.composer-panel--client) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 0.5rem;
+  }
+  .composer-panel--client { padding: 0.5rem; }
+  .c-meta { flex-wrap: wrap; }
+
+  .c-action { width: 2.75rem; height: 2.75rem; }
+  .c-actions { gap: 0; margin-right: -0.75rem; }
+  .reply-open { min-height: 2.75rem; }
 }
