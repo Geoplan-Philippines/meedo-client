@@ -1,5 +1,4 @@
-/* ─── Host + Page shell ──────────────────────────────────────────────────── */
-
+/* The dialog shell and the entry status live in ../shared/timesheet-dialog.css. */
 :host {
   display: flex;
   flex-direction: column;
@@ -8,303 +7,214 @@
 }
 
 .review-page {
-  flex: 1 1 auto;
-  min-height: 0;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  background: var(--color-background);
-  color: var(--color-body);
+  min-height: 0;
   overflow: hidden;
+  background: var(--page);
+  color: var(--text-body);
 }
-
-/* ─── Scrollable body ────────────────────────────────────────────────────── */
 
 .review-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 2rem 2.5rem;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
+  min-height: 0;
+  padding: 1.5rem var(--page-gutter) 2rem;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-/* ─── Breadcrumb ─────────────────────────────────────────────────────────── */
+.review-body > * { flex-shrink: 0; }
 
+/* ─── Heading ──────────────────────────────────────────── */
 .breadcrumb {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  flex: 0 0 auto;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
-.breadcrumb-link {
-  border: none;
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
+.breadcrumb-link,
+.expand-toggle {
   padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.breadcrumb-link:hover {
-  text-decoration: underline;
-}
+:is(.breadcrumb-link, .expand-toggle):hover { text-decoration: underline; }
 
-.breadcrumb-link:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-  border-radius: 2px;
+:is(.breadcrumb-link, .expand-toggle):focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius);
 }
 
 .breadcrumb-sep {
-  font-size: 0.6rem;
-  color: var(--color-body);
-  opacity: 0.5;
+  font-size: 0.625rem;
+  color: var(--text-faint);
 }
 
-.breadcrumb-current {
-  font-size: 0.8rem;
-  color: var(--color-body);
-}
-
-/* ─── Title row ──────────────────────────────────────────────────────────── */
-
-.review-title-row {
+.review-title-row,
+.daily-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex: 0 0 auto;
+  gap: 0.75rem 1rem;
+}
+
+.review-title-row { flex-wrap: wrap; }
+
+.review-title {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+}
+
+.review-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .title-row-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  flex: 0 0 auto;
 }
 
-.review-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-family: var(--font-heading);
-  color: var(--color-heading);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin: 0 0 0.2rem;
+.refresh-spinner { color: var(--text-muted); }
+
+.top-notice--locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted-warning-foreground);
 }
 
-.review-subtitle {
-  font-size: 0.875rem;
-  color: var(--color-body);
-  margin: 0;
-}
-
-.refresh-spinner {
-  font-size: 1rem;
-  color: var(--color-primary);
-}
-
-/* ─── Employee Card ──────────────────────────────────────────────────────── */
-
-.emp-card {
-  flex: 0 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  background: var(--color-surface);
-  overflow: hidden;
-}
-
-.emp-card-top {
+/* ─── Employee ─────────────────────────────────────────── */
+.emp-head {
   display: flex;
-  align-items: flex-start;
-  gap: 0.875rem;
-  padding: 1rem 1.25rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .emp-avatar {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  background: var(--color-secondary);
-  color: var(--color-primary);
-  font-size: 1rem;
-  font-weight: 800;
-  font-family: var(--font-heading);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--pill-radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-.emp-info {
-  flex: 1 1 auto;
-  min-width: 0;
-}
+.emp-info { min-width: 0; }
 
-.emp-name-row {
+.emp-name-row,
+.emp-meta {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
   flex-wrap: wrap;
-  margin: 0 0 0.3rem;
+  gap: 0.125rem 0.5rem;
 }
 
 .emp-name {
-  font-size: 1rem;
-  font-weight: 700;
-  font-family: var(--font-heading);
-  color: var(--color-heading);
   margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-heading);
 }
 
 .emp-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  font-size: 0.78rem;
-  color: var(--color-body);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
-.emp-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.emp-status {
-  flex: 0 0 auto;
-}
-
-/* Separate white cards — same surface + hairline border as the Approvals/Timesheet stat cards. */
+/* ─── Hours strip ──────────────────────────────────────── */
 .hours-strip {
   display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  margin: 0 calc(var(--page-gutter) * -1);
+  padding: 0.75rem var(--page-gutter);
+  border-block: 1px solid var(--divider);
+  background: var(--subtle);
 }
 
-.hours-chip {
-  flex: 1 1 0;
-  min-width: 8rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3rem;
-  padding: 0.75rem 1rem;
-  text-align: left;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
+.hours-strip > div {
+  padding-inline: 1.25rem;
+  border-left: 1px solid var(--border);
 }
 
-.hours-chip-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-muted);
-  white-space: nowrap;
+.hours-strip > div:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 
-.hours-chip-value {
-  font-size: 0.92rem;
-  font-weight: 700;
-  font-family: var(--font-heading);
-  color: var(--color-heading);
-  font-variant-numeric: tabular-nums;
+.hours-strip dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
-/* ─── Section shared ─────────────────────────────────────────────────────── */
-
-.section-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  font-family: var(--font-heading);
-  color: var(--color-heading);
-  margin: 0 0 0.2rem;
-}
-
-.section-sub {
-  font-size: 0.8rem;
-  color: var(--color-body);
+.hours-strip dd {
   margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-heading);
 }
 
-/* ─── Daily Section ──────────────────────────────────────────────────────── */
-
-.daily-section {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.daily-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.expand-toggle {
-  border: none;
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0;
-  white-space: nowrap;
-}
-
-.expand-toggle:hover { text-decoration: underline; }
-
-.expand-toggle:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-/* ─── Day Cards ──────────────────────────────────────────────────────────── */
-
+/* ─── Days ─────────────────────────────────────────────── */
+.daily-section,
 .day-cards {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .day-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
   overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
 }
 
 .day-card-header {
-  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  border: none;
-  border-bottom: 1px solid var(--color-border);
-  background: none;
-  cursor: pointer;
-  text-align: left;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: var(--subtle);
+  color: var(--text-heading);
   font: inherit;
-  color: var(--color-heading);
-  transition: background 150ms;
+  text-align: left;
+  cursor: pointer;
 }
 
-.day-card-header:hover {
-  background: color-mix(in srgb, var(--color-secondary) 45%, var(--color-background));
-}
+.day-card-header:hover { background: var(--hover); }
 
 .day-card-header:focus-visible {
-  outline: 2px solid var(--color-ring);
+  outline: var(--focus-ring-width) solid var(--ring);
   outline-offset: -2px;
 }
 
@@ -317,229 +227,155 @@
 
 .day-group-chevron {
   font-size: 0.75rem;
-  color: var(--color-body);
-  flex: 0 0 auto;
+  color: var(--text-muted);
 }
 
 .day-date-label {
-  font-size: 0.82rem;
-  font-family: var(--font-heading);
-  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .day-summary-text {
-  font-size: 0.8rem;
-  color: var(--color-muted);
-  white-space: nowrap;
-  flex: 0 0 auto;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
-.day-entries-wrap {
-  overflow-x: auto;
-  padding: 0;
-}
+/* ─── Entries table (768px and up) ─────────────────────── */
+.day-entries-wrap { overflow-x: auto; }
 
 .day-entries-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 45rem;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
-.col-w-project { width: 13%; }
-.col-w-wo { width: 11%; }
-.col-w-task { width: 25%; }
-.col-w-loc { width: 9%; }
-.col-w-hours { width: 7%; }
+.col-w-project { width: 15%; }
+.col-w-wo { width: 12%; }
+.col-w-task { width: 24%; }
+.col-w-loc { width: 10%; }
+.col-w-hours { width: 8%; }
 .col-w-flag { width: 5%; }
-.col-w-status { width: 14%; }
-.col-w-actions { width: 11%; }
+.col-w-status { width: 11%; }
+.col-w-actions { width: 10%; }
 
-.day-entries-table thead th {
+.day-entries-table :is(th, td) {
   padding: 0.5rem 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-body);
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--color-border);
+  border-top: 1px solid var(--divider);
   text-align: left;
+  vertical-align: top;
+}
+
+.day-entries-table th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-/* Headers must share the same alignment as their data column — otherwise
-   "thead th" (0,1,2) beats the plain ".col-num"/".col-flag" (0,1,0) rules below
-   and the header text drifts left of its right/center-aligned data. */
-.day-entries-table thead th.col-num { text-align: left; }
-.day-entries-table thead th.col-flag { text-align: left; }
+.day-entries-table tbody tr:hover { background: var(--hover); }
+.entry--approved { background: color-mix(in srgb, var(--muted-success) 35%, transparent); }
+.entry--rejected { background: color-mix(in srgb, var(--muted-destructive) 35%, transparent); }
 
-.day-entries-table tbody td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: top;
-  line-height: 1.35;
-}
-
-.day-entries-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.day-entries-table tbody tr:hover {
-  background: color-mix(in srgb, var(--color-secondary) 35%, transparent);
-}
-
-.entry--approved td {
-  background: color-mix(in srgb, var(--color-muted-success) 25%, transparent);
-}
-
-.entry--rejected td {
-  background: color-mix(in srgb, var(--color-muted-destructive) 20%, transparent);
-}
-
-.col-num { text-align: left; white-space: nowrap; }
-.col-flag { text-align: left; }
-.col-actions { text-align: right; }
-
-.td-actions {
+.day-entries-table .col-actions {
   text-align: right;
   white-space: nowrap;
 }
 
-:host ::ng-deep .td-actions .p-button + .p-button {
-  margin-left: 0.15rem;
+.td-project,
+.td-hrs {
+  font-weight: 600;
+  color: var(--text-heading);
 }
 
-.no-value {
-  color: var(--color-body);
-  opacity: 0.4;
-}
+.td-project,
+.td-wo,
+.td-loc { overflow-wrap: anywhere; }
 
-.td-project { font-weight: 600; color: var(--color-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-wo { color: var(--color-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-task { white-space: normal; padding: 0; }
-
-.task-cell-btn {
-  display: block;
-  width: 100%;
-  border: none;
-  background: transparent;
-  padding: 0.5rem 0.75rem;
-  margin: 0;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-}
-
-.task-cell-btn:hover .td-task-content {
-  color: var(--color-primary);
-}
-
-.task-cell-btn:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: -2px;
-}
+.no-value,
+.flag-no { color: var(--text-muted); }
+.flag-yes { color: var(--text-heading); }
 
 .td-task-content {
-  overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--text-heading);
   -webkit-box-orient: vertical;
-  color: var(--color-heading);
-  text-align: left !important;
+  -webkit-line-clamp: 2;
 }
 
-/* The task HTML comes from the rich-text editor and can carry an inline
-   text-align style on its own paragraphs — inline styles beat any external
-   rule regardless of specificity, so this needs !important to win. */
+.task-cell-btn:hover .td-task-content { color: var(--primary); }
+
+/* Task HTML from the rich-text editor can carry an inline text-align, which only
+   !important can override. */
 .td-task-content :where(p, ul, ol) {
   margin: 0;
   text-align: left !important;
 }
-.td-loc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-hrs { font-weight: 700; font-family: var(--font-heading); color: var(--color-heading); }
-.td-flag { font-size: 0.78rem; }
 
-.flag-yes { color: var(--color-heading); font-weight: 700; }
-.flag-no { color: var(--color-body); opacity: 0.4; }
-
-.rejection-note {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--color-destructive);
-  margin-top: 0.2rem;
-}
-
-/* ─── Status Badges ──────────────────────────────────────────────────────── */
-
-/* Dot + label, no fill — matches the Tickets status-cell pattern. */
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border-radius: 0;
+/* ─── Entry cards (phones) ─────────────────────────────── */
+.entry-cards {
+  margin: 0;
   padding: 0;
-  background: none;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  text-transform: uppercase;
+  list-style: none;
 }
 
-.status-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
+.entry-card {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--divider);
 }
 
-.status-badge--draft { color: var(--color-body); }
-.status-badge--draft::before { background: var(--color-muted); }
-
-.status-badge--submitted, .status-badge--pending { color: var(--color-primary); }
-.status-badge--submitted::before, .status-badge--pending::before { background: var(--color-primary); }
-
-.status-badge--approved { color: color-mix(in srgb, var(--color-success) 55%, var(--color-heading)); }
-.status-badge--approved::before { background: var(--color-success); }
-
-.status-badge--rejected { color: color-mix(in srgb, var(--color-destructive) 55%, var(--color-heading)); }
-.status-badge--rejected::before { background: var(--color-destructive); }
-
-.top-notice--locked {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--color-destructive);
+.entry-card .task-cell-btn {
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding-block: 0.375rem;
+  font-size: 0.8125rem;
 }
 
-/* Green approve button — intentional semantic override */
+.entry-chip {
+  padding: 0.0625rem 0.4375rem;
+  border-radius: var(--pill-radius);
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.entry-card-status { margin-left: auto; }
+
+.entry-card-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.entry-card-actions .p-button { flex: 1; }
+
+/* Approve is the one green button: the decision, not the brand action. */
 :host ::ng-deep .btn-approve.p-button {
-  background: var(--color-success);
-  border-color: var(--color-success);
-  color: #ffffff;
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--success-foreground);
 }
 
 :host ::ng-deep .btn-approve.p-button:not(:disabled):hover {
-  background: color-mix(in srgb, var(--color-success) 80%, var(--color-heading));
-  border-color: color-mix(in srgb, var(--color-success) 80%, var(--color-heading));
+  background: color-mix(in srgb, var(--success) 85%, var(--text-heading));
+  border-color: transparent;
 }
 
-/* ─── Activity History (dialog) ──────────────────────────────────────────── */
+/* ─── Dialog contents ──────────────────────────────────── */
+.history-dialog { --dialog-w: 36rem; }
+.task-preview-dialog { max-height: 80dvh; }
 
 .activity-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-height: 22rem;
-  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .activity-item {
@@ -549,253 +385,61 @@
 }
 
 .activity-dot {
+  flex-shrink: 0;
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: 50%;
-  background: var(--color-primary);
-  flex: 0 0 auto;
-  margin-top: 0.35rem;
+  margin-top: 0.375rem;
+  border-radius: var(--pill-radius);
+  background: var(--primary);
 }
 
 .activity-body {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 .activity-action {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--color-heading);
-  font-weight: 600;
-  text-transform: capitalize;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-heading);
 }
 
-.activity-by {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--color-body);
-}
-
-.activity-time {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--color-body);
-  opacity: 0.75;
-}
+.activity-action::first-letter { text-transform: uppercase; }
 
 .activity-empty {
-  font-size: 0.85rem;
-  color: var(--color-body);
-  opacity: 0.6;
-  list-style: none;
-  text-align: center;
-  padding: 1.5rem 0;
-}
-
-/* ─── Loading / Empty / Not found ───────────────────────────────────────── */
-
-.loading-state,
-.not-found {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  text-align: center;
-  padding: 4rem 1rem;
-}
-
-.empty-state {
-  padding: 2.5rem 1rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.625rem;
+  padding-block: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
   text-align: center;
 }
 
-.empty-icon {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-secondary);
-  color: var(--color-primary);
-  font-size: 1.25rem;
-}
-
-.empty-title {
-  margin: 0;
-  font-weight: 700;
-  font-family: var(--font-heading);
-  color: var(--color-heading);
-}
-
-.empty-body {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-body);
-}
-
-/* ─── Dialogs ────────────────────────────────────────────────────────────── */
-
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  background: color-mix(in srgb, var(--color-heading) 45%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 200;
-  padding: 1rem;
-}
-
-.app-dialog {
-  width: min(32rem, 100%);
-  background: var(--color-surface) !important;
-  border-radius: var(--radius-base);
-  border: 1px solid var(--color-border);
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.history-dialog {
-  width: min(36rem, 100%);
-}
-
-.task-preview-dialog {
-  width: min(32rem, 100%);
-  max-height: 80vh;
-  background: var(--color-surface);
-}
-
-.task-preview-content {
-  overflow-y: auto;
-  color: var(--color-heading);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.task-preview-content :where(p, ul, ol) {
-  margin: 0 0 0.5rem;
-}
-
-.task-preview-content :where(p, ul, ol):last-child {
-  margin-bottom: 0;
-}
-
-.dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.dialog-close-btn {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--color-body);
-  padding: 0.3rem;
-  border-radius: var(--radius-base);
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-}
-
-.dialog-close-btn:hover {
-  color: var(--color-heading);
-  background: var(--color-secondary);
-}
-
-.dialog-close-btn:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
-.dialog-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  font-family: var(--font-heading);
-  color: var(--color-heading);
-}
-
-.dialog-body {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-body);
-}
-
-.dialog-textarea {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  padding: 0.75rem;
-  resize: vertical;
-  font: inherit;
-  font-size: 0.875rem;
-  color: var(--color-heading);
-  background: var(--color-surface) !important;
-}
-
-.dialog-textarea:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
-}
-
-.dialog-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-/* ─── Responsive ─────────────────────────────────────────────────────────── */
-
-@media (max-width: 1023.98px) {
+/* ─── Responsive ───────────────────────────────────────── */
+@media (max-width: 767.98px) {
   .review-body {
-    padding: 1rem;
-    gap: 0.75rem;
+    gap: 1rem;
+    padding-top: 1rem;
   }
 
-  .review-title-row {
-    flex-wrap: wrap;
-  }
+  .breadcrumb-link,
+  .expand-toggle { min-height: 2.75rem; }
+
+  /* The details wrap here, so a separator would end a line. */
+  .emp-meta [aria-hidden] { display: none; }
+
+  .title-row-actions { width: 100%; }
+  .title-row-actions .p-button:not(.p-button-icon-only) { flex: 1 1 auto; }
 
   .hours-strip {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 
-  .hours-chip {
-    min-width: calc(33.33% - 1px);
-  }
-}
-
-@media (max-width: 540px) {
-  .hours-chip {
-    min-width: calc(50% - 1px);
-  }
-
-  .title-row-actions {
-    flex-wrap: wrap;
-  }
-
-  .dialog-actions {
-    flex-direction: column;
-  }
-
-  :host ::ng-deep .dialog-actions .p-button {
-    width: 100%;
-    justify-content: center;
+  .hours-strip > div {
+    padding: 0;
+    border: 0;
   }
 }

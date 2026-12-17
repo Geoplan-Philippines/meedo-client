@@ -19,14 +19,16 @@ import {
 import { TimesheetService } from '../services/timesheet.service';
 import { timesheetProjectName } from '../shared/timesheet-project.util';
 import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
+import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 
 @Component({
   selector: 'app-timesheet-review',
-  imports: [CommonModule, FormsModule, ButtonModule, TextareaModule, ToastModule, TooltipModule],
+  imports: [CommonModule, FormsModule, ButtonModule, TextareaModule, ToastModule, TooltipModule, EmptyState],
   providers: [MessageService],
   templateUrl: './timesheet-review.html',
-  styleUrl: './timesheet-review.css',
+  styleUrls: ['../shared/timesheet-dialog.css', './timesheet-review.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class TimesheetReview implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -54,6 +56,16 @@ export class TimesheetReview implements OnInit {
 
   readonly expandedDates = signal<Set<string>>(new Set());
   readonly taskPreviewContent = signal<string | null>(null);
+
+  onEscape(): void {
+    if (this.taskPreviewContent()) {
+      this.taskPreviewContent.set(null);
+    } else if (this.showRejectDialog()) {
+      if (!this.isRejecting()) this.showRejectDialog.set(false);
+    } else if (this.showHistoryDialog()) {
+      this.showHistoryDialog.set(false);
+    }
+  }
 
   readonly isPeriodLocked = computed(() => this.periodLock()?.isLocked ?? false);
 
@@ -279,6 +291,17 @@ export class TimesheetReview implements OnInit {
     });
   }
 
+  /** The employee's hours, in strip order. */
+  hourTotals(employee: TimesheetSummaryEmployee): { label: string; hours: number }[] {
+    return [
+      { label: 'Pending', hours: this.pendingHours() },
+      { label: 'Regular', hours: employee.regularHours },
+      { label: 'Overtime', hours: employee.overtimeHours },
+      { label: 'Leave', hours: employee.leaveHours },
+      { label: 'Offset', hours: employee.offsetHours },
+    ];
+  }
+
   groupTotal(entries: TimesheetEntry[]): number {
     return entries.reduce((s, e) => s + e.hours, 0);
   }
@@ -297,7 +320,7 @@ export class TimesheetReview implements OnInit {
   }
 
   projectLabel(entry: TimesheetEntry): string {
-    return timesheetProjectName(entry.project) || '—';
+    return timesheetProjectName(entry.project) || 'No project';
   }
 
   workOrderLabel(entry: TimesheetEntry): string {

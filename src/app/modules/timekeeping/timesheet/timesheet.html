@@ -1,11 +1,11 @@
 <p-toast />
 <p-confirmDialog />
 
-<app-page heading="Timesheet" subtitle="Your weekly work log.">
+<app-page class="ds-touch" heading="Timesheet" subtitle="Your weekly work log.">
+  <button pageActions class="history-btn" pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-history" label="History" (click)="showHistoryDialog.set(true)"></button>
   <button pageActions pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-plus" label="Add project" (click)="openAddProjectModal()" [disabled]="isLocked() || isLoading()"></button>
-  <button pageActions pButton type="button" icon="pi pi-plus" label="New entry" (click)="openEntryForm()" [disabled]="isLocked() || isLoading()"></button>
+  <button pageActions class="ds-wide-only" pButton type="button" icon="pi pi-plus" label="New entry" (click)="openEntryForm()" [disabled]="isLocked() || isLoading()"></button>
 
-  <button pageToolbar class="history-btn" pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-history" label="History" (click)="showHistoryDialog.set(true)"></button>
   <div pageToolbarEnd class="week-picker-group" aria-label="Selected timesheet week">
     <button class="week-nav-btn" pButton type="button" severity="secondary" [text]="true" icon="pi pi-chevron-left" (click)="previousWeek()" [disabled]="isLoading()" aria-label="Previous week"></button>
     <p-datepicker
@@ -18,7 +18,7 @@
       ariaLabel="Select a date in the timesheet week"
     />
     <button class="week-nav-btn" pButton type="button" severity="secondary" [text]="true" icon="pi pi-chevron-right" (click)="nextWeek()" [disabled]="isLoading()" aria-label="Next week"></button>
-    <span class="week-range-label">{{ weekLabel() }}</span>
+    <span class="week-range-label ds-wide-only ds-mono">{{ weekLabel() }}</span>
   </div>
 
   @if (lockMessage(); as message) {
@@ -28,39 +28,39 @@
   }
 
   <section pageSummary class="hours-strip" aria-label="Timesheet totals">
-    <div class="hours-item">
-      <span class="hours-label">Week Total</span>
-      @let weekTotal = totalHours();
-      <strong class="hours-value">{{ weekTotal > 0 ? (weekTotal | number: '1.0-2') + 'h' : '—' }}</strong>
-    </div>
-    <div class="hours-item">
-      <span class="hours-label">Regular</span>
-      @let regular = regularHours();
-      <strong class="hours-value">{{ regular > 0 ? (regular | number: '1.0-2') + 'h' : '—' }}</strong>
-    </div>
-    <div class="hours-item">
-      <span class="hours-label">Overtime</span>
-      @let overtime = overtimeHours();
-      <strong class="hours-value">{{ overtime > 0 ? (overtime | number: '1.0-2') + 'h' : '—' }}</strong>
-    </div>
-    <div class="hours-item">
-      <span class="hours-label">Leave</span>
-      @let leave = leaveHours();
-      <strong class="hours-value">{{ leave > 0 ? (leave | number: '1.0-2') + 'h' : '—' }}</strong>
-    </div>
-    <div class="hours-item">
-      <span class="hours-label">ND</span>
-      @let nd = ndHours();
-      <strong class="hours-value">{{ nd > 0 ? (nd | number: '1.0-2') + 'h' : '—' }}</strong>
-    </div>
-    <div class="hours-item">
-      <span class="hours-label">Offset</span>
-      @let offset = offsetHours();
-      <strong class="hours-value">{{ offset > 0 ? (offset | number: '1.0-2') + 'h' : '—' }}</strong>
-    </div>
+    <dl class="hours-items">
+      @for (item of hourTotals(); track item.label) {
+        <div class="hours-item">
+          <dt>{{ item.label }}</dt>
+          <dd class="ds-mono">{{ item.hours > 0 ? (item.hours | number: '1.0-2') + 'h' : '—' }}</dd>
+        </div>
+      }
+    </dl>
+    @let drafts = draftCount();
+    @if (drafts > 0 && !isLocked()) {
+      <p class="draft-count ds-wide-only"><span class="ds-mono">{{ drafts }}</span> {{ drafts === 1 ? 'draft' : 'drafts' }} ready</p>
+    }
   </section>
 
-  <div class="grid-region">
+  <!-- Below 768px: one day at a time. -->
+  <app-timesheet-mobile-day
+    [days]="mobileDays()"
+    [entries]="mobileEntries()"
+    [emptyProjects]="emptyProjects()"
+    [selectedKey]="selectedDayKey()"
+    [targetEntryId]="targetEntryId()"
+    [locked]="isLocked()"
+    [loading]="isLoading()"
+    [submitting]="isSubmittingWeek()"
+    [draftCount]="draftCount()"
+    (daySelected)="selectedDayKey.set($event)"
+    (entryOpened)="openMobileEntry($event)"
+    (projectOpened)="openProjectOnDay($event, selectedDayKey())"
+    (logHours)="openEntryForm(null, $event)"
+    (submitWeek)="submitWeek()"
+  />
+
+  <div class="grid-region ds-wide-only">
     <div class="ds-table-scroll">
       <p-table
         class="ds-table week-table"
@@ -75,7 +75,7 @@
             @for (day of weekDays(); track day.toISOString()) {
               <th scope="col" class="col-day" [class.col-day--today]="isToday(day)" [class.col-day--future]="isFuture(day)">
                 <span class="day-name">{{ day | date: 'EEE' }}</span>
-                <span class="day-date">{{ day | date: 'M/d' }}</span>
+                <span class="day-date ds-mono">{{ day | date: 'M/d' }}</span>
                 @if (clientDay(day); as client) {
                   <span class="day-client"><app-working-for-badge [workingFor]="client" /></span>
                 }
@@ -110,7 +110,7 @@
                   (click)="openEntryCellModal(projectId, day)"
                 >
                   @if (cellEntries.length > 0) {
-                    <strong class="cell-total-hours">{{ formatHours(cellHoursTotal(cellEntries)) }} hr</strong>
+                    <strong class="cell-total-hours ds-mono">{{ formatHours(cellHoursTotal(cellEntries)) }}h</strong>
                     @if (cellEntries.length > 1) {
                       <span class="cell-task-count">{{ cellEntries.length }} tasks</span>
                     }
@@ -143,7 +143,7 @@
           <tr class="total-row">
             <th scope="row" class="col-project">Total</th>
             @for (day of weekDays(); track day.toISOString()) {
-              <td class="col-total" [class.col-day--today]="isToday(day)">{{ totalForDay(day) | number: '1.0-2' }} hr</td>
+              <td class="col-total ds-mono" [class.col-day--today]="isToday(day)">{{ totalForDay(day) | number: '1.0-2' }}h</td>
             }
             <td class="col-actions"></td>
           </tr>
@@ -152,16 +152,15 @@
     </div>
   </div>
 
-  <footer class="timesheet-footer">
+  <footer class="timesheet-footer ds-wide-only">
     <p class="footer-hint">
       @if (isLocked()) {
         <i class="pi pi-lock" aria-hidden="true"></i>
         <span>This week is locked. No further changes can be submitted.</span>
       } @else {
-        @let drafts = draftCount();
         @if (drafts > 0) {
           <i class="pi pi-clock" aria-hidden="true"></i>
-          <span>{{ drafts }} draft {{ drafts === 1 ? 'entry' : 'entries' }} ready to submit.</span>
+          <span><span class="ds-mono">{{ drafts }}</span> draft {{ drafts === 1 ? 'entry' : 'entries' }} ready to submit.</span>
         } @else {
           <i class="pi pi-info-circle" aria-hidden="true"></i>
           <span>Log your hours, then submit the week for approval.</span>
@@ -175,7 +174,7 @@
     <div class="dialog-backdrop" role="presentation" (click)="closeAddProjectModal()">
       <div class="app-dialog add-project-dialog" role="dialog" aria-modal="true" aria-labelledby="add-project-title" (click)="$event.stopPropagation()">
         <div class="dialog-header">
-          <h3 id="add-project-title" class="dialog-title">Add Project</h3>
+          <h3 id="add-project-title" class="dialog-title">Add project</h3>
         </div>
 
         <div class="modal-body">
@@ -191,7 +190,7 @@
           </label>
         </div>
 
-        <div class="modal-actions">
+        <div class="dialog-actions">
           <button pButton type="button" severity="secondary" [outlined]="true" label="Cancel" (click)="closeAddProjectModal()"></button>
           <button pButton type="button" icon="pi pi-plus" label="Add" [disabled]="!addProject.projectId" (click)="confirmAddProject()"></button>
         </div>
@@ -213,7 +212,7 @@
           <div class="entry-summary-card">
             <div class="entry-summary-cell">
               <span class="entry-summary-label">Date</span>
-              <strong class="entry-summary-value">{{ modal.date | date: 'EEEE, MMM d' }}</strong>
+              <strong class="entry-summary-value ds-mono">{{ modal.date | date: 'EEEE, MMM d' }}</strong>
             </div>
             <div class="entry-summary-cell">
               <span class="entry-summary-label">Project Name</span>
@@ -221,11 +220,11 @@
             </div>
             <div class="entry-summary-cell">
               <span class="entry-summary-label">Project Tag</span>
-              <strong class="entry-summary-value">{{ projectWorkOrder(modal.projectId) || '—' }}</strong>
+              <strong class="entry-summary-value ds-mono">{{ projectWorkOrder(modal.projectId) || '—' }}</strong>
             </div>
             <div class="entry-summary-cell">
               <span class="entry-summary-label">Total Hours</span>
-              <strong class="entry-summary-value">{{ formatHours(rowsHoursTotal(modal.rows)) }} hr</strong>
+              <strong class="entry-summary-value ds-mono">{{ formatHours(rowsHoursTotal(modal.rows)) }}h</strong>
             </div>
           </div>
 
@@ -239,7 +238,7 @@
                       type="button"
                       class="modal-row-remove-btn"
                       (click)="removeModalRow(row.localId)"
-                      [attr.aria-label]="'Remove task row'"
+                      aria-label="Remove task row"
                     >
                       <i class="pi pi-trash" aria-hidden="true"></i>
                     </button>
@@ -253,12 +252,13 @@
                   </div>
                 }
 
-                <div class="modal-field-row grid grid-cols-2 gap-4">
+                <div class="modal-field-row">
                   <label class="modal-field">
                     <span>Hours</span>
                     <input
                       type="number"
-                      class="cell-input"
+                      inputmode="decimal"
+                      class="cell-input ds-mono"
                       [class.cell-input--invalid]="rowHoursInvalid(row)"
                       [attr.min]="row.workType === 'LEAVE' ? null : 1"
                       [attr.max]="row.workType === 'LEAVE' ? null : 9"
@@ -312,7 +312,7 @@
                 </div>
 
                 <app-timesheet-work-selector [value]="workForRow(row, modal.projectId)" [projects]="projects()" [readonly]="modal.readonly || row.readonly" (changed)="setRowWork(row, $event)" />
-                @if (rowTaskInvalid(row)) { <p role="alert">Choose a ticket or enter a description of at most 1000 characters.</p> }
+                @if (rowTaskInvalid(row)) { <p class="modal-field-error" role="alert">Choose a ticket or enter a description of at most 1000 characters.</p> }
 
               </div>
             }
@@ -323,7 +323,7 @@
           }
         </div>
 
-        <div class="modal-actions">
+        <div class="dialog-actions">
           @if (modal.readonly) {
             <button pButton type="button" label="Close" (click)="closeCellModal(false)"></button>
           } @else {
@@ -350,7 +350,7 @@
               <span class="activity-dot" aria-hidden="true"></span>
               <div class="activity-body">
                 <strong>{{ activity.title }}</strong>
-                <small>{{ activity.time }}</small>
+                <small class="ds-mono">{{ activity.time }}</small>
               </div>
             </li>
           }
@@ -363,8 +363,8 @@
     <ul class="ds-rows">
       @for (entry of rawEntries(); track entry.id) {
         <li [id]="'timesheet-entry-' + entry.id" class="entry-log-row" [class.entry-log-row--target]="targetEntryId() === entry.id">
-          <span class="entry-log-meta">{{ entry.workDate | date:'EEE, MMM d':'UTC' }}  |  {{ entry.hours }} hours  |  {{ entry.status }}</span>
-          @if (entry.ticket) { <p>Ticket #{{ entry.ticket.ticketNumber }}</p> }
+          <span class="entry-log-meta ds-mono">{{ entry.workDate | date:'EEE, MMM d':'UTC' }}  · {{ entry.hours }}h · {{ entry.status | titlecase }}</span>
+          @if (entry.ticket) { <p>Ticket <span class="ds-mono">#{{ entry.ticket.ticketNumber }}</span></p> }
           <div>@if (entry.description) { {{ entry.description }} } @else { <span [innerHTML]="entry.task"></span> }</div>
           @if (!entry.projectId) { <p class="ds-muted">No project</p> }
           @if (!isLocked() && (entry.status === 'DRAFT' || entry.status === 'REJECTED')) { <button pButton type="button" severity="secondary" [outlined]="true" size="small" label="Edit entry" (click)="openEntryForm(entry)"></button> }
@@ -377,4 +377,4 @@
 </app-page>
 
 
-@if (formOpen()) { <app-timesheet-entry-form [entry]="editingEntry()" [projects]="projects()" (saved)="entryFormSaved()" (cancelled)="formOpen.set(false)" /> }
+@if (formOpen()) { <app-timesheet-entry-form [entry]="editingEntry()" [projects]="projects()" [initialDate]="entryFormDate()" (saved)="entryFormSaved()" (cancelled)="formOpen.set(false)" /> }

@@ -1,6 +1,6 @@
 <p-toast />
 
-<div class="review-page">
+<div class="review-page ds-touch">
 
   <!-- ─── Scrollable Body ──────────────────────────────────────────────────── -->
   <div class="review-body">
@@ -14,10 +14,7 @@
 
     @if (isLoading() && !employee()) {
       <!-- Loading skeleton -->
-      <div class="loading-state">
-        <div class="empty-icon"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i></div>
-        <p class="empty-title">Loading timesheet review…</p>
-      </div>
+      <app-empty-state icon="pi pi-spin pi-spinner" heading="Loading timesheet review…" />
 
     } @else if (employee(); as emp) {
 
@@ -85,72 +82,48 @@
         </div>
       </div>
 
-      <!-- Employee summary card -->
-      <div class="emp-card">
-        <div class="emp-card-top">
-          <div class="emp-avatar" aria-hidden="true">{{ getInitials(emp.employeeName) }}</div>
-          <div class="emp-info">
-            <div class="emp-name-row">
-              <h2 class="emp-name">{{ emp.employeeName }}</h2>
-              <span [class]="statusClass(emp.status)" class="emp-status">{{ emp.status }}</span>
-            </div>
-            <div class="emp-meta">
-              @if (emp.department) {
-                <span><i class="pi pi-building" aria-hidden="true"></i> {{ emp.department }}</span>
-              }
-              <span><i class="pi pi-calendar" aria-hidden="true"></i> {{ weekLabel() }}</span>
-              <span><i class="pi pi-clock" aria-hidden="true"></i> Total: {{ emp.totalHours | number: '1.1-1' }}h</span>
-            </div>
+      <!-- Who and which week -->
+      <div class="emp-head">
+        <div class="emp-avatar" aria-hidden="true">{{ getInitials(emp.employeeName) }}</div>
+        <div class="emp-info">
+          <div class="emp-name-row">
+            <h2 class="emp-name">{{ emp.employeeName }}</h2>
+            <span [class]="statusClass(emp.status)">{{ emp.status | titlecase }}</span>
+          </div>
+          <div class="emp-meta">
+            @if (emp.department) {
+              <span>{{ emp.department }}</span>
+              <span aria-hidden="true">·</span>
+            }
+            <span class="ds-mono">{{ weekLabel() }}</span>
+            <span aria-hidden="true">·</span>
+            <span><span class="ds-mono">{{ emp.totalHours | number: '1.1-1' }}h</span> total</span>
           </div>
         </div>
       </div>
 
-      <!-- Hours breakdown strip -->
-      <div class="hours-strip" aria-label="Hours breakdown">
-        <div class="hours-chip hours-chip--pending">
-          <span class="hours-chip-label">Pending</span>
-          @let pending = pendingHours();
-          <strong class="hours-chip-value">{{ pending > 0 ? (pending | number: '1.0-1') + 'h' : '—' }}</strong>
-        </div>
-        <div class="hours-chip">
-          <span class="hours-chip-label">Regular</span>
-          @let regularH = emp.regularHours;
-          <strong class="hours-chip-value">{{ regularH > 0 ? (regularH | number: '1.0-1') + 'h' : '—' }}</strong>
-        </div>
-        <div class="hours-chip hours-chip--ot">
-          <span class="hours-chip-label">Overtime</span>
-          @let overtimeH = emp.overtimeHours;
-          <strong class="hours-chip-value">{{ overtimeH > 0 ? (overtimeH | number: '1.0-1') + 'h' : '—' }}</strong>
-        </div>
-        <div class="hours-chip">
-          <span class="hours-chip-label">Leave</span>
-          @let leaveH = emp.leaveHours;
-          <strong class="hours-chip-value">{{ leaveH > 0 ? (leaveH | number: '1.0-1') + 'h' : '—' }}</strong>
-        </div>
-        <div class="hours-chip">
-          <span class="hours-chip-label">Offset</span>
-          @let offsetH = emp.offsetHours;
-          <strong class="hours-chip-value">{{ offsetH > 0 ? (offsetH | number: '1.0-1') + 'h' : '—' }}</strong>
-        </div>
-        <div class="hours-chip">
-          <span class="hours-chip-label">Others</span>
-          <strong class="hours-chip-value">—</strong>
-        </div>
-      </div>
+      <dl class="hours-strip" aria-label="Hours breakdown">
+        @for (item of hourTotals(emp); track item.label) {
+          <div>
+            <dt>{{ item.label }}</dt>
+            <dd class="ds-mono">{{ item.hours > 0 ? (item.hours | number: '1.0-1') + 'h' : '—' }}</dd>
+          </div>
+        }
+      </dl>
 
       <!-- Daily Timesheet Details -->
       <div class="daily-section">
         <div class="daily-section-header">
           <div>
-            <h3 class="section-title">Daily Timesheet Details</h3>
-            <p class="section-sub">Review all entries for this submission</p>
+            <h2 class="ds-section-title">Daily timesheet details</h2>
+            <p class="ds-section-sub">Review all entries for this submission</p>
           </div>
           <button
             type="button"
             class="expand-toggle"
             (click)="allExpanded() ? collapseAll() : expandAll()"
           >
-            {{ allExpanded() ? 'Collapse All' : 'Expand All' }}
+            {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
           </button>
         </div>
 
@@ -174,11 +147,11 @@
                     <strong class="day-date-label">{{ formatDayHeader(group.date) }}</strong>
                   </span>
                   @let dayTotal = groupTotal(group.entries);
-                  <span class="day-summary-text">{{ dayTotal > 0 ? (dayTotal | number: '1.1-1') + 'h' : '—' }} · {{ group.entries.length }} {{ group.entries.length === 1 ? 'entry' : 'entries' }}</span>
+                  <span class="day-summary-text"><span class="ds-mono">{{ dayTotal > 0 ? (dayTotal | number: '1.1-1') + 'h' : '—' }}</span> · <span class="ds-mono">{{ group.entries.length }}</span> {{ group.entries.length === 1 ? 'entry' : 'entries' }}</span>
                 </button>
 
                 @if (isDateExpanded(group.date)) {
-                  <div class="day-entries-wrap">
+                  <div class="day-entries-wrap ds-wide-only">
                     <table class="day-entries-table">
                       <colgroup>
                         <col class="col-w-project" />
@@ -208,14 +181,14 @@
                         @for (entry of group.entries; track entry.id) {
                           <tr [class.entry--approved]="entry.status === 'APPROVED'" [class.entry--rejected]="entry.status === 'REJECTED'">
                             <td class="td-project">{{ projectLabel(entry) }}</td>
-                            <td class="td-wo">{{ workOrderLabel(entry) }}</td>
+                            <td class="td-wo ds-mono">{{ workOrderLabel(entry) }}</td>
                             <td class="td-task">
                               <button type="button" class="task-cell-btn" (click)="openTaskPreview(entry)" aria-label="View full task description">
-                                <div class="td-task-content">@if (entry.ticket) { <span>Ticket #{{ entry.ticket.ticketNumber }}  |  </span> }@if (entry.description) { {{ entry.description }} } @else { <span [innerHTML]="entry.task"></span> }</div>
+                                <div class="td-task-content">@if (entry.ticket) { <span>Ticket <span class="ds-mono">#{{ entry.ticket.ticketNumber }}</span> · </span> }@if (entry.description) { {{ entry.description }} } @else { <span [innerHTML]="entry.task"></span> }</div>
                               </button>
                             </td>
                             <td class="td-loc">{{ entry.location }}</td>
-                            <td class="col-num td-hrs">{{ entry.hours > 0 ? (entry.hours | number: '1.1-1') : '—' }}</td>
+                            <td class="col-num td-hrs ds-mono">{{ entry.hours > 0 ? (entry.hours | number: '1.1-1') : '—' }}</td>
                             <td class="col-flag td-flag">
                               @if (entry.isOvertime) {
                                 <span class="flag-yes">Yes</span>
@@ -231,7 +204,7 @@
                               }
                             </td>
                             <td>
-                              <span [class]="statusClass(entry.status)">{{ entry.status }}</span>
+                              <span [class]="statusClass(entry.status)">{{ entry.status | titlecase }}</span>
                               @if (entry.rejectionReason) {
                                 <small class="rejection-note">{{ entry.rejectionReason }}</small>
                               }
@@ -274,25 +247,76 @@
                       </tbody>
                     </table>
                   </div>
+
+                  <!-- Phones: one stacked card per entry. -->
+                  <ul class="entry-cards ds-phone-only" [attr.aria-label]="'Entries for ' + formatDayHeader(group.date)">
+                    @for (entry of group.entries; track entry.id) {
+                      <li class="entry-card">
+                        <div class="ds-row-top">
+                          <span class="ds-row-title">{{ projectLabel(entry) }}</span>
+                          <span class="ds-row-value ds-mono">{{ entry.hours > 0 ? (entry.hours | number: '1.1-1') + 'h' : '—' }}</span>
+                        </div>
+                        <div class="ds-row-meta">
+                          @if (entry.project?.workOrderNumber; as workOrder) { <span class="ds-mono">{{ workOrder }}</span> }
+                          @if (entry.ticket) { <span class="ds-mono">#{{ entry.ticket.ticketNumber }}</span> }
+                          @if (entry.location) { <span class="entry-chip">{{ entry.location }}</span> }
+                          @if (entry.isOvertime) { <span class="entry-chip">OT</span> }
+                          @if (entry.isNightDifferential) { <span class="entry-chip">ND</span> }
+                          <span class="entry-card-status" [class]="statusClass(entry.status)">{{ entry.status | titlecase }}</span>
+                        </div>
+                        <button type="button" class="task-cell-btn" (click)="openTaskPreview(entry)" aria-haspopup="dialog">
+                          <span class="ds-sr-only">View full task description: </span>
+                          <span class="td-task-content">@if (entry.description) { {{ entry.description }} } @else { <span [innerHTML]="entry.task"></span> }</span>
+                        </button>
+                        @if (entry.rejectionReason) {
+                          <small class="rejection-note">{{ entry.rejectionReason }}</small>
+                        }
+                        @if (isEntryActionable(entry)) {
+                          <div class="entry-card-actions">
+                            <button
+                              pButton
+                              type="button"
+                              severity="danger"
+                              [outlined]="true"
+                              icon="pi pi-times"
+                              label="Reject"
+                              (click)="rejectEntry(entry)"
+                              [disabled]="isEntryApproving(entry) || isRejecting()"
+                              [attr.aria-label]="'Reject entry: ' + projectLabel(entry) + ', ' + formatDayHeader(group.date)"
+                            ></button>
+                            <button
+                              pButton
+                              type="button"
+                              class="btn-approve"
+                              icon="pi pi-check"
+                              label="Approve"
+                              (click)="approveEntry(entry)"
+                              [loading]="isEntryApproving(entry)"
+                              [disabled]="isRejecting()"
+                              [attr.aria-label]="'Approve entry: ' + projectLabel(entry) + ', ' + formatDayHeader(group.date)"
+                            ></button>
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
                 }
               </div>
             }
           </div>
         } @else {
-          <div class="empty-state">
-            <div class="empty-icon"><i class="pi pi-inbox" aria-hidden="true"></i></div>
-            <p class="empty-title">No entries found</p>
-          </div>
+          <app-empty-state heading="No entries found" />
         }
       </div>
 
     } @else if (!isLoading()) {
-      <div class="not-found">
-        <div class="empty-icon"><i class="pi pi-search" aria-hidden="true"></i></div>
-        <p class="empty-title">Employee not found</p>
-        <p class="empty-body">This employee has no timesheet entries for the selected period.</p>
+      <app-empty-state
+        icon="pi pi-search"
+        heading="Employee not found"
+        description="This employee has no timesheet entries for the selected period."
+      >
         <button pButton type="button" label="Back to Approvals" icon="pi pi-arrow-left" (click)="goBack()"></button>
-      </div>
+      </app-empty-state>
     }
 
   </div>
@@ -302,7 +326,7 @@
     <div class="dialog-backdrop" role="presentation" (click)="closeTaskPreview()">
       <div class="app-dialog task-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="task-preview-title" (click)="$event.stopPropagation()">
         <div class="dialog-header">
-          <h3 id="task-preview-title" class="dialog-title">Task Description</h3>
+          <h3 id="task-preview-title" class="dialog-title">Task description</h3>
           <button type="button" class="dialog-close-btn" (click)="closeTaskPreview()" aria-label="Close">
             <i class="pi pi-times" aria-hidden="true"></i>
           </button>
@@ -346,7 +370,7 @@
     <div class="dialog-backdrop" role="presentation" (click)="showHistoryDialog.set(false)">
       <div class="app-dialog history-dialog" role="dialog" aria-modal="true" aria-labelledby="history-dialog-title" (click)="$event.stopPropagation()">
         <div class="dialog-header">
-          <h3 id="history-dialog-title" class="dialog-title">Activity History</h3>
+          <h3 id="history-dialog-title" class="dialog-title">Activity history</h3>
           <button type="button" class="dialog-close-btn" (click)="showHistoryDialog.set(false)" aria-label="Close activity history">
             <i class="pi pi-times" aria-hidden="true"></i>
           </button>
@@ -358,7 +382,7 @@
               <div class="activity-body">
                 <span class="activity-action">{{ auditLabel(log) }}</span>
                 <span class="activity-by">by {{ actorName(log) }}</span>
-                <time class="activity-time" [attr.datetime]="log.createdAt">
+                <time class="activity-time ds-mono" [attr.datetime]="log.createdAt">
                   {{ log.createdAt | date: 'MMM d, y · h:mm a' }}
                 </time>
               </div>

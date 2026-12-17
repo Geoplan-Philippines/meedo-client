@@ -9,7 +9,7 @@ export function manilaTodayKey(now = new Date()) { return new Intl.DateTimeForma
 @Component({
   selector: 'app-timesheet-entry-form', imports: [FormsModule, TimesheetWorkSelector], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="backdrop"><form class="entry-form" (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="entry-form-title">
+    <div class="backdrop ds-touch"><form class="entry-form" (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="entry-form-title">
       <h2 id="entry-form-title">{{ entry() ? 'Edit timesheet entry' : 'New timesheet entry' }}</h2>
       @if (entry()?.status === 'SUBMITTED') { <p>Admin correction. This entry stays submitted; the before and after values are audited.</p> }
       <p>Weekends are allowed. Dates use Asia/Manila.</p>
@@ -22,15 +22,19 @@ export function manilaTodayKey(now = new Date()) { return new Intl.DateTimeForma
     </form></div>
   `,
   styleUrl: './timesheet-entry-form.css',
+  host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class TimesheetEntryForm {
   readonly entry = input<TimesheetEntry | null>(null); readonly projects = input<TimesheetProject[]>([]);
+  /** Work date a new entry starts on, `YYYY-MM-DD`; today in Manila when left out. */
+  readonly initialDate = input<string | null>(null);
   readonly saved = output<TimesheetEntry>(); readonly cancelled = output<void>();
   private readonly api = inject(TimesheetService); private readonly destroy = inject(DestroyRef);
   readonly work = signal<EntryWorkSelection>({ mode: 'description', ticketId: null, projectId: null, description: '' });
   readonly busy = signal(false); readonly error = signal('');
   readonly today = manilaTodayKey; date = manilaTodayKey(); hours: number | null = 1; workType: TimesheetWorkType = 'REGULAR'; overtime = false; night = false;
-  constructor() { effect(() => { const entry = this.entry(); if (!entry) return; this.date = entry.workDate.slice(0,10); this.hours = entry.hours; this.workType = entry.workType; this.overtime = entry.isOvertime; this.night = entry.isNightDifferential; this.work.set({ mode: entry.ticketId ? 'ticket' : 'description', ticketId: entry.ticketId ?? null, projectId: entry.projectId, description: entry.description ?? entry.task.replace(/<[^>]*>/g, ''), ticket: entry.ticket }); }); }
+  onEscape() { if (!this.busy()) this.cancelled.emit(); }
+  constructor() { effect(() => { const entry = this.entry(); const initialDate = this.initialDate(); if (!entry) { if (initialDate) this.date = initialDate; return; } this.date = entry.workDate.slice(0,10); this.hours = entry.hours; this.workType = entry.workType; this.overtime = entry.isOvertime; this.night = entry.isNightDifferential; this.work.set({ mode: entry.ticketId ? 'ticket' : 'description', ticketId: entry.ticketId ?? null, projectId: entry.projectId, description: entry.description ?? entry.task.replace(/<[^>]*>/g, ''), ticket: entry.ticket }); }); }
   save() {
     if (this.busy()) return;
     const work = this.work(); const description = work.description.trim();
