@@ -128,9 +128,9 @@ describe('Tickets', { timeout: 15_000 }, () => {
     expect(button.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('asks the API for one page, newest first, and loads no project or member lists up front', () => {
+  it('asks the API for one page of open tickets, newest first, and loads no project or member lists up front', () => {
     expect(service.getAll).toHaveBeenCalledWith(expect.objectContaining({
-      page: 1, limit: 25, view: 'all', sortField: 'createdAt', sortOrder: 'desc', assigneeId: undefined,
+      page: 1, limit: 25, view: 'open', sortField: 'createdAt', sortOrder: 'desc', assigneeId: undefined,
     }));
     expect(fixture.nativeElement.textContent).toContain('Showing 1 to 25 of 100 tickets');
     expect(projects.search).not.toHaveBeenCalled();
