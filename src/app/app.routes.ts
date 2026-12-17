@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
+import { onboardingHandoffGuard } from './core/auth/onboarding-handoff.guard';
 
 /** The app chrome (header, sidebar, notifications) loads with the first signed-in page, not at startup. */
 const loadMainLayout = () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout);
@@ -50,7 +51,7 @@ export const routes: Routes = [
   },
   {
     path: 'company/onboarding',
-    canActivate: [authGuard],
+    canActivate: [authGuard, onboardingHandoffGuard],
     loadComponent: () =>
       import('./modules/company/onboarding-presentation/onboarding-presentation').then(
         (m) => m.OnboardingPresentation,
