@@ -1,6 +1,7 @@
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
@@ -251,16 +252,24 @@ describe('Teams', () => {
       expect(teamsService.updateTeamDetails).toHaveBeenCalledWith('team-new', expect.objectContaining({ parentTeamId: 'team-ops' }));
     });
 
-    it('asks before leaving with unsaved moves', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    it('asks in a dialog before leaving with unsaved moves', async () => {
+      const injector = fixture.debugElement.injector;
+      const ask = vi.spyOn(injector.get(ConfirmationService), 'confirm');
       expect(component.confirmDiscardChanges()).toBe(true);
-      const store = fixture.debugElement.injector.get(TeamChartStore);
+      expect(ask).not.toHaveBeenCalled();
+
+      const store = injector.get(TeamChartStore);
       store.open();
       await fixture.whenStable();
       store.move('team-av', null);
-      expect(component.confirmDiscardChanges()).toBe(false);
-      expect(ask).toHaveBeenCalledTimes(1);
-      ask.mockRestore();
+
+      const stay = component.confirmDiscardChanges();
+      ask.mock.lastCall![0].reject!();
+      await expect(stay).resolves.toBe(false);
+
+      const leave = component.confirmDiscardChanges();
+      ask.mock.lastCall![0].accept!();
+      await expect(leave).resolves.toBe(true);
     });
   });
 });

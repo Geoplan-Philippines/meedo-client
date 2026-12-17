@@ -178,11 +178,22 @@ export class Teams {
   }
 
   /** Route guard: leaving the page drops chart moves that were not saved. */
-  confirmDiscardChanges(): boolean {
+  confirmDiscardChanges(): boolean | Promise<boolean> {
     if (this.unsavedMoves() === 0) return true;
-    return window.confirm('You have unsaved org chart changes. Discard them and leave this page?');
+    return new Promise((resolve) =>
+      this.confirmationService.confirm({
+        header: 'Leave without saving?',
+        message: 'Your org chart changes are not saved yet. They will be lost if you leave this page.',
+        icon: 'pi pi-exclamation-triangle',
+        acceptButtonProps: { label: 'Leave without saving', severity: 'danger' },
+        rejectButtonProps: { label: 'Keep editing', severity: 'secondary', text: true },
+        accept: () => resolve(true),
+        reject: () => resolve(false),
+      }),
+    );
   }
 
+  /** Closing or refreshing the tab: browsers only allow their own message here. */
   beforeUnload(event: BeforeUnloadEvent): void {
     if (this.unsavedMoves() === 0) return;
     event.preventDefault();
