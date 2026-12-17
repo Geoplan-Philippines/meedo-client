@@ -16,6 +16,12 @@ import { PrefetchService } from '../../core/prefetch/prefetch.service';
 import { ROUTE_PREFETCHERS } from '../prefetch/route-prefetchers';
 import { OnboardingService } from '../../modules/company/services/onboarding.service';
 
+/** Back from the separate onboarding app reloads Meedo; launching again would trap the person there. */
+function cameBackToThisPage(): boolean {
+  const [load] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return load?.type === 'back_forward';
+}
+
 @Component({
   selector: 'app-main-layout',
   imports: [RouterOutlet, RouterLink, ButtonModule, DialogModule, Sidebar, DesktopHeader, Header, MobileNav, MoreSheet],
@@ -60,7 +66,7 @@ export class MainLayout implements OnInit {
       .loadStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((status) => {
-        if (status?.shouldAutoLaunch && !this.isOnOnboardingPresentation()) {
+        if (status?.shouldAutoLaunch && !this.isOnOnboardingPresentation() && !cameBackToThisPage()) {
           this.router.navigate(['/company/onboarding']);
         }
       });

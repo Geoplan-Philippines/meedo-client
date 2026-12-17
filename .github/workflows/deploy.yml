@@ -17,10 +17,12 @@ jobs:
           if [[ $GITHUB_REF == 'refs/heads/main' ]]; then
             echo "IMAGE=geoplanoperation/meedo-v3:latest" >> $GITHUB_ENV
             echo "API_URL=https://erp-api.geoplanph.com/api/v1" >> $GITHUB_ENV
+            echo "ONBOARDING_URL=${{ vars.ONBOARDING_URL_PROD }}" >> $GITHUB_ENV
             echo "DEPLOY_PATH=docker-apps/meedo-v3/prod" >> $GITHUB_ENV
           else
             echo "IMAGE=geoplanoperation/meedo-v3:stg" >> $GITHUB_ENV
             echo "API_URL=https://meedo-v3-api-stg.geoplanph.com/api/v1" >> $GITHUB_ENV
+            echo "ONBOARDING_URL=${{ vars.ONBOARDING_URL_STG }}" >> $GITHUB_ENV
             echo "DEPLOY_PATH=docker-apps/meedo-v3/stg" >> $GITHUB_ENV
           fi
 
@@ -34,6 +36,7 @@ jobs:
         run: |
           docker build \
             --build-arg API_BASE_URL=${{ env.API_URL }} \
+            --build-arg ONBOARDING_URL=${{ env.ONBOARDING_URL }} \
             -t ${{ env.IMAGE }} \
             -f Dockerfile .
           docker push ${{ env.IMAGE }}
