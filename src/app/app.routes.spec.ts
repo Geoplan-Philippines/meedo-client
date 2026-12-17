@@ -61,4 +61,14 @@ describe('root redirect after session initialization', () => {
     expect(route).toBeTruthy();
     expect(route?.canActivate).toBeUndefined();
   });
+
+  it.each(['support/:token', 'track/:token'])('leaves the client portal page %s public and on demand', (path) => {
+    const index = routes.findIndex((entry) => entry.path === path);
+    const route = routes[index];
+    expect(route).toBeTruthy();
+    expect(route.canActivate).toBeUndefined();
+    expect(route.data?.['preload']).toBeUndefined();
+    expect(index).toBeLessThan(routes.findIndex((entry) => entry.path === '404'));
+    expect(route.loadComponent).toBeTypeOf('function');
+  });
 });

@@ -6,17 +6,17 @@
     <div pageMeta class="today-status">
       <app-attendance-status-badge [status]="dayStatus" [showDetail]="true" />
       @if (expectedLabel(); as expected) {
-        <span class="today-status-hint">Expected {{ expected }} · {{ expectedModeLabel() }}</span>
+        <span class="today-status-hint ds-wide-only">Expected <span class="ds-mono">{{ expected }}</span> · {{ expectedModeLabel() }}</span>
       }
       @if (showsWorkingFor() && isWorkingForLocked()) {
-        <span class="today-status-hint">Working for</span>
-        <app-working-for-badge [workingFor]="dayWorkingFor()" />
+        <span class="today-status-hint ds-wide-only">Working for</span>
+        <app-working-for-badge class="ds-wide-only" [workingFor]="dayWorkingFor()" />
       }
     </div>
   }
 
   @if (missingTimeOutLabel(); as missing) {
-    <div class="missing-time-out" role="status">
+    <div class="missing-time-out ds-touch" role="status">
       <p-message severity="warn">
         <span class="missing-time-out-text">
           {{ missing }} Request a correction to add it, or ask an owner or admin.
@@ -26,90 +26,95 @@
     </div>
   }
 
-  <!-- ─── Today's computed summary ─────────────────────── -->
-  <section class="summary-grid" aria-live="polite">
-    <article class="summary-card">
-      <span class="summary-label">First In</span>
-      <span class="summary-value">
-        {{ firstIn() ? (firstIn() | date: 'shortTime') : '—' }}
-      </span>
-    </article>
-
-    <article class="summary-card">
-      <span class="summary-label">Last Out</span>
-      <span class="summary-value">
-        {{ lastOut() ? (lastOut() | date: 'shortTime') : '—' }}
-      </span>
-    </article>
-
-    <article class="summary-card">
-      <span class="summary-label">Billable Hours</span>
-      <span class="summary-value">
-        {{ billableHours() !== null ? billableHours() + ' Hours' : '—' }}
-      </span>
-    </article>
-
-    <article class="summary-card summary-card--accent">
-      <span class="summary-label">
-        {{ hasClockedIn() ? 'Elapsed' : 'Status' }}
-        @if (hasClockedIn()) {
-          <span class="live-dot" aria-hidden="true"></span>
+  <!-- ─── Timecard: an instrument strip on desktop, a thumb-zone card on phones ─── -->
+  <section class="timecard" aria-label="Today's timecard">
+    <div class="timecard-strip">
+      <p class="gps" [class]="'gps--' + locationStatus()" role="status">
+        @switch (locationStatus()) {
+          @case ('pending') {
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            <span class="gps-label">Locating…</span>
+          }
+          @case ('ready') {
+            <span class="ds-dot ds-dot--success" aria-hidden="true"></span>
+            @if (locationLabel(); as address) {
+              <span class="gps-label" [title]="address">{{ address }}</span>
+            } @else {
+              <span class="gps-label">Location found</span>
+            }
+            <span class="gps-coords ds-mono">{{ coordinateLabel() }}</span>
+          }
+          @case ('denied') {
+            <span class="ds-dot ds-dot--danger" aria-hidden="true"></span>
+            <span class="gps-label">Location permission denied. Enable it to clock in or out.</span>
+          }
+          @case ('unavailable') {
+            <span class="ds-dot ds-dot--warning" aria-hidden="true"></span>
+            <span class="gps-label">Location unavailable. Clocking in and out is off until a location is found.</span>
+          }
         }
-      </span>
-      <span class="summary-value summary-value--mono">
-        {{ hasClockedIn() ? elapsedLabel() : 'Not clocked in' }}
-      </span>
-    </article>
-  </section>
+      </p>
 
-  <!-- ─── Punch panel ──────────────────────────────────── -->
-  <section class="punch-panel">
-    <div class="punch-buttons">
-      <p-button
-        label="Clock In"
-        icon="pi pi-sign-in"
-        severity="primary"
-        [disabled]="!hasLocation()"
-        (onClick)="openTimeIn()"
-      />
-      <p-button
-        label="Clock Out"
-        icon="pi pi-sign-out"
-        severity="secondary"
-        [outlined]="true"
-        [disabled]="!canTimeOut() || !hasLocation()"
-        (onClick)="openTimeOut()"
-      />
+      <dl class="metrics">
+        <div class="metric metric--elapsed">
+          <dt>
+            @if (isOnShift()) {
+              <span class="live-dot" aria-hidden="true"></span>
+            }
+            {{ hasClockedIn() ? 'Elapsed' : 'Status' }}
+          </dt>
+          <dd class="metric-value" [class.ds-mono]="hasClockedIn()" [class.metric-value--live]="isOnShift()">
+            {{ hasClockedIn() ? elapsedLabel() : 'Not clocked in' }}
+          </dd>
+          <dd class="metric-context ds-phone-only">
+            @if (showsWorkingFor() && isWorkingForLocked()) {
+              <app-working-for-badge [workingFor]="dayWorkingFor()" />
+            } @else if (expectedLabel()) {
+              <span class="mode-badge">{{ expectedModeLabel() }}</span>
+            }
+          </dd>
+        </div>
+        <div class="metric">
+          <dt>First In</dt>
+          <dd class="metric-value ds-mono">{{ firstIn() ? (firstIn() | date: 'shortTime') : '—' }}</dd>
+        </div>
+        <div class="metric">
+          <dt>Last Out</dt>
+          <dd class="metric-value ds-mono">{{ lastOut() ? (lastOut() | date: 'shortTime') : '—' }}</dd>
+        </div>
+        <div class="metric">
+          <dt>Billable</dt>
+          <dd class="metric-value ds-mono">{{ billableHours() !== null ? billableHours() + 'h' : '—' }}</dd>
+        </div>
+        <div class="metric ds-phone-only">
+          <dt>Expected</dt>
+          <dd class="metric-value ds-mono">{{ expectedLabel() ?? '—' }}</dd>
+        </div>
+      </dl>
+
+      <div class="punch-buttons">
+        <p-button
+          label="Clock In"
+          icon="pi pi-sign-in"
+          severity="primary"
+          [disabled]="!hasLocation()"
+          (onClick)="openTimeIn()"
+        />
+        <p-button
+          label="Clock Out"
+          icon="pi pi-sign-out"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!canTimeOut() || !hasLocation()"
+          (onClick)="openTimeOut()"
+        />
+      </div>
     </div>
 
     <p class="correction-links">
-      Missed a punch or chose the wrong client?
       <button type="button" class="link-button" (click)="openCorrectionRequest()">Request a correction</button>
       <span aria-hidden="true">·</span>
       <a routerLink="/timekeeping/attendance/corrections" class="link-button">My corrections</a>
-    </p>
-
-    <p class="location-status" [class.location-status--ready]="locationStatus() === 'ready'">
-      @switch (locationStatus()) {
-        @case ('pending') {
-          <i class="pi pi-spin pi-spinner"></i> Getting your location…
-        }
-        @case ('ready') {
-          <i class="pi pi-map-marker"></i>
-          <span class="location-text">{{ locationLabel() ?? coordinateLabel() }}</span>
-          @if (locationLabel()) {
-            <span class="location-coords">({{ coordinateLabel() }})</span>
-          }
-        }
-        @case ('denied') {
-          <i class="pi pi-exclamation-triangle"></i>
-          Location permission denied. Enable it to time in or out.
-        }
-        @case ('unavailable') {
-          <i class="pi pi-exclamation-triangle"></i>
-          Location unavailable. Punching is disabled until a location is found.
-        }
-      }
     </p>
   </section>
 
@@ -128,7 +133,7 @@
   [draggable]="false"
   [dismissableMask]="true"
   [style]="{ width: '28rem' }"
-  styleClass="worktype-dialog"
+  styleClass="worktype-dialog ds-sheet ds-touch"
 >
   <!-- Step 1: choose who the day is for (deployed people only), then a work type -->
   @if (dialogStep() === 'select') {
@@ -171,18 +176,11 @@
           [attr.aria-describedby]="needsWorkingForChoice() ? 'working-for-hint' : null"
           (click)="selectWorkType(option)"
         >
-          <span class="worktype-icon"><i [class]="option.icon"></i></span>
+          <i class="worktype-icon" [class]="option.icon" aria-hidden="true"></i>
           <span class="worktype-label">{{ option.label }}</span>
-          <i class="pi pi-arrow-right worktype-arrow"></i>
+          <i class="pi pi-arrow-right worktype-arrow" aria-hidden="true"></i>
         </button>
       }
-    </div>
-
-    <div class="quick-tip" role="note">
-      <i class="pi pi-info-circle"></i>
-      <p>
-        <strong>Work type.</strong> This records whether the punch is office, field, or home.
-      </p>
     </div>
   }
 
@@ -190,16 +188,13 @@
   @if (dialogStep() === 'confirm' && selectedWorkType(); as option) {
     <div class="confirm-body">
       <div class="confirm-summary">
-        <span class="worktype-icon worktype-icon--lg"><i [class]="option.icon"></i></span>
-        <div>
-          <p class="confirm-action">
-            {{ dialogMode() === 'in' ? 'Clock in' : 'Clock out' }}: {{ option.label }}
-          </p>
-          <p class="confirm-time">{{ now() | date: 'EEEE, MMM d • h:mm a' }}</p>
-          @if (dialogMode() === 'in' && chosenWorkingForLabel(); as workingFor) {
-            <p class="confirm-time">Working for {{ workingFor }}</p>
-          }
-        </div>
+        <p class="confirm-action">
+          {{ dialogMode() === 'in' ? 'Clock in' : 'Clock out' }}: {{ option.label }}
+        </p>
+        <p class="confirm-time ds-mono">{{ now() | date: 'EEEE, MMM d • h:mm a' }}</p>
+        @if (dialogMode() === 'in' && chosenWorkingForLabel(); as workingFor) {
+          <p class="confirm-detail">Working for {{ workingFor }}</p>
+        }
       </div>
 
       <div class="confirm-actions">

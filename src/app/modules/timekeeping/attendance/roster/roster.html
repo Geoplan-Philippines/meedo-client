@@ -1,4 +1,4 @@
-<section class="roster-section" aria-labelledby="roster-heading">
+<section class="roster-section ds-touch" aria-labelledby="roster-heading">
   <header class="section-header">
     <h2 id="roster-heading" class="ds-section-title">In/Out</h2>
     <p class="ds-section-sub">Log your rendered work hours.</p>
@@ -59,7 +59,7 @@
   <div>
     <p-table
       #dt
-      class="ds-table"
+      class="ds-table ds-wide-only"
       [value]="entries()"
       [loading]="isLoading()"
       [rowHover]="true"
@@ -88,7 +88,7 @@
               (click)="openEmployee(entry); $event.stopPropagation()"
             >{{ entry.name ?? entry.email }}</button>
           </td>
-          <td class="hide-md">{{ entry.employeeCode ?? 'None' }}</td>
+          <td class="hide-md" [class.ds-mono]="entry.employeeCode">{{ entry.employeeCode ?? 'None' }}</td>
           <td class="hide-md">{{ entry.department ?? 'None' }}</td>
           <td>
             @if (entry.firstIn) {
@@ -97,15 +97,15 @@
               <span class="text-muted">—</span>
             }
           </td>
-          <td class="time-cell">{{ entry.firstIn ? (entry.firstIn | date: 'h:mm a') : 'Not yet' }}</td>
-          <td class="time-cell">
+          <td class="time-cell" [class.ds-mono]="entry.firstIn">{{ entry.firstIn ? (entry.firstIn | date: 'h:mm a') : 'Not yet' }}</td>
+          <td class="time-cell" [class.ds-mono]="entry.lastOut && !entry.missingTimeOut">
             @if (entry.missingTimeOut) {
               <app-missing-time-out-flag />
             } @else {
               {{ entry.lastOut ? (entry.lastOut | date: 'h:mm a') : 'Not yet' }}
             }
           </td>
-          <td class="hours-cell">{{ entry.clockedHours !== null ? entry.clockedHours + ' Hours' : 'None' }}</td>
+          <td class="hours-cell" [class.ds-mono]="entry.clockedHours !== null">{{ entry.clockedHours !== null ? entry.clockedHours + 'h' : 'None' }}</td>
         </tr>
       </ng-template>
 
@@ -115,12 +115,59 @@
             <app-empty-state
               icon="pi pi-clock"
               heading="No attendance yet"
-              [description]="canSearch() && (list.search() || list.filters().workingFor) ? 'No employees match these filters. Try a different search or Working for.' : 'No one has clocked in for this day yet.'"
+              [description]="emptyDescription()"
             />
           </td>
         </tr>
       </ng-template>
     </p-table>
+
+    <!-- Phones: the same employees as two-line rows. -->
+    <ul class="ds-rows ds-phone-only" aria-label="In/Out" [attr.aria-busy]="isLoading()">
+      @for (entry of entries(); track entry.employeeId) {
+        <li>
+          <button type="button" class="ds-row-btn" (click)="openEmployee(entry)">
+            <span class="ds-row-top">
+              <span class="ds-row-title">{{ entry.name ?? entry.email }}</span>
+              @if (entry.firstIn) {
+                <span class="ds-row-value ds-mono">
+                  {{ entry.firstIn | date: 'h:mm a' }}
+                  @if (entry.clockedHours !== null) {
+                    <span class="row-hours">· {{ entry.clockedHours }}h</span>
+                  }
+                </span>
+              } @else {
+                <span class="row-not-yet">Not yet</span>
+              }
+            </span>
+            <span class="ds-row-meta">
+              @if (entry.firstIn) {
+                <app-working-for-badge [workingFor]="entry.workingFor" />
+              }
+              @if (entry.employeeCode) {
+                <span class="ds-mono">{{ entry.employeeCode }}</span>
+                <span aria-hidden="true">·</span>
+              }
+              <span>{{ entry.department ?? 'No department' }}</span>
+              @if (entry.missingTimeOut) {
+                <app-missing-time-out-flag />
+              } @else if (entry.lastOut) {
+                <span aria-hidden="true">·</span>
+                <span>Out <span class="ds-mono">{{ entry.lastOut | date: 'h:mm a' }}</span></span>
+              }
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li>
+          @if (isLoading()) {
+            <p class="empty-copy" role="status">Loading attendance…</p>
+          } @else {
+            <app-empty-state icon="pi pi-clock" heading="No attendance yet" [description]="emptyDescription()" />
+          }
+        </li>
+      }
+    </ul>
     <app-list-paginator
       [total]="totalRecords()"
       [page]="list.page()"

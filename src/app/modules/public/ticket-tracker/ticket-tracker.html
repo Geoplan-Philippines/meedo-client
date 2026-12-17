@@ -1,0 +1,215 @@
+@let page = state();
+@if (page.status === 'ready') {
+  <app-public-portal-header [organization]="page.ticket.organization" [clientName]="page.ticket.clientName">
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [text]="true"
+      icon="pi pi-refresh"
+      label="Refresh"
+      [loading]="isRefreshing()"
+      [disabled]="isBusy()"
+      (click)="refresh()"
+    ></button>
+  </app-public-portal-header>
+}
+
+<main class="page">
+  <p class="ds-sr-only" role="status">{{ announcement() }}</p>
+
+  @switch (page.status) {
+    @case ('loading') {
+      <div class="card stack" role="status">
+        <span class="ds-sr-only">Loading your ticket…</span>
+        <p-skeleton width="8rem" height="1rem" />
+        <p-skeleton width="80%" height="1.5rem" />
+        <p-skeleton width="100%" height="6rem" />
+      </div>
+    }
+    @case ('invalid') {
+      <section class="card notice">
+        <h1>Ticket link unavailable</h1>
+        <p>This ticket link is invalid or has been revoked. Contact support if you need a new link.</p>
+      </section>
+    }
+    @case ('error') {
+      <section class="card notice" role="alert">
+        <h1>Something went wrong</h1>
+        <p>{{ page.message }}</p>
+        <div class="actions">
+          <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-refresh" label="Try again" (click)="load()"></button>
+        </div>
+      </section>
+    }
+    @case ('ready') {
+      @let ticket = page.ticket;
+      @if (refreshError()) {
+        <p class="alert" role="alert">{{ refreshError() }}</p>
+      }
+
+      <article class="card">
+        <div class="ticket-top">
+          <span class="ds-mono number">#{{ ticket.ticketNumber }}</span>
+          @if (ticket.status; as status) {
+            <span class="status">
+              <span
+                class="ds-dot"
+                [class.ds-dot--success]="status.category === 'COMPLETED'"
+                [class.ds-dot--info]="status.category === 'STARTED'"
+                [style.background-color]="status.color"
+                aria-hidden="true"
+              ></span>
+              <span class="ds-sr-only">Status: </span>{{ status.name }}
+            </span>
+          }
+        </div>
+        <h1>{{ ticket.title }}</h1>
+
+        <dl class="facts">
+          @if (ticket.projectName) {
+            <div><dt>Project</dt><dd>{{ ticket.projectName }}</dd></div>
+          }
+          @if (ticket.requesterName) {
+            <div><dt>Submitted by</dt><dd>{{ ticket.requesterName }}</dd></div>
+          }
+          <div><dt>Created</dt><dd><time class="ds-mono" [attr.datetime]="ticket.createdAt">{{ ticket.createdAt | date: dateFormat }}</time></dd></div>
+          <div><dt>Updated</dt><dd><time class="ds-mono" [attr.datetime]="ticket.updatedAt">{{ ticket.updatedAt | date: dateFormat }}</time></dd></div>
+        </dl>
+
+        @if (ticket.description) {
+          <h2 class="ds-sr-only">Description</h2>
+          <app-public-markdown class="description" [source]="ticket.description" />
+        }
+      </article>
+
+      <section class="conversation" aria-labelledby="conversation-heading">
+        <h2 id="conversation-heading">Conversation</h2>
+        @if (ticket.comments.length) {
+          <ol class="thread">
+            @for (comment of ticket.comments; track comment.id) {
+              <li class="comment" [class.is-staff]="comment.authorType === 'staff'">
+                <div class="comment-top">
+                  @if (comment.authorType === 'staff') {
+                    <span class="staff-pill">Support · {{ comment.authorName }}</span>
+                  } @else {
+                    <span class="client-name">You <span class="ds-muted">· {{ comment.authorName }}</span></span>
+                  }
+                  <time class="ds-mono" [attr.datetime]="comment.createdAt">{{ comment.createdAt | date: dateFormat }}</time>
+                </div>
+                <p class="comment-body">{{ comment.body }}</p>
+                @if (comment.attachments.length) {
+                  <app-public-attachment-list [attachments]="comment.attachments" />
+                }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty">
+            @if (ticket.canReply) { No replies yet. Our team will respond here and by email. } @else { No replies on this ticket. }
+          </p>
+        }
+      </section>
+
+      @if (ticket.canReply) {
+        <section class="card" aria-labelledby="reply-heading">
+          <h2 #replyHeading id="reply-heading" tabindex="-1">Reply</h2>
+          <form class="stack composer" (submit)="$event.preventDefault(); sendReply()">
+            <div class="field">
+              <textarea
+                pTextarea
+                rows="4"
+                [autoResize]="true"
+                [formControl]="reply"
+                placeholder="Write a reply"
+                aria-labelledby="reply-heading"
+                aria-required="true"
+                [attr.maxlength]="maxLength"
+                [attr.aria-invalid]="reply.invalid && reply.touched"
+                aria-describedby="reply-text-error reply-count"
+              ></textarea>
+              <div class="field-foot">
+                <p class="field-error" id="reply-text-error" role="alert">
+                  @if (reply.invalid && reply.touched) { Write a message before sending. }
+                </p>
+                <p class="counter ds-mono" id="reply-count">{{ replyLength() }}/{{ maxLength }}</p>
+              </div>
+            </div>
+
+            <app-public-file-uploader
+              inputId="reply-files"
+              [upload]="uploadFile"
+              [disabled]="isSending()"
+              [(attachments)]="attachments"
+              [(uploading)]="isUploading"
+            />
+
+            @if (replyError()) {
+              <p class="alert" role="alert">{{ replyError() }}</p>
+            }
+
+            <div class="actions">
+              <button
+                pButton
+                type="submit"
+                [label]="isUploading() ? 'Uploading files…' : 'Send reply'"
+                [loading]="isSending()"
+                [disabled]="isBusy()"
+              ></button>
+            </div>
+          </form>
+        </section>
+      } @else if (ticket.canReopen) {
+        <section class="card notice" aria-labelledby="resolved-heading">
+          <h2 id="resolved-heading">This ticket is marked {{ ticket.status?.name ?? 'Done' }}</h2>
+          <p>
+            If the issue is still there, you can reopen it
+            @if (ticket.reopenWindowEndsAt; as deadline) {
+              until <time class="ds-mono deadline" [attr.datetime]="deadline">{{ deadline | date: dateFormat }}</time>.
+            } @else {
+              and reply here.
+            }
+          </p>
+
+          @if (isReopenExpanded()) {
+            <form class="stack reopen-form" (submit)="$event.preventDefault(); reopen()">
+              <div class="field">
+                <label for="reopen-reason">What is still wrong? <span class="optional">(optional)</span></label>
+                <textarea
+                  #reopenInput
+                  pTextarea
+                  id="reopen-reason"
+                  rows="3"
+                  [autoResize]="true"
+                  [formControl]="reopenReason"
+                  [attr.maxlength]="maxLength"
+                ></textarea>
+              </div>
+              @if (reopenError()) {
+                <p class="alert" role="alert">{{ reopenError() }}</p>
+              }
+              <div class="actions">
+                <button pButton type="submit" label="Confirm reopen" [loading]="isReopening()" [disabled]="isBusy()"></button>
+                <button pButton type="button" severity="secondary" [outlined]="true" label="Cancel" [disabled]="isReopening()" (click)="cancelReopen()"></button>
+              </div>
+            </form>
+          } @else {
+            <div class="actions">
+              <button
+                #reopenButton
+                pButton
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                label="Issue still persists — Reopen ticket"
+                (click)="expandReopen()"
+              ></button>
+            </div>
+          }
+        </section>
+      } @else {
+        <p class="closed">This ticket is closed and replies are turned off. If you still need help, submit a new request.</p>
+      }
+    }
+  }
+</main>

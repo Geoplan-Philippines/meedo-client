@@ -34,24 +34,15 @@
   color: var(--text-heading);
 }
 
-:host ::ng-deep .filter-select {
-  min-width: 13rem;
+@media (min-width: 768px) {
+  :host ::ng-deep .filter-select { min-width: 13rem; }
+  :host ::ng-deep .filter-date { width: 10rem; }
 }
 
-:host ::ng-deep .filter-date {
-  width: 10rem;
-}
-
-:host ::ng-deep .report-message {
-  margin-bottom: 1rem;
-}
-
-.report-stats {
-  margin-bottom: 1rem;
-}
+:host ::ng-deep .filter-date .p-datepicker-input { font-family: var(--font-mono); }
 
 .report-note {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
@@ -63,7 +54,6 @@
 .num {
   text-align: right;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .nowrap {
@@ -92,8 +82,10 @@ span.cell-strong {
 
 .days-row > td {
   padding: 0 0 1rem 3rem;
-  background: var(--surface);
+  background: var(--subtle);
 }
+
+.days-scroll { overflow-x: auto; }
 
 .days-table {
   width: 100%;
@@ -123,7 +115,7 @@ span.cell-strong {
 .mark-chip {
   display: inline-flex;
   padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
+  border-radius: var(--pill-radius);
   font-size: 0.6875rem;
   font-weight: 500;
   white-space: nowrap;
@@ -141,4 +133,80 @@ span.cell-strong {
   .days-row > td {
     padding-left: 0;
   }
+}
+
+/* ─── Phone rows ───────────────────────────────────────── */
+.hour-split {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.625rem 0 0;
+  font-size: 0.75rem;
+}
+
+.hour-split dt { color: var(--text-muted); }
+
+.hour-split dd {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-heading);
+}
+
+.day-details summary {
+  display: list-item;
+  width: fit-content;
+  padding-block: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.day-details summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  border-radius: var(--radius);
+}
+
+.day-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-list > li {
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--divider);
+}
+
+.day-date {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-heading);
+}
+
+.day-hours { margin-left: auto; }
+
+.day-projects {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .export-actions,
+  .filters { width: 100%; }
+
+  .export-actions p-button { flex: 1; }
+  :host ::ng-deep .export-actions .p-button { width: 100%; }
+
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter { min-width: 0; }
+  .filter:nth-child(-n + 3) { grid-column: 1 / -1; }
+  :host ::ng-deep :is(.filter-select, .filter-date, .filter-date .p-datepicker-input) { width: 100%; }
 }

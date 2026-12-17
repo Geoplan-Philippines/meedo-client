@@ -33,11 +33,12 @@
     </app-empty-state>
   </app-page>
 } @else if (ticket(); as t) {
-  <app-page>
+  <app-page class="ds-touch">
     <nav pageBreadcrumb class="crumbs" aria-label="Breadcrumb">
       <a routerLink="/tickets" class="crumb-link">Tickets</a>
       <span class="crumb-sep" aria-hidden="true">/</span>
-      <span class="crumb-current" aria-current="page">#{{ t.ticketNumber }}</span>
+      <span class="crumb-current ds-mono" aria-current="page">#{{ t.ticketNumber }}</span>
+      <app-ticket-source-badge [source]="t.source" />
     </nav>
 
     @if (canEdit()) {
@@ -63,10 +64,16 @@
           <p class="detail-desc-text">{{ t.description }}</p>
         }
 
-        <app-ticket-thread [ticketId]="t.id" />
+        <app-ticket-thread
+          [ticketId]="t.id"
+          [isExternal]="t.source === 'EXTERNAL'"
+          [requesterEmail]="t.requesterEmail ?? null"
+          [trackingActive]="!t.trackingRevokedAt"
+          [upload]="uploadReplyAttachment"
+        />
       </div>
 
-      <aside class="detail-aside" aria-label="Ticket properties">
+      <aside id="ticket-properties" class="detail-aside" aria-label="Ticket properties">
         <section class="aside-group">
           <h2 class="aside-label">Properties</h2>
 
@@ -102,7 +109,7 @@
 
           <div class="aside-row aside-row--top">
             <span class="aside-key">Assignees</span>
-            <button class="aside-edit aside-edit--wrap" type="button" (click)="assigneePop.toggle($event)" aria-haspopup="true">
+            <button class="aside-edit aside-edit--wrap" type="button" [disabled]="!canEdit()" (click)="assigneePop.toggle($event)" aria-haspopup="true">
               @if (assigneeAvatars().length) {
                 <span class="assignee-list">
                   @for (a of assigneeAvatars(); track $index) {
@@ -118,6 +125,13 @@
             </button>
           </div>
         </section>
+
+        @if (t.source === 'EXTERNAL') {
+          <section class="aside-group">
+            <h2 class="aside-label">Requester</h2>
+            <app-ticket-requester-section [ticket]="t" [canManage]="canEdit()" (trackingChanged)="onTrackingChanged($event)" />
+          </section>
+        }
 
         <section class="aside-group">
           <h2 class="aside-label">Details</h2>
@@ -139,7 +153,7 @@
                 <span class="project-val">
                   <span class="project-name">{{ projectName(t.project) }}</span>
                   <span class="project-wo">
-                    {{ t.project.workOrderNumber }}
+                    <span class="ds-mono">{{ t.project.workOrderNumber }}</span>
                     @if (t.project.isArchived) { <app-archived-tag /> }
                   </span>
                 </span>
@@ -171,6 +185,7 @@
             <button
               class="aside-edit"
               type="button"
+              [disabled]="!canEdit()"
               (click)="duePop.toggle($event)"
               aria-haspopup="true"
               [attr.aria-label]="isOverdue() ? 'Due date, overdue' : 'Due date'"
@@ -178,7 +193,7 @@
               @if (isOverdue()) {
                 <i class="pi pi-exclamation-triangle overdue-warn" aria-hidden="true"></i>
               }
-              <span class="edit-val" [class.edit-val--overdue]="isOverdue()" [class.muted]="!t.dueDate">
+              <span class="edit-val" [class.ds-mono]="t.dueDate" [class.edit-val--overdue]="isOverdue()" [class.muted]="!t.dueDate">
                 {{ t.dueDate ? (t.dueDate | date: 'MMM d, y') : 'Set due date' }}
               </span>
               <i class="pi pi-calendar edit-caret" aria-hidden="true"></i>
@@ -193,7 +208,7 @@
 
           <div class="aside-row">
             <span class="aside-key">Created</span>
-            <span class="aside-val aside-static">{{ t.createdAt | date: 'MMM d, y' }}</span>
+            <span class="aside-val aside-static ds-mono">{{ t.createdAt | date: 'MMM d, y' }}</span>
           </div>
         </section>
 
@@ -214,12 +229,13 @@
                       [style.background-color]="safeStatusColor(lt.ticketStatus?.color)"
                       aria-hidden="true"
                     ></span>
-                    <span class="link-num">#{{ lt.ticketNumber }}</span>
+                    <span class="link-num ds-mono">#{{ lt.ticketNumber }}</span>
                     <span class="link-title">{{ lt.title }}</span>
                   </a>
                   <button
                     class="link-remove"
                     type="button"
+                    [disabled]="!canEdit()"
                     (click)="unlink(lt)"
                     [attr.aria-label]="'Remove relation to ticket #' + lt.ticketNumber"
                   >
@@ -230,7 +246,7 @@
             </ul>
           }
 
-          <button class="aside-add" type="button" (click)="linkPop.toggle($event)" aria-haspopup="true">
+          <button class="aside-add" type="button" [disabled]="!canEdit()" (click)="linkPop.toggle($event)" aria-haspopup="true">
             <i class="pi pi-plus" aria-hidden="true"></i>
             <span>{{ linkedTickets().length ? 'Add another' : 'Add a relation' }}</span>
           </button>
@@ -240,7 +256,7 @@
   </app-page>
 
   <!-- ─── Inline editors (popovers) ─────────────────────── -->
-  <p-popover #statusPop styleClass="detail-pop">
+  <p-popover #statusPop styleClass="detail-pop ds-pop-sheet">
     <ul class="pick-list" role="menu">
       @for (s of activeStatuses(); track s.id) {
         <li>
@@ -256,7 +272,7 @@
     </ul>
   </p-popover>
 
-  <p-popover #priorityPop styleClass="detail-pop">
+  <p-popover #priorityPop styleClass="detail-pop ds-pop-sheet">
     <ul class="pick-list" role="menu">
       @for (p of priorities; track p.value) {
         <li>
@@ -270,7 +286,7 @@
     </ul>
   </p-popover>
 
-  <p-popover #assigneePop styleClass="detail-pop" (onShow)="assignees.open()">
+  <p-popover #assigneePop styleClass="detail-pop ds-pop-sheet" (onShow)="assignees.open()">
     <div class="pick-search">
       <p-iconfield class="pick-field">
         <p-inputicon class="pi pi-search" />
@@ -330,7 +346,7 @@
     }
   </p-popover>
 
-  <p-popover #projectPop styleClass="detail-pop" (onShow)="projectPicker.open()">
+  <p-popover #projectPop styleClass="detail-pop ds-pop-sheet" (onShow)="projectPicker.open()">
     <div class="pick-search">
       <p-iconfield class="pick-field">
         <p-inputicon class="pi pi-search" />
@@ -351,7 +367,7 @@
           <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.projectId === p.id" (click)="setProject(p); projectPop.hide()">
             <span class="pick-stack">
               <span class="pick-label">{{ p.name }}</span>
-              <span class="pick-sub">{{ p.clientName || 'No client' }} · {{ p.workOrderNumber }}</span>
+              <span class="pick-sub">{{ p.clientName || 'No client' }} · <span class="ds-mono">{{ p.workOrderNumber }}</span></span>
             </span>
             @if (p.isArchived) { <app-archived-tag /> }
             @if (ticket()?.projectId === p.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
@@ -372,7 +388,7 @@
     }
   </p-popover>
 
-  <p-popover #categoryPop styleClass="detail-pop" (onShow)="categoryMenu.reset()">
+  <p-popover #categoryPop styleClass="detail-pop ds-pop-sheet" (onShow)="categoryMenu.reset()">
     <app-ticket-category-menu
       #categoryMenu
       [categories]="categories()"
@@ -391,7 +407,7 @@
     (closed)="categoryDialogOpen.set(false)"
   />
 
-  <p-popover #teamPop styleClass="detail-pop">
+  <p-popover #teamPop styleClass="detail-pop ds-pop-sheet">
     <ul class="pick-list pick-list--scroll" role="menu">
       @for (team of teams(); track team.id) {
         <li>
@@ -406,7 +422,7 @@
     </ul>
   </p-popover>
 
-  <p-popover #duePop styleClass="detail-pop detail-pop--date">
+  <p-popover #duePop styleClass="detail-pop detail-pop--date ds-pop-sheet">
     <p-datepicker
       [ngModel]="dueDateValue()"
       (onSelect)="setDueDate($event); duePop.hide()"
@@ -420,7 +436,7 @@
     }
   </p-popover>
 
-  <p-popover #linkPop styleClass="detail-pop" (onHide)="linkSearch.set('')">
+  <p-popover #linkPop styleClass="detail-pop ds-pop-sheet" (onHide)="linkSearch.set('')">
     <div class="pick-search">
       <p-iconfield class="pick-field">
         <p-inputicon class="pi pi-search" />
@@ -442,12 +458,11 @@
             <span class="ds-dot" [style.background-color]="safeStatusColor(t.ticketStatus?.color)" aria-hidden="true"></span>
             <span class="pick-stack">
               <span class="pick-label">{{ t.title }}</span>
-              <span class="pick-sub">#{{ t.ticketNumber }}</span>
+              <span class="pick-sub ds-mono">#{{ t.ticketNumber }}</span>
             </span>
           </button>
         </li>
       } @empty {
-        
         <li class="pick-empty">{{ linkSearch().trim() ? 'No tickets found' : 'Search to add a relation' }}</li>
       }
     </ul>

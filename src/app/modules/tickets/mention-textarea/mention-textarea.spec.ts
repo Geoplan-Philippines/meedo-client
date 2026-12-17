@@ -16,11 +16,13 @@ const people: MentionCandidate[] = [
 @Component({
   selector: 'app-mention-host',
   imports: [MentionTextarea, ReactiveFormsModule],
-  template: `<app-mention-textarea [formControl]="control" [ticketId]="ticketId()" ariaLabel="Add a comment" (submitted)="submitted = submitted + 1" (escaped)="escaped = escaped + 1" />`,
+  template: `<app-mention-textarea [formControl]="control" [ticketId]="ticketId()" ariaLabel="Add a comment" [mentionsEnabled]="mentionsEnabled()" [submitOnEnter]="submitOnEnter()" (submitted)="submitted = submitted + 1" (escaped)="escaped = escaped + 1" />`,
 })
 class MentionHost {
   readonly control = new FormControl('', { nonNullable: true });
   readonly ticketId = signal('ticket-1');
+  readonly mentionsEnabled = signal(true);
+  readonly submitOnEnter = signal(true);
   submitted = 0;
   escaped = 0;
 }
@@ -140,5 +142,29 @@ describe('MentionTextarea', () => {
     await search('mail ana@example');
     expect(candidates).not.toHaveBeenCalled();
     expect(options()).toEqual([]);
+  });
+
+  it('treats @ as plain text while mentions are off, and closes an open list', async () => {
+    await search('hi @che');
+    expect(options().length).toBeGreaterThan(0);
+    host.mentionsEnabled.set(false);
+    fixture.detectChanges();
+    expect(options()).toEqual([]);
+    candidates.mockClear();
+    await search('hi @ana');
+    expect(candidates).not.toHaveBeenCalled();
+    expect(host.control.value).toBe('hi @ana');
+    expect(field().hasAttribute('aria-autocomplete')).toBe(false);
+  });
+
+  it('submits on Ctrl or Cmd + Enter only when plain Enter adds a line', () => {
+    host.submitOnEnter.set(false);
+    fixture.detectChanges();
+    type('Dear client,');
+    expect(press('Enter').defaultPrevented).toBe(false);
+    expect(host.submitted).toBe(0);
+    press('Enter', { ctrlKey: true });
+    press('Enter', { metaKey: true });
+    expect(host.submitted).toBe(2);
   });
 });

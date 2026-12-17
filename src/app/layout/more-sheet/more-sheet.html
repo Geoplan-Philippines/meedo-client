@@ -1,0 +1,87 @@
+<div class="sheet-scrim" aria-hidden="true" (click)="close()"></div>
+
+<section
+  id="more-sheet"
+  class="sheet"
+  role="dialog"
+  aria-modal="true"
+  aria-label="More"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <button type="button" class="sheet-handle" aria-label="Close menu" (click)="close()"></button>
+
+  <div class="sheet-head">
+    <a routerLink="/settings/profile" class="sheet-profile" (click)="close()">
+      <img [src]="userAvatarUrl()" alt="" class="sheet-avatar" width="40" height="40" />
+      <span class="sheet-profile-text">
+        <span class="sheet-profile-name">{{ currentUser()?.name }}</span>
+        <span class="sheet-profile-role">{{ roleLabel() }}</span>
+      </span>
+      <i class="pi pi-chevron-right sheet-chevron" aria-hidden="true"></i>
+    </a>
+
+    <div class="sheet-actions">
+      <button
+        type="button"
+        class="sheet-action"
+        [attr.aria-label]="themeService.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        (click)="themeService.toggle()"
+      >
+        <i [class]="'pi ' + (themeService.isDark() ? 'pi-sun' : 'pi-moon')" aria-hidden="true"></i>
+        {{ themeService.isDark() ? 'Light' : 'Dark' }}
+      </button>
+      <a routerLink="/settings" class="sheet-action" (click)="close()">
+        <i class="pi pi-cog" aria-hidden="true"></i>
+        Settings
+      </a>
+      <button type="button" class="sheet-action" (click)="layoutService.requestLogout()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+        Sign out
+      </button>
+    </div>
+  </div>
+
+  <nav class="sheet-nav" aria-label="All pages">
+    @for (section of sections(); track $index) {
+      <div>
+        @if (section.title) {
+          <h3 class="sheet-section-title">{{ section.title }}</h3>
+        }
+        <ul>
+          @for (item of section.items; track item.label) {
+            <li>
+              @if (isGroup(item)) {
+                <div class="sheet-group-label" [id]="'sheet-group-' + item.label">
+                  <i [class]="'sheet-icon pi ' + item.icon" aria-hidden="true"></i>
+                  {{ item.label }}
+                </div>
+                <ul class="sheet-sublist" [attr.aria-labelledby]="'sheet-group-' + item.label">
+                  @for (child of item.children; track child.route) {
+                    <li><ng-container *ngTemplateOutlet="navLink; context: { $implicit: child }" /></li>
+                  }
+                </ul>
+              } @else {
+                <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+</section>
+
+<ng-template #navLink let-item>
+  <a
+    [routerLink]="item.route"
+    [queryParams]="item.queryParams ?? null"
+    appPrefetch
+    class="sheet-link"
+    [attr.aria-current]="isActive(item) ? 'page' : null"
+    (click)="close()"
+  >
+    <i [class]="'sheet-icon pi ' + item.icon" aria-hidden="true"></i>
+    {{ item.label }}
+  </a>
+</ng-template>

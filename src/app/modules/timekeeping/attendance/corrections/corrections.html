@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page [heading]="heading()" [subtitle]="subtitle()">
+<app-page class="ds-touch" [heading]="heading()" [subtitle]="subtitle()">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/timekeeping/attendance" class="hover:text-primary">Attendance</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -21,7 +21,7 @@
     />
   </div>
 
-  <p-table class="ds-table" [value]="corrections()" [loading]="isLoading()" dataKey="id" [tableStyle]="{ width: '100%' }">
+  <p-table class="ds-table ds-wide-only" [value]="corrections()" [loading]="isLoading()" dataKey="id" [tableStyle]="{ width: '100%' }">
     <ng-template #header>
       <tr>
         <th scope="col">Requested</th>
@@ -38,12 +38,12 @@
 
     <ng-template #body let-correction>
       <tr>
-        <td class="nowrap">{{ correction.createdAt | date: 'MMM d, y, h:mm a' }}</td>
+        <td class="nowrap ds-mono">{{ correction.createdAt | date: 'MMM d, y, h:mm a' }}</td>
         @if (isAdmin()) {
           <td>
             <span class="cell-strong">{{ personName(correction.employee) }}</span>
             @if (correction.employee.employeeCode) {
-              <span class="cell-sub">{{ correction.employee.employeeCode }}</span>
+              <span class="cell-sub ds-mono">{{ correction.employee.employeeCode }}</span>
             }
           </td>
         }
@@ -57,7 +57,7 @@
         </td>
         <td class="hide-md">
           @if (correction.decidedBy) {
-            <span class="cell-sub">{{ personName(correction.decidedBy) }}, {{ correction.decidedAt | date: 'MMM d, h:mm a' }}</span>
+            <span class="cell-sub">{{ personName(correction.decidedBy) }}, <span class="ds-mono">{{ correction.decidedAt | date: 'MMM d, h:mm a' }}</span></span>
           }
           @if (correction.decisionNote) {
             <span class="decision-note">{{ correction.decisionNote }}</span>
@@ -108,6 +108,73 @@
     </ng-template>
   </p-table>
 
+  <!-- Phones: one stacked row per request, with full-width decisions. -->
+  <ul class="ds-rows ds-phone-only" [attr.aria-label]="heading()" [attr.aria-busy]="isLoading()">
+    @for (correction of corrections(); track correction.id) {
+      <li>
+        <div class="ds-row-top">
+          <span class="ds-row-title">{{ isAdmin() ? personName(correction.employee) : kindLabel(correction.kind) }}</span>
+          <span class="status-chip" [class]="statusClass(correction.status)">{{ statusLabel(correction.status) }}</span>
+        </div>
+        <p class="row-summary">{{ correction.summary }}</p>
+        <div class="ds-row-meta">
+          @if (isAdmin() && correction.employee.employeeCode) {
+            <span class="ds-mono">{{ correction.employee.employeeCode }}</span>
+            <span aria-hidden="true">·</span>
+          }
+          <span class="ds-mono">{{ correction.createdAt | date: 'MMM d, h:mm a' }}</span>
+        </div>
+        <p class="row-note">{{ correction.reason }}</p>
+        @if (correction.decidedBy) {
+          <p class="row-note">
+            {{ statusLabel(correction.status) }} by {{ personName(correction.decidedBy) }},
+            <span class="ds-mono">{{ correction.decidedAt | date: 'MMM d, h:mm a' }}</span>@if (correction.decisionNote) {: {{ correction.decisionNote }}}
+          </p>
+        }
+        @if (canDecide(correction)) {
+          <div class="row-actions">
+            <p-button
+              label="Reject"
+              icon="pi pi-times"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="isBusy(correction)"
+              [ariaLabel]="'Reject: ' + correction.summary"
+              (onClick)="openReject(correction)"
+            />
+            <p-button
+              label="Approve"
+              icon="pi pi-check"
+              [loading]="isBusy(correction)"
+              [ariaLabel]="'Approve: ' + correction.summary"
+              (onClick)="approve(correction)"
+            />
+          </div>
+        }
+        @if (canCancel(correction)) {
+          <div class="row-actions">
+            <p-button
+              label="Cancel request"
+              severity="secondary"
+              [outlined]="true"
+              [loading]="isBusy(correction)"
+              [ariaLabel]="'Cancel request: ' + correction.summary"
+              (onClick)="cancel(correction)"
+            />
+          </div>
+        }
+      </li>
+    } @empty {
+      <li>
+        @if (isLoading()) {
+          <p class="empty-copy" role="status">Loading corrections…</p>
+        } @else {
+          <app-empty-state icon="pi pi-file-edit" heading="No corrections" [description]="emptyDescription()" />
+        }
+      </li>
+    }
+  </ul>
+
   <app-list-paginator
     [total]="total()"
     [page]="list.page()"
@@ -126,7 +193,7 @@
   [modal]="true"
   [draggable]="false"
   [style]="{ width: '28rem' }"
-  [breakpoints]="{ '640px': '95vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   @if (rejecting(); as correction) {
     <div class="reject-body">

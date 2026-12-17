@@ -1,60 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { NgOptimizedImage } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { LayoutService } from '../layout.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { ThemeService } from '../../core/theme/theme.service';
 import { NotificationBell } from '../../shared/ui/notifications/notification-bell';
 import { resolveAvatarUrl } from '../../shared/utils/avatar.utils';
+import { injectCurrentUrl } from '../current-url';
+import { resolveRouteTitle } from '../nav-items';
 
+/** Slim top bar for phones and tablets: brand, current page, alerts and profile. */
 @Component({
   selector: 'app-header',
-  imports: [ButtonModule, DialogModule, NotificationBell],
+  imports: [NgOptimizedImage, RouterLink, NotificationBell],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Header {
-  protected readonly layoutService = inject(LayoutService);
-  protected readonly themeService = inject(ThemeService);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly currentUrl = injectCurrentUrl();
 
-  readonly currentUser = this.authService.currentUser;
-  readonly userAvatarUrl = computed(() => resolveAvatarUrl(this.currentUser()?.image));
-
-  readonly isLogoutDialogOpen = signal(false);
-  readonly isLoggingOut = signal(false);
-
-  askLogout(): void {
-    this.isLogoutDialogOpen.set(true);
-  }
-
-  cancelLogout(): void {
-    if (this.isLoggingOut()) return;
-    this.isLogoutDialogOpen.set(false);
-  }
-
-  async confirmLogout(): Promise<void> {
-    if (this.isLoggingOut()) return;
-    this.isLoggingOut.set(true);
-
-    try {
-      await this.authService.logout();
-    } catch (err) {
-      console.error('[Header] Sign out request failed; clearing session anyway.', err);
-    }
-
-    await this.router.navigate(['/auth/login']);
-  }
-
-  goToSettings(): void {
-    void this.router.navigate(['/settings']);
-  }
-
-  goToMyProfile(): void {
-    void this.router.navigate(['/settings/profile']);
-  }
+  readonly title = computed(() => resolveRouteTitle(this.currentUrl()));
+  readonly userAvatarUrl = computed(() => resolveAvatarUrl(this.authService.currentUser()?.image));
 }

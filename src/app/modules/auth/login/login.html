@@ -1,4 +1,4 @@
-<main class="flex h-screen bg-background">
+<main class="ds-touch flex min-h-dvh bg-background">
   <section class="hidden lg:flex w-1/2 relative overflow-hidden">
     <div class="absolute inset-0 p-4">
       <img
@@ -110,7 +110,7 @@
             </label>
           </div>
 
-          <p class="text-xs self-center text-muted-color">
+          <p class="text-xs self-center text-muted">
             Forgot your password? Contact your administrator for help.
           </p>
         </div>
@@ -139,7 +139,7 @@
       <!-- Social Login Buttons -->
       <button
         type="button"
-        class="w-full flex items-center justify-center gap-2 rounded-base border border-border-strong bg-surface py-2.5 px-4 text-sm font-medium text-heading transition-all duration-200 ease-in-out cursor-pointer hover:bg-secondary hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+        class="w-full flex items-center justify-center gap-2 rounded-base border border-border-strong bg-surface py-2.5 px-4 text-sm font-medium text-heading min-h-11 transition-all duration-200 ease-in-out cursor-pointer hover:bg-secondary hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Sign in with Google"
         [disabled]="isGoogleLoading()"
         (click)="loginWithGoogle()"

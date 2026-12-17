@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClientOption } from '../customers/models/client.model';
 import { ClientsService } from '../customers/services/clients.service';
@@ -12,7 +12,7 @@ import { pagedSearch } from '../../../shared/data/paged-search';
       @if (selected(); as client) {
         <div class="selection"><span>{{ client.name }}</span><button type="button" (click)="clear()" [attr.aria-label]="'Clear '+label()">Clear</button></div>
       }
-      <input [id]="inputId()" type="search" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="open()" [attr.aria-controls]="inputId()+'-results'" [attr.placeholder]="placeholder()" [value]="results.term()" (input)="search($event)" (focus)="show()" (keydown.escape)="open.set(false)" autocomplete="off" />
+      <input [id]="inputId()" type="search" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="open()" [attr.aria-controls]="inputId()+'-results'" [attr.placeholder]="placeholder()" [value]="results.term()" (input)="search($event)" (focus)="show()" (keydown.escape)="onEscape($event)" autocomplete="off" />
       @if (open()) {
         <div class="results" [id]="inputId()+'-results'" role="listbox" [attr.aria-label]="label()+' results'">
           @if (results.failed()) { <p role="alert">Could not load clients. <button type="button" (click)="results.refresh()">Retry</button></p> }
@@ -26,6 +26,7 @@ import { pagedSearch } from '../../../shared/data/paged-search';
     </div>
   `,
   styleUrl: './client-typeahead.css', changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class ClientTypeahead {
   private static nextId = 0;
@@ -35,6 +36,7 @@ export class ClientTypeahead {
   readonly includeArchived = input(false);
   readonly valueChange = output<ClientOption | null>();
   private readonly api = inject(ClientsService);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroy = inject(DestroyRef);
   readonly selected = signal<ClientOption | null>(null);
   readonly open = signal(false);
@@ -56,4 +58,6 @@ export class ClientTypeahead {
   search(event: Event) { this.open.set(true); this.results.search((event.target as HTMLInputElement).value); }
   choose(client: ClientOption) { this.selected.set(client); this.results.search(''); this.open.set(false); this.valueChange.emit(client); }
   clear() { this.selected.set(null); this.valueChange.emit(null); this.open.set(true); this.results.search(''); }
+  onEscape(event: Event) { if (!this.open()) return; event.stopPropagation(); this.open.set(false); }
+  onDocumentClick(event: Event) { if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.open.set(false); }
 }

@@ -1,4 +1,4 @@
-<app-page heading="Integration key" subtitle="The website uses this key to submit leads and subscribers. It cannot read lists or change settings.">
+<app-page class="ds-touch" heading="Integration key" subtitle="The website uses this key to submit leads and subscribers. It cannot read lists or change settings.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -46,14 +46,14 @@
         <div>
           <dt>Prefix</dt>
           <dd>
-            <code>{{ site()?.prefix }}</code>
+            <code class="ds-mono">{{ site()?.prefix }}</code>
             <button pButton type="button" severity="secondary" [text]="true" size="small" [label]="copiedPrefix() ? 'Copied' : 'Copy'" (click)="copyPrefix()"></button>
           </dd>
         </div>
         @if (site()?.createdAt) {
           <div>
             <dt>Created</dt>
-            <dd>{{ site()?.createdAt | date: 'medium' }}</dd>
+            <dd class="ds-mono">{{ site()?.createdAt | date: 'medium' }}</dd>
           </div>
         }
       </dl>

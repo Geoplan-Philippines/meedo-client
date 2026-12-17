@@ -1,5 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, CanDeactivateFn } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +22,7 @@ import {
   TimesheetWorkType,
 } from './models/timesheet.model';
 import { TimesheetService } from './services/timesheet.service';
+import { MobileDay, MobileDayEntry, MobileDayProject, TimesheetMobileDay } from './mobile-day-view/timesheet-mobile-day';
 import { ArchivedTag } from '../../../shared/ui/archived-tag/archived-tag';
 import {
   timesheetClientName,
@@ -152,15 +153,17 @@ function stripHtml(value: string): string {
     DatePipe,
     TimesheetEntryForm,
     TimesheetWorkSelector,
+    TimesheetMobileDay,
     ArchivedTag,
     WorkingForBadge,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './timesheet.html',
-  styleUrl: './timesheet.css',
+  styleUrls: ['./shared/timesheet-dialog.css', './timesheet.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:beforeunload)': 'beforeUnload($event)',
+    '(document:keydown.escape)': 'onEscape()',
   },
 })
 export class Timesheet implements OnInit {
@@ -168,8 +171,21 @@ export class Timesheet implements OnInit {
   private readonly destroy = inject(DestroyRef);
   readonly formOpen = signal(false);
   readonly editingEntry = signal<TimesheetEntry | null>(null);
+  /** Day a new entry starts on; null means today. */
+  readonly entryFormDate = signal<string | null>(null);
   readonly rawEntries = signal<TimesheetEntry[]>([]);
   readonly targetEntryId = signal<string | null>(null);
+
+  onEscape(): void {
+    if (this.formOpen()) return;
+    if (this.showHistoryDialog()) {
+      this.showHistoryDialog.set(false);
+    } else if (this.cellModal()) {
+      if (!this.isSavingEntry()) this.closeCellModal(false);
+    } else if (this.addProjectModal()) {
+      this.closeAddProjectModal();
+    }
+  }
   private readonly timesheetService = inject(TimesheetService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -206,6 +222,18 @@ export class Timesheet implements OnInit {
   readonly periodStart = computed(() => this.weekDates()[0]);
   readonly periodEnd = computed(() => this.weekDates()[6]);
 
+  /**
+   * The day open in the phone view. Follows the week: a day outside it falls
+   * back to today when the week has it, else to Monday.
+   */
+  readonly selectedDayKey = linkedSignal<string[], string>({
+    source: this.weekDates,
+    computation: (dates, previous) => {
+      if (previous && dates.includes(previous.value)) return previous.value;
+      return dates.includes(this.todayKey) ? this.todayKey : dates[0];
+    },
+  });
+
   readonly weekLabel = computed(() => {
     const [start, , , , , , end] = this.weekDays();
     return `${formatShortDate(start)} – ${formatShortDate(end)}`;
@@ -217,6 +245,16 @@ export class Timesheet implements OnInit {
   readonly leaveHours = computed(() => this.sumAllHours((entry) => entry.workType === 'LEAVE'));
   readonly ndHours = computed(() => this.sumAllHours((entry) => entry.isNightDifferential));
   readonly offsetHours = computed(() => this.sumAllHours((entry) => entry.workType === 'OFFSET'));
+
+  /** The week's totals, in strip order. */
+  readonly hourTotals = computed(() => [
+    { label: 'Week Total', hours: this.totalHours() },
+    { label: 'Regular', hours: this.regularHours() },
+    { label: 'Overtime', hours: this.overtimeHours() },
+    { label: 'Leave', hours: this.leaveHours() },
+    { label: 'ND', hours: this.ndHours() },
+    { label: 'Offset', hours: this.offsetHours() },
+  ]);
 
   readonly dailyTotals = computed(() => {
     const totals = new Map<string, number>();
@@ -256,14 +294,68 @@ export class Timesheet implements OnInit {
   readonly hasSubmittableEntries = computed(() => this.entries().some((entry) => entry.status === 'DRAFT'));
   readonly draftCount = computed(() => this.entries().filter((entry) => entry.status === 'DRAFT').length);
 
+  /** The week for the phone day view. */
+  readonly mobileDays = computed<MobileDay[]>(() =>
+    this.weekDays().map((day) => {
+      const key = toDateInputValue(day);
+      return {
+        key,
+        weekday: formatDay(day, { weekday: 'short' }),
+        dayNumber: `${day.getDate()}`,
+        label: formatDay(day, { weekday: 'short', month: 'short', day: 'numeric' }),
+        total: this.dailyTotals().get(key) ?? 0,
+        isToday: key === this.todayKey,
+        isFuture: key > this.todayKey,
+        workingFor: this.clientDays().get(key) ?? null,
+      };
+    }),
+  );
+
+  readonly mobileEntries = computed<MobileDayEntry[]>(() =>
+    this.entries().map((entry) => ({
+      id: entry.localId,
+      date: entry.date,
+      projectId: entry.projectId,
+      projectName: entry.projectId ? this.projectName(entry.projectId) : 'No project',
+      clientName: this.projectClientName(entry.projectId),
+      workOrder: this.projectWorkOrder(entry.projectId),
+      ticketNumber: entry.ticket?.ticketNumber ?? null,
+      hours: Number(entry.hours) || 0,
+      workType: entry.workType,
+      isOvertime: entry.isOvertime,
+      isNightDifferential: entry.isNightDifferential,
+      status: entry.status,
+      task: entry.task,
+      rejectionReason: entry.rejectionReason ?? null,
+      // Project entries open the cell dialog, which is read-only when it has to be.
+      // The entry form only edits, so a closed entry without a project has nothing to open.
+      canOpen: !!entry.projectId || !this.isEntryReadonly(entry),
+    })),
+  );
+
+  /** Projects added on this visit that have no hours yet (empty rows in the matrix). */
+  readonly emptyProjects = computed<MobileDayProject[]>(() => {
+    const logged = new Set(this.entries().map((entry) => entry.projectId));
+    return [...this.addedProjectIds()].filter((id) => !logged.has(id)).map((id) => ({ id, name: this.projectName(id) }));
+  });
+
   private get todayKey() { return manilaTodayKey(); }
 
   ngOnInit(): void {
-    if (this.route) this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(params => { const date = params.get('date'); this.targetEntryId.set(params.get('entry')); if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) this.selectedDate.set(new Date(date+'T12:00:00')); this.loadWeek(); });
+    if (this.route) this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(params => { const date = params.get('date'); this.targetEntryId.set(params.get('entry')); if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) { this.selectedDate.set(new Date(date+'T12:00:00')); this.selectedDayKey.set(date); } this.loadWeek(); });
     else this.loadWeek();
   }
 
-  openEntryForm(entry: TimesheetEntry | null = null) { this.editingEntry.set(entry); this.formOpen.set(true); }
+  openEntryForm(entry: TimesheetEntry | null = null, date: string | null = null) { this.editingEntry.set(entry); this.entryFormDate.set(date); this.formOpen.set(true); }
+  /** A row tapped in the phone view: its project's cell for that day, or the entry form when it has no project. */
+  openMobileEntry(entry: MobileDayEntry): void {
+    if (entry.projectId) this.openProjectOnDay(entry.projectId, entry.date);
+    else this.openEntryForm(this.rawEntries().find((raw) => raw.id === entry.id) ?? null, entry.date);
+  }
+  openProjectOnDay(projectId: string, dateKey: string): void {
+    const day = this.weekDays()[this.weekDates().indexOf(dateKey)];
+    if (day) this.openEntryCellModal(projectId, day);
+  }
   entryFormSaved() { this.formOpen.set(false); this.loadWeek(); }
   workForRow(row: CellRowState, projectId: string): EntryWorkSelection { return { mode: row.workMode ?? (row.ticketId ? 'ticket' : 'description'), ticketId: row.ticketId ?? null, description: row.task, projectId: row.projectIdOverride !== undefined ? row.projectIdOverride : projectId, ticket: row.ticket }; }
   setRowWork(row: CellRowState, value: EntryWorkSelection) { this.patchModalRow(row.localId, { task: value.description, ticketId: value.ticketId, ticket: value.ticket, workMode: value.mode, projectIdOverride: value.projectId }); }
@@ -284,6 +376,7 @@ export class Timesheet implements OnInit {
       return;
     }
     this.selectedDate.set(selected);
+    this.selectedDayKey.set(toDateInputValue(selected));
     this.loadWeek();
   }
 
@@ -768,6 +861,10 @@ function toDateInputValue(date: Date): string {
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
   const day = `${date.getDate()}`.padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function formatDay(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('en', options).format(date);
 }
 
 function formatShortDate(date: Date): string {

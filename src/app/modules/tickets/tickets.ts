@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, TitleCasePipe } from '@angular/common';
@@ -31,7 +32,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { MessageService } from 'primeng/api';
 
-import { TICKETS_LIST, TicketsService, ticketFacetParams, ticketListParams, ticketView } from './services/tickets.service';
+import { TICKETS_LIST, TicketsService, ticketFacetParams, ticketListParams, ticketSource, ticketView } from './services/tickets.service';
 import { TicketDepartmentService } from './services/ticket-department.service';
 import { TicketsBoard } from './tickets-board/tickets-board';
 import { InputFeedback } from '../../shared/ui/input-feedback/input-feedback';
@@ -49,6 +50,8 @@ import { TicketAttachmentsService } from './services/attachments.service';
 import { TicketCategoryStore } from './services/ticket-category-store';
 import { TicketCategoryDialog } from './ticket-category-dialog/ticket-category-dialog';
 import { TicketCategoryMenu } from './ticket-category-menu/ticket-category-menu';
+import { TicketClientFields } from './ticket-client-fields/ticket-client-fields';
+import { TicketSourceBadge } from './ticket-source-badge/ticket-source-badge';
 import { applyTitlePrefix, retitleForCategory } from './utils/ticket-title-prefix';
 import {
   DEFAULT_TICKET_PRIORITY,
@@ -77,6 +80,7 @@ import { TicketCategory } from './models/ticket-categories.model';
 import {
   CreateTicketPayload,
   Ticket,
+  TicketSource,
   TicketView,
   UpdateTicketPayload,
 } from './models/ticket.model';
@@ -94,12 +98,14 @@ import {
 } from './utils/ticket.utils';
 
 import { BadgeModule } from 'primeng/badge';
+import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 @Component({
   selector: 'app-tickets',
   imports: [
     BadgeModule,
+    SkeletonModule,
     MessageModule,
     TooltipModule,
     TableModule,
@@ -131,6 +137,8 @@ import { TooltipModule } from 'primeng/tooltip';
     PrefetchLink,
     TicketCategoryDialog,
     TicketCategoryMenu,
+    TicketClientFields,
+    TicketSourceBadge,
   ],
   providers: [MessageService],
   templateUrl: './tickets.html',
@@ -172,6 +180,8 @@ export class Tickets implements OnInit {
   readonly selectedStatusIds = computed(() => [...this.list.filters().status]);
   readonly selectedPriorities = computed(() => [...this.list.filters().priority]);
   readonly selectedTeamIds = computed(() => [...this.list.filters().team]);
+  /** Undefined shows both internal and client tickets. */
+  readonly selectedSource = computed(() => ticketSource(this.list.filters().source));
 
   /** "My tickets" lives in the URL (?assignee=me) so the sidebar link can open it. */
   readonly myIssues = toSignal(this.route.queryParamMap.pipe(map(isMyTickets)), {
@@ -214,6 +224,7 @@ export class Tickets implements OnInit {
     teamId: this.selectedTeamIds(), ticketStatusId: this.selectedStatusIds(),
     priority: this.selectedPriorities(), assigneeId: this.assigneeFilter(),
     projectId: this.scopeProjectId() ?? undefined,
+    ...(this.selectedSource() ? { source: this.selectedSource() } : {}),
   }));
 
   setLayout(layout: 'list' | 'board'): void {
@@ -233,11 +244,25 @@ export class Tickets implements OnInit {
   ];
 
   /** Which page of the filter popover is showing: the facet list or a value list. */
-  readonly filterPanel = signal<'root' | 'status' | 'priority' | 'team'>('root');
+  readonly filterPanel = signal<'root' | 'status' | 'priority' | 'team' | 'source'>('root');
 
   readonly activeFilterCount = computed(
-    () => this.selectedStatusIds().length + this.selectedPriorities().length + this.selectedTeamIds().length,
+    () =>
+      this.selectedStatusIds().length +
+      this.selectedPriorities().length +
+      this.selectedTeamIds().length +
+      (this.selectedSource() ? 1 : 0),
   );
+
+  readonly sourceOptions: { label: string; value: TicketSource | 'all'; icon: string }[] = [
+    { label: 'All', value: 'all', icon: 'pi pi-inbox' },
+    { label: 'Internal', value: 'INTERNAL', icon: 'pi pi-building' },
+    { label: 'Client', value: 'EXTERNAL', icon: 'pi pi-globe' },
+  ];
+  readonly selectedSourceChip = computed(() => {
+    const source = this.selectedSource();
+    return source ? this.sourceOptions.find((option) => option.value === source) ?? null : null;
+  });
 
   // Non-archived statuses for the filter picker (archived ones stay out of it).
   readonly filterableStatuses = computed(() => this.statuses().filter((status) => !status.isArchived));
@@ -321,11 +346,14 @@ export class Tickets implements OnInit {
     initialValue: this.editTicketForm.getRawValue(),
   });
 
+  /** The "Client-facing ticket" switch and requester fields; they reset each time the dialog opens. */
+  readonly clientFields = viewChild(TicketClientFields);
+
   readonly titleMaxLength = TICKET_TITLE_MAX_LENGTH;
   readonly descriptionMaxLength = TICKET_DESCRIPTION_MAX_LENGTH;
   readonly canCreate = computed(() => {
     this.composeValue();
-    return this.departmentLoaded() && this.ticketForm.valid && !this.composeTitleTooLong();
+    return this.departmentLoaded() && this.ticketForm.valid && !this.composeTitleTooLong() && (this.clientFields()?.isValid() ?? true);
   });
 
   readonly selectedStatus = computed(() => {
@@ -575,7 +603,7 @@ export class Tickets implements OnInit {
   }
 
   // ─── Filter popover ─────────────────────────────────────
-  openFilterPanel(panel: 'status' | 'priority' | 'team'): void {
+  openFilterPanel(panel: 'status' | 'priority' | 'team' | 'source'): void {
     this.filterPanel.set(panel);
   }
 
@@ -641,8 +669,12 @@ export class Tickets implements OnInit {
     this.list.setFilter('team', this.selectedTeamIds().filter((existing) => existing !== id));
   }
 
+  setSource(value: TicketSource | 'all'): void {
+    this.list.setFilter('source', value);
+  }
+
   clearFilters(): void {
-    this.list.setFilters({ status: [], priority: [], team: [] });
+    this.list.setFilters({ status: [], priority: [], team: [], source: 'all' });
   }
 
   /** After a create or edit: refresh the list, facets and board (a new ticket goes back to page 1). */
@@ -685,8 +717,9 @@ export class Tickets implements OnInit {
     return projectDisplayName(project);
   }
 
-  clientName(project: NonNullable<Ticket['project']>): string {
-    return clientDisplayName(project.client) || 'No client';
+  /** A client ticket without a project still knows its client. */
+  clientName(ticket: Pick<Ticket, 'project' | 'client'>): string {
+    return clientDisplayName(ticket.project?.client) || clientDisplayName(ticket.client) || 'No client';
   }
 
   getMemberNames(ticket: Ticket): string {
@@ -701,7 +734,12 @@ export class Tickets implements OnInit {
   }
 
   isOverdue(ticket: Ticket): boolean {
-    return !!ticket.dueDate && new Date(ticket.dueDate) < this.today;
+    if (!ticket.dueDate) return false;
+    const category =
+      ticket.ticketStatus?.category ??
+      this.statuses().find((status) => status.id === (ticket.ticketStatusId ?? ticket.ticketStatus?.id))?.category;
+    if (category === 'COMPLETED' || category === 'CANCELED') return false;
+    return new Date(ticket.dueDate) < this.today;
   }
 
   /** Up to three assignee avatars for the row; the rest collapse into a +N chip. */
@@ -824,6 +862,7 @@ export class Tickets implements OnInit {
       teamId: '',
       assigneeIds: [],
     });
+    this.clientFields()?.reset();
     this.chosenProject.set(null);
     this.composeProjects.reset();
     this.composeAssignees.reset();
@@ -989,8 +1028,10 @@ export class Tickets implements OnInit {
   saveTicket(): void {
     if (this.isSaving()) return;
     if (!this.departmentLoaded()) return;
-    if (this.ticketForm.invalid || this.composeTitleTooLong()) {
+    const clientFields = this.clientFields();
+    if (this.ticketForm.invalid || this.composeTitleTooLong() || (clientFields && !clientFields.isValid())) {
       this.ticketForm.markAllAsTouched();
+      clientFields?.revealErrors();
       return;
     }
 
@@ -1007,6 +1048,7 @@ export class Tickets implements OnInit {
       projectId: formValue.projectId || undefined,
       teamId: formValue.teamId || undefined,
       assigneeIds: this.departmentAdmin() ? formValue.assigneeIds : undefined,
+      ...(clientFields?.payload() ?? {}),
     };
 
     this.ticketsService.createTicket(payload)

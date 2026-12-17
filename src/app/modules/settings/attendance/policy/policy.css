@@ -27,3 +27,8 @@
   border-color: var(--border-strong);
   color-scheme: dark;
 }
+
+/* Font size comes from .ds-touch. */
+@media (max-width: 767.98px) {
+  .attendance-time { min-height: 2.75rem; }
+}

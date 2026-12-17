@@ -8,7 +8,8 @@
   [resizable]="false"
   [closable]="!busy()"
   [closeOnEscape]="!busy()"
-  [style]="{ width: '480px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '480px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <form [id]="ids.form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
     <p class="m-0 text-sm text-muted">Internal records are managed here and are never changed by the Apptivo sync.</p>
@@ -33,7 +34,7 @@
         <span [id]="ids.nameHint" class="text-muted-destructive-foreground" aria-live="polite">
           @if (nameInvalid()) { Enter a name. }
         </span>
-        <span class="shrink-0 text-muted tabular-nums" aria-hidden="true">{{ nameLength() }} / {{ maxLength }}</span>
+        <span class="shrink-0 text-muted ds-mono" aria-hidden="true">{{ nameLength() }} / {{ maxLength }}</span>
       </div>
     </div>
 

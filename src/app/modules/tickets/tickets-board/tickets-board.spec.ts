@@ -115,6 +115,7 @@ describe('TicketsBoard', () => {
     card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(open).toHaveBeenCalledWith(ticket);
     const select = card.querySelector('select')!;
+    expect(select.value).toBe('todo');
     select.value = 'done'; select.dispatchEvent(new Event('change'));
     expect(service.updateTicket).toHaveBeenCalledWith(ticket.id, { ticketStatusId: 'done' });
   });
@@ -171,5 +172,53 @@ describe('TicketsBoard', () => {
     response.error(new Error('failed'));
     expect(board.page('todo').tickets).toEqual([ticket]);
     expect(board.page('todo').loading).toBe(false);
+  });
+
+  describe('phone column pills', () => {
+    const pills = () => Array.from(fixture.nativeElement.querySelectorAll('.board-pill')) as HTMLButtonElement[];
+    const selected = () => pills().map(pill => pill.getAttribute('aria-selected'));
+    const shown = () => Array.from(fixture.nativeElement.querySelectorAll('.column--mobile-active')).map(column => (column as HTMLElement).id);
+
+    it('starts on the first column and switches column when a pill is tapped', () => {
+      expect(board.activeMobileColumnKey()).toBe('todo');
+      expect(selected()).toEqual(['true', 'false']);
+      expect(shown()).toEqual(['board-column-todo']);
+
+      pills()[1].click();
+      fixture.detectChanges();
+
+      expect(board.activeMobileColumnKey()).toBe('done');
+      expect(selected()).toEqual(['false', 'true']);
+      expect(pills().map(pill => pill.tabIndex)).toEqual([-1, 0]);
+      expect(shown()).toEqual([pills()[1].getAttribute('aria-controls')]);
+    });
+
+    it('selects the No status column and falls back to the first column once it is gone', () => {
+      service.getFacets.mockReturnValue(of({ ...facets, noStatusCount: 1 }));
+      board.reload();
+      board.selectMobileColumn(null);
+      expect(board.activeMobileColumnKey()).toBe('no-status');
+
+      service.getFacets.mockReturnValue(of(facets));
+      board.reload();
+      expect(board.activeMobileColumnKey()).toBe('todo');
+    });
+
+    it('moves the selection and focus with the arrow, Home and End keys', () => {
+      document.body.appendChild(fixture.nativeElement);
+      const press = (index: number, key: string) => {
+        pills()[index].dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        fixture.detectChanges();
+      };
+      press(0, 'ArrowRight');
+      expect(board.activeMobileColumnKey()).toBe('done');
+      expect(document.activeElement).toBe(pills()[1]);
+      press(1, 'ArrowRight');
+      expect(board.activeMobileColumnKey()).toBe('todo');
+      press(0, 'End');
+      expect(board.activeMobileColumnKey()).toBe('done');
+      press(1, 'Home');
+      expect(board.activeMobileColumnKey()).toBe('todo');
+    });
   });
 });

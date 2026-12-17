@@ -47,6 +47,12 @@
 }
 
 /* Detail panel */
+:host ::ng-deep .p-drawer.audit-drawer {
+  width: min(28rem, 100vw);
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+}
+
 .audit-panel-header {
   display: flex;
   align-items: center;
@@ -58,6 +64,7 @@
   flex-direction: column;
   gap: 1.5rem;
   padding-top: 0.5rem;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .audit-panel-desc {

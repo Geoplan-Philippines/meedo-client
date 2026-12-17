@@ -2,8 +2,8 @@
   [visible]="projectId() !== null"
   (visibleChange)="onVisibleChange($event)"
   position="right"
-  styleClass="project-drawer"
-  [closeOnEscape]="!isSaving()"
+  styleClass="project-drawer ds-touch"
+  [closeOnEscape]="!isSaving() && !(intakePanel()?.formVisible())"
   header="Project"
 >
   @switch (state().status) {
@@ -68,12 +68,12 @@
       <section class="block">
         <dl class="fields">
           <div class="field"><dt>Quote subject</dt><dd>{{ p.quoteSubject || '—' }}</dd></div>
-          @if (isAdmin() && p.missingFromApptivoAt) { <div class="field"><dt>Apptivo</dt><dd><span class="missing-apptivo">Missing from Apptivo since {{ p.missingFromApptivoAt | date: 'mediumDate' }}</span></dd></div> }
-          <div class="field"><dt>WO number</dt><dd>{{ p.workOrderNumber }}</dd></div>
+          @if (isAdmin() && p.missingFromApptivoAt) { <div class="field"><dt>Apptivo</dt><dd><span class="missing-apptivo">Missing from Apptivo since <span class="ds-mono">{{ p.missingFromApptivoAt | date: 'mediumDate' }}</span></span></dd></div> }
+          <div class="field"><dt>WO number</dt><dd class="ds-mono">{{ p.workOrderNumber }}</dd></div>
           <div class="field"><dt>Status</dt><dd>{{ p.status }}</dd></div>
-          <div class="field"><dt>Total</dt><dd>{{ p.total | number: '1.2-2' }}</dd></div>
-          <div class="field"><dt>Reported</dt><dd>{{ p.reportedDate ? (p.reportedDate | date: 'mediumDate') : '—' }}</dd></div>
-          <div class="field"><dt>Apptivo quote ref</dt><dd>{{ p.apptivoQuoteRefId || '—' }}</dd></div>
+          <div class="field"><dt>Total</dt><dd class="ds-mono">{{ p.total | number: '1.2-2' }}</dd></div>
+          <div class="field"><dt>Reported</dt><dd class="ds-mono">{{ p.reportedDate ? (p.reportedDate | date: 'mediumDate') : '—' }}</dd></div>
+          <div class="field"><dt>Apptivo quote ref</dt><dd class="ds-mono">{{ p.apptivoQuoteRefId || '—' }}</dd></div>
         </dl>
       </section>
 
@@ -108,12 +108,12 @@
         <h3 class="block-title" id="project-activity-heading">Activity</h3>
         <div class="stats">
           <div class="stat">
-            <span class="stat-value">{{ p.ticketCount }}</span>
-            <span class="stat-label">Tickets ({{ p.openTicketCount }} open)</span>
+            <span class="stat-value ds-mono">{{ p.ticketCount }}</span>
+            <span class="stat-label">Tickets (<span class="ds-mono">{{ p.openTicketCount }}</span> open)</span>
           </div>
           <div class="stat">
-            <span class="stat-value">{{ p.timesheetHours | number: '1.0-2' }}</span>
-            <span class="stat-label">Timesheet hours ({{ p.approvedTimesheetHours | number: '1.0-2' }} approved)</span>
+            <span class="stat-value ds-mono">{{ p.timesheetHours | number: '1.0-2' }}</span>
+            <span class="stat-label">Timesheet hours (<span class="ds-mono">{{ p.approvedTimesheetHours | number: '1.0-2' }}</span> approved)</span>
           </div>
         </div>
       </section>
@@ -127,7 +127,7 @@
                 <span class="sla-priority">{{ policy.priority }}</span>
                 <span class="sla-name">{{ policy.name }}</span>
                 <span class="sla-times">
-                  {{ formatMinutes(policy.firstResponseMinutes) }} response · {{ formatMinutes(policy.resolutionMinutes) }} resolution
+                  <span class="ds-mono">{{ formatMinutes(policy.firstResponseMinutes) }}</span> response · <span class="ds-mono">{{ formatMinutes(policy.resolutionMinutes) }}</span> resolution
                 </span>
                 <span class="sla-scope">{{ policy.scope === 'project' ? 'This project' : 'Org default' }}</span>
               </li>
@@ -138,6 +138,12 @@
         }
       </section>
 
+      @if (isAdmin() && p.clientId) {
+        <section class="block">
+          <app-intake-links-panel [clientId]="p.clientId" [projectId]="p.id" [isAdmin]="isAdmin()" [compact]="true" />
+        </section>
+      }
+
       @if (p.history.length) {
         <section class="block" aria-labelledby="project-history-heading">
           <h3 class="block-title" id="project-history-heading">Change history</h3>
@@ -145,7 +151,7 @@
             @for (entry of p.history; track entry.id) {
               <li>
                 <span class="history-what">{{ describeChange(entry) }}</span>
-                <span class="history-who">{{ actorName(entry) }} · {{ entry.createdAt | date: 'medium' }}</span>
+                <span class="history-who">{{ actorName(entry) }} · <span class="ds-mono">{{ entry.createdAt | date: 'medium' }}</span></span>
               </li>
             }
           </ul>

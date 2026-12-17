@@ -93,4 +93,26 @@ describe('TicketsService query parameters', () => {
     expect(ticketView('active')).toBe('open');
     expect(ticketView('backlog')).toBe('open');
   });
+
+  it('sends the source filter only when one is chosen', () => {
+    const list = { page: 1, limit: 20, sortField: 'createdAt', sortOrder: 'desc' } as const;
+    service.getAll({ ...list, source: 'EXTERNAL' }).subscribe();
+    expect(http.expectOne((request) => request.url === url).request.params.get('source')).toBe('EXTERNAL');
+    service.getAll({ ...list }).subscribe();
+    expect(http.expectOne((request) => request.url === url).request.params.has('source')).toBe(false);
+    service.getFacets({ source: 'INTERNAL' }).subscribe();
+    expect(http.expectOne((request) => request.url === `${url}/facets`).request.params.get('source')).toBe('INTERNAL');
+  });
+
+  it('rotates, revokes and resends a tracking link', () => {
+    const state = { trackingToken: 'new', trackingRevokedAt: null, trackingUrl: '/track/new' };
+    const results: unknown[] = [];
+    service.rotateTrackingLink('t1').subscribe((value) => results.push(value));
+    http.expectOne({ method: 'POST', url: `${url}/t1/tracking-link/rotate` }).flush({ data: state });
+    service.revokeTrackingLink('t1').subscribe((value) => results.push(value));
+    http.expectOne({ method: 'DELETE', url: `${url}/t1/tracking-link` }).flush({ data: state });
+    service.resendTrackingLink('t1').subscribe((value) => results.push(value));
+    http.expectOne({ method: 'POST', url: `${url}/t1/tracking-link/resend` }).flush({ data: { sent: true } });
+    expect(results).toEqual([state, state, { sent: true }]);
+  });
 });

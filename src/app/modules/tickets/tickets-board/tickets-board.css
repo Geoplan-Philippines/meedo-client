@@ -54,7 +54,6 @@ h2 {
 .total {
   font-size: 0.75rem;
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .cards {
@@ -72,26 +71,19 @@ h2 {
   flex-direction: column;
   gap: 0.375rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--divider);
+  border: 1px solid var(--border);
   border-radius: var(--card-radius);
   background: var(--raised);
   color: var(--text-body);
-  box-shadow: 0 1px 1px rgb(0 0 0 / 0.03);
   cursor: grab;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
-.ticket-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
-}
+.ticket-card:hover { border-color: var(--border-strong); }
 
 .ticket-card:active { cursor: grabbing; }
 
-.ticket-card--skeleton {
-  cursor: default;
-  box-shadow: none;
-}
+.ticket-card--skeleton { cursor: default; }
 
 .ticket-card:focus-visible,
 button:focus-visible,
@@ -108,10 +100,15 @@ select:focus-visible {
   min-height: 1.25rem;
 }
 
+.card-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .ticket-number {
   font-size: 0.75rem;
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 h3 {
@@ -200,7 +197,7 @@ h3 {
 :host ::ng-deep .avatars .p-avatar + .p-avatar { margin-left: -0.125rem; }
 
 /* Status move: a quiet inline select. On pointer devices it appears on hover
-   or keyboard focus so cards stay compact; on touch it is always visible. */
+   or keyboard focus so cards stay compact; on touch and on phones it is always visible. */
 .move {
   display: flex;
   justify-content: flex-end;
@@ -222,7 +219,7 @@ select {
 select:hover { border-color: var(--border-strong); color: var(--text-heading); }
 select:disabled { opacity: 0.6; cursor: wait; }
 
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 768px) {
   .move {
     position: absolute;
     right: 0.5rem;
@@ -255,7 +252,72 @@ select:disabled { opacity: 0.6; cursor: wait; }
 .cdk-drop-list-receiving { background: var(--subtle); }
 .cdk-drag-preview {
   box-sizing: border-box;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  box-shadow: var(--shadow-frame);
+}
+
+/* ─── Phones: status pills over one full-width column ──── */
+.board-pills {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0 calc(var(--page-gutter) * -1) 0.75rem;
+  padding: 0.125rem var(--page-gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--page-gutter);
+  scrollbar-width: none;
+}
+
+.board-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.4375rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pill-radius);
+  background: var(--page);
+  color: var(--text-body);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.board-pill .ds-mono { font-size: 0.75rem; color: var(--text-muted); }
+
+.board-pill--active {
+  border-color: var(--primary);
+  background: var(--selected);
+  color: var(--text-heading);
+}
+
+.board-pill--active .ds-mono { color: var(--text-body); }
+
+@media (max-width: 767.98px) {
+  .board {
+    display: block;
+    overflow-x: visible;
+    padding-block: 0;
+  }
+
+  .column:not(.column--mobile-active),
+  .column .column-header { display: none; }
+
+  .column--mobile-active { width: 100%; }
+  .cards { gap: 0.5rem; }
+  .ticket-card { cursor: pointer; }
+
+  .move { margin-top: 0.25rem; }
+
+  .move select {
+    flex: 1;
+    max-width: none;
+    min-height: 2.75rem;
+    padding-inline: 0.625rem;
+    font-size: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

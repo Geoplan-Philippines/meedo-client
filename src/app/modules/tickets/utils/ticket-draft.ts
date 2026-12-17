@@ -5,6 +5,8 @@ import { Ticket } from '../models/ticket.model';
 /** Draft names; the draft store adds the user and organization to each key. */
 export const NEW_TICKET_DRAFT = 'ticket-new';
 export const commentDraftName = (ticketId: string) => `comment:${ticketId}`;
+/** Kept apart from the internal comment draft, so a note can never end up in a message to the client. */
+export const clientReplyDraftName = (ticketId: string) => `client-reply:${ticketId}`;
 export const replyDraftName = (ticketId: string, parentId: string) => `reply:${ticketId}:${parentId}`;
 
 /** Uploaded images (`![alt](url)`) and file chips (`<a data-file …>name</a>`) in description markdown. */

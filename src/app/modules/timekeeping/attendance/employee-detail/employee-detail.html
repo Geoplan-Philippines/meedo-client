@@ -1,6 +1,6 @@
 <p-toast />
 
-<main class="detail-page">
+<main class="detail-page ds-touch">
   <header class="detail-topbar">
     <nav class="crumbs" aria-label="Breadcrumb">
       <button type="button" class="crumb-link" (click)="goBack()">Attendance</button>
@@ -78,27 +78,27 @@
     }
   </header>
 
-  <section class="summary-grid" aria-live="polite">
-    <article class="summary-card">
-      <span class="summary-label">First In</span>
-      <span class="summary-value">{{ firstIn() ? (firstIn() | date: 'shortTime') : '—' }}</span>
-    </article>
-    <article class="summary-card">
-      <span class="summary-label">Last Out</span>
-      <span class="summary-value">{{ lastOut() ? (lastOut() | date: 'shortTime') : '—' }}</span>
-    </article>
-    <article class="summary-card">
-      <span class="summary-label">Clocked Hours</span>
-      <span class="summary-value">{{ billableHours() !== null ? billableHours() + ' Hours' : '—' }}</span>
-    </article>
-  </section>
+  <dl class="stat-strip" aria-live="polite">
+    <div class="stat">
+      <dt>First In</dt>
+      <dd class="ds-mono">{{ firstIn() ? (firstIn() | date: 'shortTime') : '—' }}</dd>
+    </div>
+    <div class="stat">
+      <dt>Last Out</dt>
+      <dd class="ds-mono">{{ lastOut() ? (lastOut() | date: 'shortTime') : '—' }}</dd>
+    </div>
+    <div class="stat">
+      <dt>Clocked Hours</dt>
+      <dd class="ds-mono">{{ billableHours() !== null ? billableHours() + 'h' : '—' }}</dd>
+    </div>
+  </dl>
 
   <section class="detail-grid">
     <div class="timeline-section">
       <header class="section-header">
         <h2 class="section-title">Timeline</h2>
         @if (!isLoading() && liveEventCount() > 0) {
-          <span class="section-count">{{ liveEventCount() }}</span>
+          <span class="section-count ds-mono">{{ liveEventCount() }}</span>
         }
       </header>
 
@@ -115,18 +115,16 @@
             }
           </ul>
         } @else if (events().length === 0) {
-          <div class="timeline-empty">
-            <div class="empty-icon" aria-hidden="true">
-              <i class="pi pi-clock"></i>
-            </div>
-            <p class="empty-title">No punches recorded</p>
-            <p class="empty-body">Clock-ins and door taps for this day will appear here.</p>
-          </div>
+          <app-empty-state
+            icon="pi pi-clock"
+            heading="No punches recorded"
+            description="Clock-ins and door taps for this day will appear here."
+          />
         } @else {
           <ul class="timeline">
             @for (event of events(); track event.id) {
               <li class="timeline-item" [class.timeline-item--voided]="isVoided(event)">
-                <span class="timeline-time">{{ event.timestamp | date: 'h:mm a' }}</span>
+                <span class="timeline-time ds-mono">{{ event.timestamp | date: 'h:mm a' }}</span>
                 <span class="timeline-rail">
                   <span class="timeline-dot" [style.--dot]="eventColor(event)"></span>
                 </span>
@@ -174,10 +172,10 @@
       <div class="map-wrapper">
         <header class="map-overlay-header">
           <span class="map-overlay-title">
-            <i class="pi pi-map-marker"></i> Punch Locations
+            <i class="pi pi-map-marker" aria-hidden="true"></i> Punch locations
           </span>
           <span class="map-overlay-status">
-            {{ markerEvents().length }} located
+            <span class="ds-mono">{{ markerEvents().length }}</span> located
           </span>
         </header>
 

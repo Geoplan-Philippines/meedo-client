@@ -1,0 +1,35 @@
+<nav class="tab-bar" aria-label="Mobile navigation">
+  @for (tab of tabs; track tab.id) {
+    <a
+      [routerLink]="tab.route"
+      appPrefetch
+      class="tab"
+      [class.is-active]="activeTab() === tab.id"
+      [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+    >
+      <span class="tab-icon">
+        <i [class]="'pi ' + tab.icon" aria-hidden="true"></i>
+        @if (tab.id === 'alerts' && unread() > 0) {
+          <span class="tab-badge" aria-hidden="true">{{ unreadLabel() }}</span>
+        }
+      </span>
+      <span class="tab-label">{{ tab.label }}</span>
+      @if (tab.id === 'alerts' && unread() > 0) {
+        <span class="ds-sr-only">{{ unread() }} unread</span>
+      }
+    </a>
+  }
+  <button
+    type="button"
+    class="tab"
+    aria-haspopup="dialog"
+    [class.is-active]="moreActive()"
+    [attr.aria-expanded]="layoutService.moreSheetOpen()"
+    [attr.aria-controls]="layoutService.moreSheetOpen() ? 'more-sheet' : null"
+    [attr.aria-current]="activeTab() === 'more' ? 'true' : null"
+    (click)="layoutService.toggleMoreSheet()"
+  >
+    <span class="tab-icon"><i class="pi pi-bars" aria-hidden="true"></i></span>
+    <span class="tab-label">More</span>
+  </button>
+</nav>

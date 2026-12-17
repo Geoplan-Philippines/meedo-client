@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="Users" subtitle="Invite and view members in your organization.">
+<app-page class="ds-touch" heading="Users" subtitle="Invite and view members in your organization.">
   <p-button pageActions label="Invite user" icon="pi pi-user-plus" (onClick)="openInviteDialog()" />
 
   <div pageToolbar class="users-toolbar" role="search" aria-label="Filter users">
@@ -114,8 +114,8 @@
                   <span class="text-muted">—</span>
                 }
               </td>
-              <td class="hide-md text-muted ds-num">{{ member.createdAt | date: 'mediumDate' }}</td>
-              <td class="text-right">
+              <td class="hide-md text-muted ds-mono">{{ member.createdAt | date: 'mediumDate' }}</td>
+              <td class="text-right whitespace-nowrap">
                 <p-button
                   icon="pi pi-pencil"
                   severity="secondary"
@@ -206,7 +206,7 @@
                 <td>
                   <p-tag [value]="inv.role | titlecase" [severity]="inv.role === 'member' ? 'secondary' : undefined" [rounded]="true" />
                 </td>
-                <td class="text-muted ds-num">{{ inv.expiresAt | date: 'mediumDate' }}</td>
+                <td class="text-muted ds-mono">{{ inv.expiresAt | date: 'mediumDate' }}</td>
                 <td class="text-right">
                   <p-button
                     icon="pi pi-times"
@@ -241,7 +241,8 @@
   [resizable]="false"
   [closable]="!isSendingInvite()"
   [closeOnEscape]="!isSendingInvite()"
-  [style]="{ width: '480px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '480px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   @if (inviteLink()) {
     <div class="flex flex-col gap-3">
@@ -259,8 +260,8 @@
         </div>
       }
       @if (!inviteEmailSent()) {
-        <div class="flex gap-2 items-center rounded-base border border-border bg-muted px-3 py-2">
-          <span class="flex-1 text-xs font-mono break-all text-heading" [attr.aria-label]="'Invite link: ' + inviteLink()">{{ inviteLink() }}</span>
+        <div class="flex gap-2 items-center rounded-base border border-border bg-subtle px-3 py-2">
+          <span class="flex-1 text-xs ds-mono break-all text-heading" [attr.aria-label]="'Invite link: ' + inviteLink()">{{ inviteLink() }}</span>
           <p-button
             [icon]="inviteLinkCopied() ? 'pi pi-check' : 'pi pi-copy'"
             severity="secondary"
@@ -374,7 +375,8 @@
   [resizable]="false"
   [closable]="!isSaving()"
   [closeOnEscape]="!isSaving()"
-  [style]="{ width: '640px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '640px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <form id="edit-member-form" [formGroup]="editMemberForm" (ngSubmit)="saveMember()" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>
     @if (saveError()) {
@@ -578,7 +580,7 @@
           @if (details.onboardingCompletedAt) {
             <span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-success-foreground bg-muted-success px-2.5 py-0.5 rounded-pill">
               <i class="pi pi-check-circle" aria-hidden="true"></i>
-              Completed on {{ details.onboardingCompletedAt | date: 'mediumDate' }}
+              Completed on <span class="ds-mono">{{ details.onboardingCompletedAt | date: 'mediumDate' }}</span>
             </span>
           } @else if (details.onboardingRequired) {
             <p-tag value="Pending" severity="warn" [rounded]="true" />
@@ -625,7 +627,8 @@
   [resizable]="false"
   [closable]="!isDeactivating()"
   [closeOnEscape]="!isDeactivating()"
-  [style]="{ width: '440px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '440px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   @if (deactivateError()) {
     <p-message severity="error" styleClass="ds-message mb-4" role="alert">{{ deactivateError() }}</p-message>
@@ -663,7 +666,8 @@
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
-  [style]="{ width: '440px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '440px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <div class="flex items-start gap-3">
     <i class="pi pi-shield text-primary text-xl mt-0.5" aria-hidden="true"></i>

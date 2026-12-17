@@ -43,12 +43,14 @@ import { MemberDirectoryService } from '../../../core/members/member-directory.s
 import { WorkspaceService } from '../../clients/services/workspace.service';
 import { pagedSearch } from '../../../shared/data/paged-search';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TicketRequesterSection } from '../ticket-requester-section/ticket-requester-section';
+import { TicketSourceBadge } from '../ticket-source-badge/ticket-source-badge';
 import { TicketThread } from '../ticket-thread/ticket-thread';
 import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { TicketTitleEditor } from '../ticket-title-editor/ticket-title-editor';
 import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH } from '../tickets.constants';
 
-import { Ticket, TicketRelation, UpdateTicketPayload } from '../models/ticket.model';
+import { Ticket, TicketRelation, TrackingLinkState, UpdateTicketPayload } from '../models/ticket.model';
 import { Status } from '../models/status.model';
 import { Project } from '../models/projects.model';
 import { OrgMember } from '../models/members.model';
@@ -84,6 +86,8 @@ type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     PageLayout,
     EmptyState,
     TicketThread,
+    TicketRequesterSection,
+    TicketSourceBadge,
     MarkdownEditor,
     TicketTitleEditor,
     SlaBadge,
@@ -198,10 +202,15 @@ export class TicketDetail {
     return due ? new Date(due) : null;
   });
 
-  /** Overdue = a due date strictly before the start of today (matches the list). */
+  /** Overdue = an open ticket whose due date is strictly before the start of today (matches the list). */
   readonly isOverdue = computed(() => {
-    const due = this.ticket()?.dueDate;
-    return !!due && new Date(due) < this.today;
+    const ticket = this.ticket();
+    if (!ticket?.dueDate) return false;
+    const category =
+      ticket.ticketStatus?.category ??
+      this.statuses().find((status) => status.id === (ticket.ticketStatusId ?? ticket.ticketStatus?.id))?.category;
+    if (category === 'COMPLETED' || category === 'CANCELED') return false;
+    return new Date(ticket.dueDate) < this.today;
   });
 
   /** True when every visible team member is already an assignee. */
@@ -321,7 +330,11 @@ export class TicketDetail {
   // ─── Inline property edits (optimistic + PATCH) ─────────
   readonly canEdit = computed(() => this.authService.isAdmin() || this.ticket()?.createdById === this.authService.currentUser()?.id);
   readonly canEditProject = computed(() => this.canEdit() && (!this.ticket()?.projectId || this.projectVisible()));
-  readonly clientName = computed(() => clientDisplayName(this.ticket()?.project?.client) || 'No client');
+  /** A client ticket without a project still knows its client. */
+  readonly clientName = computed(() => {
+    const ticket = this.ticket();
+    return clientDisplayName(ticket?.project?.client) || clientDisplayName(ticket?.client) || 'No client';
+  });
 
   /**
    * Shows the change at once and saves it. `fromServer` picks fields to take
@@ -410,6 +423,7 @@ export class TicketDetail {
           client: project.client,
         },
       },
+      savedClient,
     );
   }
 
@@ -419,7 +433,7 @@ export class TicketDetail {
 
   clearProject(): void {
     if (!this.canEditProject()) return;
-    this.applyPatch({ projectId: null }, { projectId: undefined, project: null });
+    this.applyPatch({ projectId: null }, { projectId: undefined, project: null }, savedClient);
   }
 
   setDueDate(date: Date | null): void {
@@ -543,6 +557,13 @@ export class TicketDetail {
 
   /** Upload handler for the description editor (paste / drop / attach). Arrow keeps `this`. */
   readonly uploadAttachment = (file: File) => this.attachmentsService.upload(file);
+  /** Upload handler for files on a client reply. */
+  readonly uploadReplyAttachment = (file: File) => this.attachmentsService.uploadItem(file);
+
+  /** A rotated or revoked tracking link shows at once, without reloading the ticket. */
+  onTrackingChanged(link: TrackingLinkState): void {
+    this.ticket.update((ticket) => ticket && { ...ticket, ...link });
+  }
 
   // ─── Helpers ────────────────────────────────────────────
   safeStatusColor(color?: string | null): string {
@@ -560,4 +581,9 @@ export class TicketDetail {
   memberAvatarClass(member: OrgMember): string {
     return getAvatarClass(member.displayName || member.id);
   }
+}
+
+/** The server moves a ticket's client along with its project. */
+function savedClient(saved: Ticket): Partial<Ticket> {
+  return { clientId: saved.clientId, client: saved.client };
 }

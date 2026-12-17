@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DRAFT_SAVE_DELAY_MS } from '../../../core/drafts/draft-storage';
@@ -115,6 +115,8 @@ describe('TicketThread', () => {
       comment: { id: 'comment', body: mentioned.body, mentions: [chester] }, createdAt: '2026-10-16' }];
     fixture.destroy();
     await create();
+    component.activityOpen.set(true);
+    await settle();
     const highlights = [...fixture.nativeElement.querySelectorAll('.mention')].map((element: Element) => element.textContent);
     expect(highlights).toEqual(['@Chester L. Maligaso', '@Chester L. Maligaso']);
     expect(fixture.nativeElement.querySelector('.c-text').textContent).toBe('hey @Chester L. Maligaso look');
@@ -156,5 +158,200 @@ describe('TicketThread', () => {
     component.postReply(comment);
     component.startReply(comment);
     expect(component.replyControl.value).toBe('');
+  });
+
+  describe('on a client ticket', () => {
+    const note: TicketComment = { ...comment, id: 'note', body: 'Team only', visibility: 'INTERNAL',
+      author: { id: 'm1', user: { id: 'u1', name: 'Ana Reyes', email: 'ana@example.test', image: null } } };
+    const staffReply: TicketComment = { ...note, id: 'staff', body: 'We are on it', visibility: 'PUBLIC',
+      attachments: [{ url: 'https://files.example.test/plan.pdf', name: 'plan.pdf', mimeType: 'application/pdf', bytes: 2048, resourceType: 'raw' }] };
+    const clientReply: TicketComment = { ...comment, id: 'client', body: 'Still broken', visibility: 'PUBLIC', canModify: false,
+      author: null, externalAuthorName: 'Maria Santos', externalAuthorEmail: 'maria@client.test' };
+    const file = { url: 'https://files.example.test/a.png', name: 'a.png', mimeType: 'image/png', bytes: 10, resourceType: 'image' as const };
+    const upload = vi.fn();
+    const tab = (name: string) => [...fixture.nativeElement.querySelectorAll('[role="tab"]')].find((item) => (item as HTMLElement).textContent?.includes(name)) as HTMLButtonElement;
+    const row = (id: number) => fixture.nativeElement.querySelectorAll('.thread')[id] as HTMLElement;
+    const pick = async (...files: File[]) => {
+      const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+      Object.defineProperty(input, 'files', { configurable: true, value: files });
+      input.dispatchEvent(new Event('change'));
+      await settle();
+    };
+
+    beforeEach(async () => {
+      upload.mockReset().mockReturnValue(of(file));
+      service.getComments.mockReturnValue(of({ ...page, data: [note, staffReply, clientReply] }));
+      service.addComment.mockReturnValue(of(staffReply));
+      fixture.destroy();
+      fixture = TestBed.createComponent(TicketThread); component = fixture.componentInstance;
+      fixture.componentRef.setInput('ticketId', 'ticket');
+      fixture.componentRef.setInput('isExternal', true);
+      fixture.componentRef.setInput('requesterEmail', 'maria@client.test');
+      fixture.componentRef.setInput('upload', upload);
+      await settle();
+    });
+
+    it('starts on the internal note, with mentions on and the usual payload', async () => {
+      expect(tab('Internal note').getAttribute('aria-selected')).toBe('true');
+      expect(tab('Reply to client').getAttribute('aria-selected')).toBe('false');
+      const field = box('Write an internal note');
+      expect(field.placeholder).toContain('Only visible to your team');
+      expect(field.getAttribute('aria-autocomplete')).toBe('list');
+      expect(fixture.nativeElement.textContent).not.toContain('Visible to client');
+      component.commentControl.setValue('For us');
+      component.postComment();
+      expect(service.addComment).toHaveBeenCalledWith('ticket', { body: 'For us', mentionUserIds: [] });
+    });
+
+    it('replies to the client without mentions, as a public comment with its files', async () => {
+      tab('Reply to client').click();
+      await settle();
+      expect(fixture.nativeElement.querySelector('.client-banner').textContent).toContain('Visible to client & sent by email to maria@client.test');
+      expect(box('Reply to client').hasAttribute('aria-autocomplete')).toBe(false);
+      await pick(new File(['x'], 'a.png', { type: 'image/png' }));
+      expect(upload).toHaveBeenCalledOnce();
+      expect(fixture.nativeElement.querySelector('.chip').textContent).toContain('a.png');
+      component.clientReplyControl.setValue(' Fixed now ');
+      await settle();
+      const send = [...fixture.nativeElement.querySelectorAll('button')].find((button: HTMLElement) => button.textContent?.includes('Send to client')) as HTMLButtonElement;
+      send.click();
+      expect(service.addComment).toHaveBeenCalledWith('ticket', { body: 'Fixed now', visibility: 'PUBLIC', attachments: [file] });
+      await settle();
+      expect(component.clientReplyControl.value).toBe('');
+      expect(component.replyFiles()).toEqual([]);
+
+      component.clientReplyControl.setValue('No files');
+      component.sendToClient();
+      expect(service.addComment).toHaveBeenLastCalledWith('ticket', { body: 'No files', visibility: 'PUBLIC' });
+    });
+
+    it('never carries a note over into the client reply', async () => {
+      component.commentControl.setValue('The client is wrong');
+      tab('Reply to client').click();
+      await settle();
+      expect(box('Reply to client').value).toBe('');
+      component.clientReplyControl.setValue('Dear client');
+      tab('Internal note').click();
+      await settle();
+      expect(box('Write an internal note').value).toBe('The client is wrong');
+
+      tab('Reply to client').click();
+      fixture.componentRef.setInput('ticketId', 'other-ticket');
+      await settle();
+      expect(component.composerMode()).toBe('note');
+      expect(component.clientReplyControl.value).toBe('');
+      fixture.componentRef.setInput('ticketId', 'ticket');
+      await settle();
+      expect(component.clientReplyControl.value).toBe('Dear client');
+    });
+
+    it('holds the reply while a file uploads, and refuses files that are too big or too many', async () => {
+      const pending = new Subject<typeof file>();
+      upload.mockReturnValue(pending);
+      component.setComposerMode('client');
+      component.clientReplyControl.setValue('With a file');
+      await settle();
+      await pick(new File(['x'], 'slow.png'));
+      component.sendToClient();
+      expect(service.addComment).not.toHaveBeenCalled();
+      pending.next(file); pending.complete();
+      await settle();
+      expect(component.isUploadingFiles()).toBe(false);
+
+      const big = new File(['x'], 'big.zip');
+      Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+      upload.mockClear().mockImplementation((picked: File) => of({ ...file, url: picked.name, name: picked.name }));
+      await pick(big);
+      expect(upload).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.errors').textContent).toContain('10 MB');
+      await pick(...Array.from({ length: 6 }, (_, index) => new File(['x'], `f${index}.png`)));
+      expect(component.replyFiles()).toHaveLength(5);
+      expect(fixture.nativeElement.querySelector('.errors').textContent).toContain('up to 5 files');
+    });
+
+    it('warns when the tracking link is revoked', async () => {
+      fixture.componentRef.setInput('trackingActive', false);
+      component.setComposerMode('client');
+      await settle();
+      const banner = fixture.nativeElement.querySelector('.client-banner').textContent;
+      expect(banner).toContain('Tracking link revoked');
+      expect(banner).not.toContain('sent by email to');
+    });
+
+    it('marks notes, sent replies and client replies apart, and only notes take replies', () => {
+      expect(row(0).classList).toContain('thread--note');
+      expect(row(0).querySelector('.c-pill')?.textContent).toContain('Internal');
+      expect(row(0).querySelector('.reply-open')).toBeTruthy();
+
+      expect(row(1).classList).toContain('thread--staff');
+      expect(row(1).querySelector('.c-pill')?.textContent).toContain('Sent to client');
+      expect(row(1).querySelector('.c-author')?.textContent).toBe('Ana Reyes');
+      expect(row(1).querySelector('a[href="https://files.example.test/plan.pdf"]')?.textContent).toContain('plan.pdf');
+      expect(row(1).querySelector('.reply-open')).toBeNull();
+
+      expect(row(2).classList).toContain('thread--client');
+      expect(row(2).querySelector('.c-pill')?.textContent?.trim()).toBe('Client');
+      expect(row(2).querySelector('.c-author')?.textContent).toBe('Maria Santos');
+      expect(row(2).querySelector('[aria-label="Edit"]')).toBeNull();
+      expect(row(2).querySelector('.reply-open')).toBeNull();
+    });
+
+    it('keeps a removed staff public reply marked as staff rather than client', async () => {
+      const formerStaffReply: TicketComment = { ...comment, id: 'former-staff', body: 'Earlier update', visibility: 'PUBLIC',
+        canModify: false, authorMemberId: null, author: null, externalAuthorName: null, externalAuthorEmail: null };
+      service.getComments.mockReturnValue(of({ ...page, data: [formerStaffReply] }));
+      fixture.destroy();
+      fixture = TestBed.createComponent(TicketThread); component = fixture.componentInstance;
+      fixture.componentRef.setInput('ticketId', 'ticket');
+      fixture.componentRef.setInput('isExternal', true);
+      await settle();
+
+      expect(row(0).classList).toContain('thread--staff');
+      expect(row(0).querySelector('.c-pill')?.textContent).toContain('Sent to client');
+      expect(row(0).querySelector('.c-author')?.textContent).toBe('Unknown');
+    });
+
+    it('names the client in activity that has no staff actor', async () => {
+      activities = [
+        { id: 'a0', ticketId: 'ticket', actorMemberId: null, actor: null, type: 'CREATED', meta: { source: 'EXTERNAL' }, createdAt: '2026-10-16' },
+        { id: 'a1', ticketId: 'ticket', actorMemberId: null, actor: null, type: 'CLIENT_REPLIED', meta: null, createdAt: '2026-10-16' },
+        { id: 'a2', ticketId: 'ticket', actorMemberId: null, actor: null, type: 'CLIENT_REOPENED', meta: null, createdAt: '2026-10-16' },
+      ];
+      fixture.destroy();
+      await create();
+      component.activityOpen.set(true);
+      await settle();
+      const lines = [...fixture.nativeElement.querySelectorAll('.activity-main')].map((item: Element) => item.textContent?.trim());
+      expect(lines).toEqual(['Client created the ticket', 'Client replied', 'Client reopened this ticket']);
+    });
+  });
+
+  it('hides only the activity until it is opened, and closes it again on another ticket', async () => {
+    activities = [{ id: 'a1', ticketId: 'ticket', actorMemberId: null, actor: null, type: 'CREATED', meta: null, createdAt: '2026-10-16' }];
+    fixture.destroy();
+    await create();
+    const toggle = () => fixture.nativeElement.querySelector('.activity-toggle') as HTMLButtonElement;
+    expect(toggle().textContent).toContain('Show activity (1)');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.nativeElement.querySelector('.activity-row')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.c-text').textContent).toContain('Original comment');
+    expect(box('Add a comment')).toBeTruthy();
+
+    toggle().click();
+    await settle();
+    expect(toggle().textContent).toContain('Hide activity (1)');
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelectorAll('.activity-row').length).toBe(1);
+
+    fixture.componentRef.setInput('ticketId', 'other-ticket');
+    await settle();
+    expect(fixture.nativeElement.querySelector('.activity-row')).toBeNull();
+  });
+
+  it('shows no client marking or switch on an internal ticket', () => {
+    expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.c-pill')).toBeNull();
+    expect(box('Add a comment')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('button[aria-label="Post comment"]')).toBeTruthy();
   });
 });

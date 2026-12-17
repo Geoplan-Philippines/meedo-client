@@ -50,6 +50,7 @@ import {
   updateMemberBioInDepartments,
   updateMemberImageInDepartments,
 } from '../utils/company-format.util';
+import { PresentationTheme } from './presentation-theme';
 
 export type PresentationChapterId =
   | 'welcome'
@@ -107,6 +108,7 @@ const SONAR_DURATION_MS = 980;
     ToastModule,
     EmptyState,
     OrgChartCameraTour,
+    PresentationTheme,
   ],
   providers: [MessageService],
   templateUrl: './onboarding-presentation.html',

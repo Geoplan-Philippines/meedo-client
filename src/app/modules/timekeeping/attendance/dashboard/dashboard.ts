@@ -340,6 +340,18 @@ export class AttendanceDashboard implements OnInit {
 
   /* ─── Presentation helpers ────────────────────────────── */
 
+  readonly rosterEmptyText = computed(() => {
+    const search = this.rosterList.search();
+    if (search) return `No one matches "${search}". Try different keywords.`;
+    const status = this.statusFilter();
+    return status ? `No one is ${status} for this day.` : 'No employees are set up for attendance yet.';
+  });
+
+  readonly tardEmptyText = computed(() => {
+    const search = this.tardList.search();
+    return search ? `No one matches "${search}".` : 'No attendance was recorded for this period yet.';
+  });
+
   /** Lateness detail for a row, e.g. "12 min late"; empty unless the row is late. */
   lateDetail(entry: BoardRosterEntry): string {
     return entry.status.status === 'late' ? formatLate(entry.status.lateMinutes) : '';

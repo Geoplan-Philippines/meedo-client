@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="Deployment report" subtitle="Days and approved timesheet hours of the people deployed to a client.">
+<app-page class="ds-touch" heading="Deployment report" subtitle="Days and approved timesheet hours of the people deployed to a client.">
   <div pageActions class="export-actions">
     <p-button
       label="Export PDF"
@@ -22,7 +22,8 @@
 
   @if (report(); as data) {
     <p pageMeta class="report-meta">
-      {{ data.client.name }} · {{ data.from | date: 'MMM d, y' : 'UTC' }} to {{ data.to | date: 'MMM d, y' : 'UTC' }}
+      {{ data.client.name }} ·
+      <span class="ds-mono">{{ data.from | date: 'MMM d, y' }} to {{ data.to | date: 'MMM d, y' }}</span>
       @if (deploymentsCovered()) {
         <span class="report-meta-sub">Deployments: {{ deploymentsCovered() }}</span>
       }
@@ -131,7 +132,7 @@
     </p>
 
     <p-table
-      class="ds-table"
+      class="ds-table ds-wide-only"
       [value]="people()"
       [loading]="isLoading()"
       dataKey="employee.id"
@@ -167,78 +168,80 @@
           </td>
           <td>
             <span class="cell-strong">{{ person.employee.name }}</span>
-            <span class="cell-sub">{{ person.employee.employeeCode || person.employee.email }}</span>
+            <span class="cell-sub" [class.ds-mono]="person.employee.employeeCode">{{ person.employee.employeeCode || person.employee.email }}</span>
           </td>
-          <td class="num">{{ person.summary.verifiedDays }}</td>
-          <td class="num">
+          <td class="num ds-mono">{{ person.summary.verifiedDays }}</td>
+          <td class="num ds-mono">
             @if (person.summary.reviewDays > 0) {
               <span class="review-count">{{ person.summary.reviewDays }}</span>
             } @else {
               0
             }
           </td>
-          <td class="num hide-md">{{ hours(person.summary.hours.regular) }}</td>
-          <td class="num hide-md">{{ hours(person.summary.hours.overtime) }}</td>
-          <td class="num hide-md">{{ hours(person.summary.hours.nightDifferential) }}</td>
-          <td class="num hide-md">{{ hours(person.summary.hours.restDay) }}</td>
-          <td class="num cell-strong">{{ hours(person.summary.hours.total) }}</td>
+          <td class="num hide-md ds-mono">{{ hours(person.summary.hours.regular) }}</td>
+          <td class="num hide-md ds-mono">{{ hours(person.summary.hours.overtime) }}</td>
+          <td class="num hide-md ds-mono">{{ hours(person.summary.hours.nightDifferential) }}</td>
+          <td class="num hide-md ds-mono">{{ hours(person.summary.hours.restDay) }}</td>
+          <td class="num cell-strong ds-mono">{{ hours(person.summary.hours.total) }}</td>
         </tr>
       </ng-template>
 
       <ng-template #expandedrow let-person>
         <tr class="days-row">
           <td colspan="9">
-            <table class="days-table">
-              <caption class="sr-only">Days for {{ personLabel(person) }}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col" class="hide-md">Deployment</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Time in</th>
-                  <th scope="col">Time out</th>
-                  <th scope="col" class="num hide-md">Clocked</th>
-                  <th scope="col" class="num">Timesheet</th>
-                  <th scope="col" class="num">Counted</th>
-                  <th scope="col" class="hide-md">Projects</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (day of person.days; track day.date) {
+            <div class="days-scroll">
+              <table class="days-table">
+                <caption class="sr-only">Days for {{ personLabel(person) }}</caption>
+                <thead>
                   <tr>
-                    <td class="nowrap">{{ day.weekday }}, {{ day.date | date: 'MMM d' : 'UTC' }}</td>
-                    <td class="hide-md">{{ day.deploymentName ?? '—' }}</td>
-                    <td>
-                      <span class="mark-chip" [class]="markClass(day.mark)">{{ markLabel(day.mark) }}</span>
-                    </td>
-                    <td class="nowrap">
-                      @if (day.timeIn) {
-                        {{ day.timeIn.at | date: 'h:mm a' : '+0800' }}
-                        <span class="cell-sub">{{ day.timeIn.mode }}</span>
-                      } @else {
-                        —
-                      }
-                    </td>
-                    <td class="nowrap">
-                      @if (day.timeOut) {
-                        {{ day.timeOut.at | date: 'MMM d, h:mm a' : '+0800' }}
-                        <span class="cell-sub">{{ day.timeOut.mode }}</span>
-                      } @else {
-                        —
-                      }
-                    </td>
-                    <td class="num hide-md">{{ hours(day.clockedHours) }}</td>
-                    <td class="num">{{ hours(day.timesheetHours) }}</td>
-                    <td class="num cell-strong">{{ hours(day.counted.total) }}</td>
-                    <td class="hide-md projects-cell">{{ day.projects.join('; ') || '—' }}</td>
+                    <th scope="col">Date</th>
+                    <th scope="col" class="hide-md">Deployment</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Time in</th>
+                    <th scope="col">Time out</th>
+                    <th scope="col" class="num hide-md">Clocked</th>
+                    <th scope="col" class="num">Timesheet</th>
+                    <th scope="col" class="num">Counted</th>
+                    <th scope="col" class="hide-md">Projects</th>
                   </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="9" class="cell-sub">No client days in this range.</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (day of person.days; track day.date) {
+                    <tr>
+                      <td class="nowrap ds-mono">{{ day.weekday }}, {{ day.date | date: 'MMM d' }}</td>
+                      <td class="hide-md">{{ day.deploymentName ?? '—' }}</td>
+                      <td>
+                        <span class="mark-chip" [class]="markClass(day.mark)">{{ markLabel(day.mark) }}</span>
+                      </td>
+                      <td class="nowrap">
+                        @if (day.timeIn) {
+                          <span class="ds-mono">{{ day.timeIn.at | date: 'h:mm a' : '+0800' }}</span>
+                          <span class="cell-sub">{{ day.timeIn.mode }}</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="nowrap">
+                        @if (day.timeOut) {
+                          <span class="ds-mono">{{ day.timeOut.at | date: 'MMM d, h:mm a' : '+0800' }}</span>
+                          <span class="cell-sub">{{ day.timeOut.mode }}</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="num hide-md ds-mono">{{ hours(day.clockedHours) }}</td>
+                      <td class="num ds-mono">{{ hours(day.timesheetHours) }}</td>
+                      <td class="num cell-strong ds-mono">{{ hours(day.counted.total) }}</td>
+                      <td class="hide-md projects-cell">{{ day.projects.join('; ') || '—' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="9" class="cell-sub">No client days in this range.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </td>
         </tr>
       </ng-template>
@@ -251,5 +254,69 @@
         </tr>
       </ng-template>
     </p-table>
+
+    <!-- Phones: one row per person; their days open in place. -->
+    <ul class="ds-rows ds-phone-only" aria-label="People" [attr.aria-busy]="isLoading()">
+      @for (person of people(); track person.employee.id) {
+        <li>
+          <div class="ds-row-top">
+            <span class="ds-row-title">{{ person.employee.name }}</span>
+            <span class="ds-row-value ds-mono">{{ hours(person.summary.hours.total) }}</span>
+          </div>
+          <div class="ds-row-meta">
+            @if (person.employee.employeeCode) {
+              <span class="ds-mono">{{ person.employee.employeeCode }}</span>
+              <span aria-hidden="true">·</span>
+            }
+            <span><span class="ds-mono">{{ person.summary.verifiedDays }}</span> verified</span>
+            @if (person.summary.reviewDays > 0) {
+              <span aria-hidden="true">·</span>
+              <span class="review-count"><span class="ds-mono">{{ person.summary.reviewDays }}</span> to review</span>
+            }
+          </div>
+          <dl class="hour-split">
+            <div><dt>Regular</dt><dd class="ds-mono">{{ hours(person.summary.hours.regular) }}</dd></div>
+            <div><dt>Overtime</dt><dd class="ds-mono">{{ hours(person.summary.hours.overtime) }}</dd></div>
+            <div><dt>Night diff.</dt><dd class="ds-mono">{{ hours(person.summary.hours.nightDifferential) }}</dd></div>
+            <div><dt>Rest day</dt><dd class="ds-mono">{{ hours(person.summary.hours.restDay) }}</dd></div>
+          </dl>
+          <details class="day-details">
+            <summary>Days<span class="ds-sr-only"> for {{ person.employee.name }}</span></summary>
+            <ul class="day-list">
+              @for (day of person.days; track day.date) {
+                <li>
+                  <div class="ds-row-top">
+                    <span class="day-date ds-mono">{{ day.weekday }}, {{ day.date | date: 'MMM d' }}</span>
+                    <span class="mark-chip" [class]="markClass(day.mark)">{{ markLabel(day.mark) }}</span>
+                    <span class="ds-row-value ds-mono day-hours">{{ hours(day.counted.total) }}</span>
+                  </div>
+                  <div class="ds-row-meta">
+                    <span class="ds-mono">
+                      {{ day.timeIn ? (day.timeIn.at | date: 'h:mm a' : '+0800') : '—' }} to
+                      {{ day.timeOut ? (day.timeOut.at | date: 'MMM d, h:mm a' : '+0800') : '—' }}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>Timesheet <span class="ds-mono">{{ hours(day.timesheetHours) }}</span></span>
+                  </div>
+                  @if (day.projects.length) {
+                    <p class="day-projects">{{ day.projects.join('; ') }}</p>
+                  }
+                </li>
+              } @empty {
+                <li class="ds-muted">No client days in this range.</li>
+              }
+            </ul>
+          </details>
+        </li>
+      } @empty {
+        <li>
+          @if (isLoading()) {
+            <p class="empty-copy" role="status">Loading report…</p>
+          } @else {
+            <app-empty-state icon="pi pi-briefcase" heading="No client days" [description]="emptyDescription()" />
+          }
+        </li>
+      }
+    </ul>
   }
 </app-page>

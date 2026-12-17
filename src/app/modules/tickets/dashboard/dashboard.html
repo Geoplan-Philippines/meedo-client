@@ -1,4 +1,4 @@
-<app-page heading="Ticket overview" subtitle="The ticket queue at a glance.">
+<app-page class="ds-touch" heading="Ticket overview" subtitle="The ticket queue at a glance.">
   <a pageActions pButton routerLink="/tickets" severity="secondary" [outlined]="true" label="All tickets" icon="pi pi-arrow-right" iconPos="right"></a>
   <button pageActions pButton type="button" icon="pi pi-plus" label="New ticket" (click)="newTicket()"></button>
 
@@ -50,7 +50,7 @@
       <section class="overview-section" aria-labelledby="status-heading">
         <header class="section-head">
           <h2 id="status-heading" class="ds-section-title">Queue by status</h2>
-          <span class="section-meta">{{ statusTotal() }} tickets</span>
+          <span class="section-meta"><span class="ds-mono">{{ statusTotal() }}</span> tickets</span>
         </header>
 
         @if (statusSegments().length) {
@@ -65,8 +65,8 @@
               <li class="legend-row">
                 <span class="ds-dot" [style.background]="seg.color" aria-hidden="true"></span>
                 <span class="legend-name">{{ seg.name }}</span>
-                <span class="legend-count">{{ seg.count }}</span>
-                <span class="legend-pct">{{ seg.percent | number: '1.0-0' }}%</span>
+                <span class="legend-count ds-mono">{{ seg.count }}</span>
+                <span class="legend-pct ds-mono">{{ seg.percent | number: '1.0-0' }}%</span>
               </li>
             }
           </ul>
@@ -78,7 +78,7 @@
       <section class="overview-section" aria-labelledby="priority-heading">
         <header class="section-head">
           <h2 id="priority-heading" class="ds-section-title">By priority</h2>
-          <span class="section-meta">{{ priorityTotal() }} tickets</span>
+          <span class="section-meta"><span class="ds-mono">{{ priorityTotal() }}</span> tickets</span>
         </header>
 
         <ul class="priority-list">
@@ -89,7 +89,7 @@
               <span class="priority-track" aria-hidden="true">
                 <span class="priority-fill" [style.width.%]="p.percent" [style.background]="p.color"></span>
               </span>
-              <span class="priority-count">{{ p.count }}</span>
+              <span class="priority-count ds-mono">{{ p.count }}</span>
             </li>
           }
         </ul>
@@ -117,7 +117,7 @@
                 <span class="ds-sr-only">{{ t.priority | titlecase }} priority:</span>
                 <span class="attn-main">
                   <span class="attn-title">{{ t.title }}</span>
-                  <span class="attn-number">#{{ t.ticketNumber }}</span>
+                  <span class="attn-number ds-mono">#{{ t.ticketNumber }}</span>
                 </span>
                 @if (t.ticketStatus) {
                   <span class="attn-status">
@@ -131,7 +131,7 @@
                       <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                       <span class="ds-sr-only">Overdue, due</span>
                     }
-                    {{ t.dueDate | date: 'MMM d' }}
+                    <span class="ds-mono">{{ t.dueDate | date: 'MMM d' }}</span>
                   } @else {
                     <span class="ds-muted">No due date</span>
                   }

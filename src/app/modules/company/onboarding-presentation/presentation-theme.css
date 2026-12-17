@@ -1,0 +1,206 @@
+/* Editorial Keynote & Swiss architectural motion-graphics palette.
+   Replaces generic dark-glow surfaces with crisp matte paper stock,
+   Geoplan Blueprint Cobalt, matte charcoal ink, and calm sage-stone worlds. */
+.presentation-stage {
+  --ed-paper: #F5F4F0;
+  --ed-paper-alt: #ECEAE3;
+  --ed-cobalt: #0B4EA2;
+  --ed-cobalt-deep: #073572;
+  --ed-cobalt-tint: #E6EFFA;
+  --ed-ice: #EDF3FA;
+  --ed-sage: #ECF2EE;
+  --ed-sage-accent: #146347;
+  --ed-sage-tint: #D7E8DD;
+  --ed-ink: #10151C;
+  --ed-ink-soft: #1B232E;
+  --ed-ink-muted: #526071;
+  --ed-brass: #B57B1B;
+  --ed-brass-tint: #F8EED8;
+  --ed-white: #FFFFFF;
+  --ed-hairline: rgba(16, 21, 28, 0.11);
+  --ed-hairline-strong: rgba(16, 21, 28, 0.22);
+  --ed-hairline-light: rgba(255, 255, 255, 0.18);
+  --ed-hairline-light-strong: rgba(255, 255, 255, 0.34);
+  --ed-on-dark: #F7F9FC;
+  --ed-on-dark-muted: rgba(247, 249, 252, 0.74);
+  --ed-shadow-soft: 0 14px 36px rgba(16, 21, 28, 0.1);
+
+  --background: #F5F4F0;
+  --page: #F5F4F0;
+  --surface: #FFFFFF;
+  --popover: #FFFFFF;
+  --raised: #FFFFFF;
+  --subtle: #ECEAE3;
+  --hover: #E7ECF3;
+  --selected: #E6EFFA;
+  --border: rgba(16, 21, 28, 0.13);
+  --border-strong: rgba(16, 21, 28, 0.24);
+  --divider: rgba(16, 21, 28, 0.11);
+  --input: rgba(16, 21, 28, 0.24);
+
+  --foreground: #10151C;
+  --text-heading: #10151C;
+  --text-body: #2C3947;
+  --text-muted: #556475;
+  --text-faint: #7E8C9C;
+
+  --primary: #0B4EA2;
+  --primary-hover: #073572;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E6EFFA;
+  --secondary-foreground: #0B4EA2;
+  --accent: #0B4EA2;
+  --accent-foreground: #FFFFFF;
+  --ring: #0B4EA2;
+
+  --muted-info: #E6EFFA;
+  --muted-info-foreground: #0B4EA2;
+  --muted-success: #D9EFE3;
+  --muted-success-foreground: #146347;
+  --muted-warning: #F8EED8;
+  --muted-warning-foreground: #8C5808;
+  --muted-destructive: #FDE5E2;
+  --muted-destructive-foreground: #B62E2B;
+  --badge-neutral-bg: #E7E5DE;
+  --badge-neutral-fg: #2C3947;
+
+  /* Crisp matte light PrimeNG controls on editorial paper */
+  --p-inputtext-background: #FFFFFF;
+  --p-inputtext-color: #10151C;
+  --p-inputtext-placeholder-color: #6E7B8A;
+  --p-inputtext-border-color: rgba(16, 21, 28, 0.2);
+  --p-inputtext-hover-border-color: rgba(16, 21, 28, 0.4);
+  --p-inputtext-focus-border-color: #0B4EA2;
+  --p-textarea-background: #FFFFFF;
+  --p-textarea-color: #10151C;
+  --p-textarea-placeholder-color: #6E7B8A;
+  --p-textarea-border-color: rgba(16, 21, 28, 0.2);
+  --p-textarea-hover-border-color: rgba(16, 21, 28, 0.4);
+  --p-textarea-focus-border-color: #0B4EA2;
+  --p-checkbox-background: #FFFFFF;
+  --p-checkbox-border-color: rgba(16, 21, 28, 0.34);
+  --p-checkbox-hover-border-color: #0B4EA2;
+  --p-checkbox-checked-background: #0B4EA2;
+  --p-checkbox-checked-border-color: #0B4EA2;
+  --p-checkbox-icon-checked-color: #FFFFFF;
+}
+
+@keyframes ed-zoom-forward {
+  from { opacity: 0; clip-path: circle(14% at 50% 50%); transform: scale(0.91); }
+  to   { opacity: 1; clip-path: circle(140% at 50% 50%); transform: scale(1); }
+}
+
+@keyframes ed-zoom-backward {
+  from { opacity: 0; transform: scale(1.07); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ed-baseline-rise {
+  from { opacity: 0; transform: translateY(105%); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ed-rule-extend {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes ed-gentle-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ed-curtain-up {
+  from { opacity: 0; clip-path: circle(18% at 50% 45%); transform: scale(1.06); }
+  to   { opacity: 1; clip-path: circle(100% at 50% 50%); transform: scale(1); }
+}
+
+@keyframes ed-seal-pop {
+  from { opacity: 0; transform: scale(0.5); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Concentric crisp sonar wave transition + radial zoom pulse (ZERO blur / ZERO neon) */
+@keyframes ed-sonar-out {
+  0%   { transform: translate(-50%, -50%) scale(0.06); opacity: 0; }
+  14%  { opacity: 0.78; }
+  100% { transform: translate(-50%, -50%) scale(2.55); opacity: 0; }
+}
+
+@keyframes ed-sonar-in {
+  0%   { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+  22%  { opacity: 0.62; }
+  100% { transform: translate(-50%, -50%) scale(0.08); opacity: 0; }
+}
+
+@keyframes ed-sonar-iris-out {
+  0%   { transform: translate(-50%, -50%) scale(0.05); opacity: 0.24; }
+  100% { transform: translate(-50%, -50%) scale(2.3); opacity: 0; }
+}
+
+@keyframes ed-sonar-iris-in {
+  0%   { transform: translate(-50%, -50%) scale(2.0); opacity: 0.16; }
+  100% { transform: translate(-50%, -50%) scale(0.05); opacity: 0; }
+}
+
+@keyframes cam-sonar-ping {
+  0%   { transform: translate(-50%, -50%) scale(0.28); opacity: 0.72; }
+  100% { transform: translate(-50%, -50%) scale(2.15); opacity: 0; }
+}
+
+.ed-sonar-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+  --sonar-stroke: var(--ed-cobalt);
+  --sonar-fill: var(--ed-cobalt-tint);
+}
+
+.ed-sonar-stage[data-tone='cobalt'],
+.ed-sonar-stage[data-tone='ink'] {
+  --sonar-stroke: var(--ed-white);
+  --sonar-fill: var(--ed-hairline-light);
+}
+
+.ed-sonar-stage[data-tone='sage'] {
+  --sonar-stroke: var(--ed-sage-accent);
+  --sonar-fill: var(--ed-sage-tint);
+}
+
+.ed-sonar-iris,
+.ed-sonar-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 68vmax;
+  height: 68vmax;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+
+.ed-sonar-iris {
+  background: var(--sonar-fill);
+}
+
+.ed-sonar-ring {
+  border: 2px solid var(--sonar-stroke);
+}
+
+.ed-sonar-ring--2 { border-width: 1.5px; }
+.ed-sonar-ring--3 { border-width: 1px; }
+
+.ed-sonar-stage--fwd .ed-sonar-iris   { animation: ed-sonar-iris-out 680ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both; }
+.ed-sonar-stage--fwd .ed-sonar-ring--1 { animation: ed-sonar-out 720ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both; }
+.ed-sonar-stage--fwd .ed-sonar-ring--2 { animation: ed-sonar-out 760ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both; }
+.ed-sonar-stage--fwd .ed-sonar-ring--3 { animation: ed-sonar-out 800ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both; }
+
+.ed-sonar-stage--bwd .ed-sonar-iris   { animation: ed-sonar-iris-in 640ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both; }
+.ed-sonar-stage--bwd .ed-sonar-ring--1 { animation: ed-sonar-in 680ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both; }
+.ed-sonar-stage--bwd .ed-sonar-ring--2 { animation: ed-sonar-in 720ms cubic-bezier(0.16, 1, 0.3, 1) 85ms both; }
+.ed-sonar-stage--bwd .ed-sonar-ring--3 { animation: ed-sonar-in 760ms cubic-bezier(0.16, 1, 0.3, 1) 170ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-sonar-stage { display: none; }
+}

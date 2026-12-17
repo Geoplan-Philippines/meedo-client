@@ -229,7 +229,7 @@
 .ed-curtain { animation: ed-curtain-up 680ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both; }
 
 /* Poster opening & sign-off */
-.ed-poster { display: flex; align-items: center; min-height: 62vh; }
+.ed-poster { display: flex; align-items: center; min-height: 62dvh; }
 .ed-poster-content { max-width: 52rem; }
 
 .ed-poster-title {

@@ -8,10 +8,8 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.25rem;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .actions-col {

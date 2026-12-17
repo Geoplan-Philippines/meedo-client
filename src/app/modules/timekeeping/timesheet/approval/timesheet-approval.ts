@@ -75,8 +75,9 @@ import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
   ],
   providers: [MessageService],
   templateUrl: './timesheet-approval.html',
-  styleUrl: './timesheet-approval.css',
+  styleUrls: ['../shared/timesheet-dialog.css', './timesheet-approval.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class TimesheetApproval {
   private readonly timesheetService = inject(TimesheetService);
@@ -122,6 +123,19 @@ export class TimesheetApproval {
   readonly showUnlockDialog = signal(false);
   readonly rejectReason = signal('');
   readonly unlockReason = signal('');
+
+  onEscape(): void {
+    if (this.editingEntry()) return;
+    if (this.taskPreviewContent()) {
+      this.taskPreviewContent.set(null);
+    } else if (this.showUnlockDialog()) {
+      if (!this.isUnlocking()) this.showUnlockDialog.set(false);
+    } else if (this.showRejectDialog()) {
+      if (!this.isRejecting()) this.showRejectDialog.set(false);
+    } else if (this.selectedEmployee()) {
+      this.selectedEmployee.set(null);
+    }
+  }
 
   readonly employeeFilter = this.list.searchInput;
   readonly projectFilter = computed(() => this.list.filters().project);

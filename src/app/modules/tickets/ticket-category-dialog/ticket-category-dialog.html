@@ -8,6 +8,7 @@
   [dismissableMask]="!isSaving()"
   appendTo="body"
   [style]="{ width: '440px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
   [header]="isEdit() ? 'Edit category' : 'New category'"
 >
   <form id="ticket-category-form" [formGroup]="form" (ngSubmit)="save()" class="category-form" novalidate>
@@ -18,7 +19,7 @@
     <div class="field">
       <div class="field-head">
         <label for="ticket-category-name" class="field-label">Name</label>
-        <span class="field-count" aria-hidden="true">{{ nameLength() }} / {{ nameMaxLength }}</span>
+        <span class="field-count ds-mono" aria-hidden="true">{{ nameLength() }} / {{ nameMaxLength }}</span>
       </div>
       <input
         id="ticket-category-name"
@@ -73,7 +74,7 @@
       </div>
       <small id="ticket-category-prefix-help" class="field-help">Added to the start of ticket titles, e.g. BUG becomes [BUG]</small>
       @if (prefix() && !form.controls.titlePrefix.invalid) {
-        <small class="field-help prefix-preview">New tickets: <span class="prefix-tag">[{{ prefix() }}]</span> Ticket title</small>
+        <small class="field-help prefix-preview">New tickets: <span class="prefix-tag ds-mono">[{{ prefix() }}]</span> Ticket title</small>
       }
       @if (isEdit() && form.controls.titlePrefix.dirty) {
         <small class="field-help">Existing ticket titles keep their current prefix.</small>
@@ -90,7 +91,7 @@
     <div class="field">
       <div class="field-head">
         <label for="ticket-category-description" class="field-label">Description <span class="field-optional">(optional)</span></label>
-        <span class="field-count" aria-hidden="true">{{ descriptionLength() }} / {{ descriptionMaxLength }}</span>
+        <span class="field-count ds-mono" aria-hidden="true">{{ descriptionLength() }} / {{ descriptionMaxLength }}</span>
       </div>
       <textarea
         id="ticket-category-description"

@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="My profile" subtitle="Manage your profile photo, personal info, password, and display preferences.">
+<app-page class="ds-touch" heading="My profile" subtitle="Manage your profile photo, personal info, password, and display preferences.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -197,13 +197,13 @@
           </div>
           <div class="profile-meta-item">
             <dt>Employee code</dt>
-            <dd class="ds-num">{{ p.employeeCode || '—' }}</dd>
+            <dd class="ds-mono">{{ p.employeeCode || '—' }}</dd>
           </div>
           <div class="profile-meta-item">
             <dt>Orientation</dt>
             <dd>
               @if (p.onboardingCompletedAt) {
-                Completed {{ p.onboardingCompletedAt | date: 'mediumDate' }}
+                Completed <span class="ds-mono">{{ p.onboardingCompletedAt | date: 'mediumDate' }}</span>
               } @else {
                 Not yet completed
               }

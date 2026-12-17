@@ -1,0 +1,119 @@
+<div class="day-view">
+  <div class="day-strip" role="group" aria-label="Day of the week">
+    @for (day of days(); track day.key) {
+      <button
+        type="button"
+        class="day-pill"
+        [class.day-pill--future]="day.isFuture"
+        [attr.aria-pressed]="day.key === selectedKey()"
+        [attr.aria-label]="dayAriaLabel(day)"
+        (click)="daySelected.emit(day.key)"
+      >
+        <span class="pill-weekday">{{ day.weekday }}</span>
+        <span class="pill-number">{{ day.dayNumber }}</span>
+        <span class="pill-total ds-mono">{{ hoursLabel(day.total) }}</span>
+        <span class="pill-marks" aria-hidden="true">
+          @if (day.isToday) { <span class="pill-mark pill-mark--today"></span> }
+          @if (day.workingFor) { <span class="pill-mark pill-mark--client"></span> }
+        </span>
+      </button>
+    }
+  </div>
+
+  @if (selectedDay(); as day) {
+    <header class="day-head">
+      <h2 class="day-title">{{ day.label }}</h2>
+      @if (day.workingFor; as client) {
+        <span class="day-client"><app-working-for-badge [workingFor]="client" /></span>
+      }
+      <span class="day-total ds-mono">{{ hoursLabel(day.total) }}</span>
+    </header>
+
+    <ul class="ds-rows" [attr.aria-label]="'Entries for ' + day.label" [attr.aria-busy]="loading()">
+      @for (entry of dayEntries(); track entry.id) {
+        <li class="entry" [class.entry--target]="entry.id === targetEntryId()">
+          @if (entry.canOpen) {
+            <button type="button" class="ds-row-btn" (click)="entryOpened.emit(entry)">
+              <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: entry }" />
+            </button>
+          } @else {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: entry }" />
+          }
+        </li>
+      }
+      @for (project of openProjects(); track project.id) {
+        <li>
+          <button type="button" class="ds-row-btn" (click)="projectOpened.emit(project.id)">
+            <span class="ds-row-top">
+              <span class="ds-row-title">{{ project.name }}</span>
+              <i class="pi pi-plus add-icon" aria-hidden="true"></i>
+            </span>
+            <span class="ds-row-meta">No hours yet. Tap to add.</span>
+          </button>
+        </li>
+      }
+      @if (!dayEntries().length && !openProjects().length) {
+        <li class="day-empty">
+          @if (loading()) {
+            Loading entries…
+          } @else if (day.isFuture) {
+            Hours can be logged from {{ day.label }} onward.
+          } @else {
+            No hours logged for {{ day.label }}.
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (selectedDay(); as day) {
+  <div class="action-bar ds-touch">
+    <button
+      pButton
+      type="button"
+      class="log-btn"
+      icon="pi pi-plus"
+      [label]="'Log hours for ' + day.weekday"
+      [disabled]="!canLog()"
+      (click)="logHours.emit(day.key)"
+    ></button>
+    @if (canSubmit()) {
+      <button
+        pButton
+        type="button"
+        class="submit-btn"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-send"
+        [label]="'Submit (' + draftCount() + ')'"
+        [attr.aria-label]="'Submit (' + draftCount() + ') drafts of this week for approval'"
+        [loading]="submitting()"
+        [disabled]="loading() || submitting()"
+        (click)="submitWeek.emit()"
+      ></button>
+    }
+  </div>
+}
+
+<ng-template #row let-entry>
+  <span class="ds-row-top">
+    <span class="ds-row-title">{{ entry.projectName }}</span>
+    <span class="entry-hours ds-mono">{{ hoursLabel(entry.hours) }}</span>
+  </span>
+  <span class="ds-row-meta">
+    @if (entry.workOrder) { <span class="ds-mono">{{ entry.workOrder }}</span> }
+    @if (entry.ticketNumber !== null) { <span class="ds-mono">#{{ entry.ticketNumber }}</span> }
+    @if (entry.clientName) { <span class="entry-client">{{ entry.clientName }}</span> }
+    @if (workTypeLabel(entry.workType); as type) { <span class="chip">{{ type }}</span> }
+    @if (entry.isOvertime) { <span class="chip"><abbr title="Overtime">OT</abbr></span> }
+    @if (entry.isNightDifferential) { <span class="chip"><abbr title="Night differential">ND</abbr></span> }
+    <span class="status" [class]="'status--' + entry.status.toLowerCase()">{{ statusLabel(entry.status) }}</span>
+  </span>
+  @if (entry.task) {
+    <span class="entry-task" [class.entry-task--full]="!entry.canOpen">{{ entry.task }}</span>
+  }
+  @if (entry.status === 'REJECTED' && entry.rejectionReason) {
+    <span class="entry-rejection">Rejected: {{ entry.rejectionReason }}</span>
+  }
+</ng-template>

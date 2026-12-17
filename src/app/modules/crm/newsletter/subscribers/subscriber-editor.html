@@ -1,4 +1,4 @@
-<app-page [heading]="heading()" subtitle="Review and update this subscriber.">
+<app-page class="ds-touch" [heading]="heading()" subtitle="Review and update this subscriber.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/crm/newsletter/subscribers" class="hover:text-primary transition-colors">Subscribers</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -14,13 +14,13 @@
         [severity]="subscriber()?.status === 'UNSUBSCRIBED' ? 'danger' : 'success'"
       />
       @if (subscriber()?.createdAt) {
-        <span class="ds-muted">Subscribed {{ subscriber()?.createdAt | date: 'mediumDate' }}</span>
+        <span class="ds-muted">Subscribed <span class="ds-mono">{{ subscriber()?.createdAt | date: 'mediumDate' }}</span></span>
       }
       @if (subscriber()?.consentAt) {
-        <span class="ds-muted">Consent {{ subscriber()?.consentAt | date: 'mediumDate' }}</span>
+        <span class="ds-muted">Consent <span class="ds-mono">{{ subscriber()?.consentAt | date: 'mediumDate' }}</span></span>
       }
       @if (subscriber()?.unsubscribedAt) {
-        <span class="ds-muted">Unsubscribed {{ subscriber()?.unsubscribedAt | date: 'mediumDate' }}</span>
+        <span class="ds-muted">Unsubscribed <span class="ds-mono">{{ subscriber()?.unsubscribedAt | date: 'mediumDate' }}</span></span>
       }
     </div>
   }
