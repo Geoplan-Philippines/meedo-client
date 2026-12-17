@@ -29,3 +29,14 @@
 .team-member-row:last-child {
   border-bottom-color: transparent;
 }
+
+.team-chart-placeholder {
+  flex: 1;
+  min-height: 26rem;
+}
+
+.chart-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
