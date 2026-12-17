@@ -5,6 +5,7 @@ export const UNASSIGNED_CLIENT_ID = 'unassigned';
 export const workspaceLinks = {
   clientProjects: (clientId: string) => ['/clients', clientId],
   clientDeployments: (clientId: string) => ['/clients', clientId, 'deployments'],
+  clientIntakeLinks: (clientId: string) => ['/clients', clientId, 'intake-links'],
   project: (clientId: string, projectId: string) => ['/clients', clientId, 'projects', projectId],
   projectTickets: (clientId: string, projectId: string) => ['/clients', clientId, 'projects', projectId, 'tickets'],
 };

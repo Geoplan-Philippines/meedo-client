@@ -7,6 +7,7 @@ import { orgAdminGuard } from '../../core/auth/org-admin.guard';
  *   /clients                                        -> All Clients (Customers)
  *   /clients/:clientId                              -> Projects for one client
  *   /clients/:clientId/deployments                  -> Deployments for one client (owners and admins)
+ *   /clients/:clientId/intake-links                 -> Public intake links for one client (owners and admins)
  *   /clients/:clientId/projects/:projectId           -> Project detail in the Projects screen
  *   /clients/:clientId/projects/:projectId/tickets  -> Tickets (list/board) for one project
  */
@@ -32,6 +33,11 @@ export const clientsRoutes: Routes = [
     path: ':clientId/deployments',
     canActivate: [orgAdminGuard],
     loadComponent: () => import('./deployments/deployments').then((m) => m.ClientDeployments),
+  },
+  {
+    path: ':clientId/intake-links',
+    canActivate: [orgAdminGuard],
+    loadComponent: () => import('./intake-links/client-intake-links').then((m) => m.ClientIntakeLinks),
   },
   {
     path: ':clientId/projects/:projectId',

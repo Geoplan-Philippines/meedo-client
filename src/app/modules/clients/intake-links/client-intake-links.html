@@ -1,0 +1,8 @@
+<app-page class="ds-touch" [heading]="client()?.name ?? 'Intake links'" subtitle="Public pages where this client can send tickets without an account.">
+  <app-workspace-breadcrumb pageBreadcrumb [clientId]="clientId()" />
+  <app-client-tabs pageTabs [clientId]="clientId()" />
+
+  <p-button pageActions label="Create intake link" icon="pi pi-plus" (onClick)="panel.openCreate()" />
+
+  <app-intake-links-panel #panel [clientId]="clientId()" [isAdmin]="isAdmin()" />
+</app-page>

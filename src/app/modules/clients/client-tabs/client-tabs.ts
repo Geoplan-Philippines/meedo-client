@@ -4,8 +4,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { workspaceLinks } from '../models/workspace.model';
 
 /**
- * Projects | Deployments links on a client's pages. Deployments are managed by
- * owners and admins, so the bar only shows for them.
+ * Projects | Deployments | Intake links on a client's pages. Deployments and
+ * intake links are managed by owners and admins, so the bar only shows for them.
  */
 @Component({
   selector: 'app-client-tabs',
@@ -26,16 +26,27 @@ import { workspaceLinks } from '../models/workspace.model';
         routerLinkActive="client-tab--active"
         ariaCurrentWhenActive="page"
       >Deployments</a>
+      <a
+        class="client-tab"
+        [routerLink]="links.clientIntakeLinks(clientId())"
+        routerLinkActive="client-tab--active"
+        ariaCurrentWhenActive="page"
+      >Intake links</a>
     </nav>
   `,
   styles: `
     .client-tabs {
       display: flex;
       gap: 0.25rem;
+      overflow-x: auto;
       border-bottom: 1px solid var(--border);
     }
 
     .client-tab {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      min-height: 2.75rem;
       padding: 0.625rem 1rem;
       margin-bottom: -1px;
       border-bottom: 2px solid transparent;
@@ -43,6 +54,7 @@ import { workspaceLinks } from '../models/workspace.model';
       font-weight: 500;
       color: var(--text-muted);
       text-decoration: none;
+      white-space: nowrap;
     }
 
     .client-tab:hover {
