@@ -27,6 +27,7 @@ describe('MainLayout', () => {
   const isAdmin = signal(true);
   const unread = signal(0);
   const logout = vi.fn();
+  const loadStatus = vi.fn();
 
   const element = () => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement>(selector: string) => element().querySelector<T>(selector);
@@ -49,6 +50,7 @@ describe('MainLayout', () => {
     isAdmin.set(true);
     unread.set(0);
     logout.mockReset().mockResolvedValue(undefined);
+    loadStatus.mockReset().mockReturnValue(of(null));
     await TestBed.configureTestingModule({
       imports: [MainLayout],
       providers: [
@@ -59,7 +61,7 @@ describe('MainLayout', () => {
           useValue: { unread, latest: signal([]), toast: signal(null), toastOverflow: signal(0), connected: signal(true) },
         },
         { provide: PrefetchService, useValue: { register: () => () => undefined, prefetch: vi.fn() } },
-        { provide: OnboardingService, useValue: { status: signal(null), loadStatus: () => of(null) } },
+        { provide: OnboardingService, useValue: { status: signal(null), loadStatus } },
       ],
     }).compileComponents();
     layout = TestBed.inject(LayoutService);
@@ -67,6 +69,18 @@ describe('MainLayout', () => {
     fixture = TestBed.createComponent(MainLayout);
     fixture.detectChanges();
     await open('/timekeeping/attendance');
+  });
+
+  it.each([
+    { how: 'opens', type: 'navigate', expected: '/company/onboarding' },
+    { how: 'goes Back to', type: 'back_forward', expected: '/timekeeping/attendance' },
+  ])('shows $expected when someone who owes onboarding $how Meedo', async ({ type, expected }) => {
+    const entries = vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as PerformanceNavigationTiming]);
+    loadStatus.mockReturnValue(of({ shouldAutoLaunch: true }));
+    TestBed.createComponent(MainLayout).detectChanges();
+    await fixture.whenStable();
+    entries.mockRestore();
+    expect(router.url).toBe(expected);
   });
 
   it('swaps shells at the breakpoint with one bell each and without reloading the page', () => {
