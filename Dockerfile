@@ -9,6 +9,7 @@ RUN npm install
 FROM installer AS builder
 COPY . .
 ARG API_BASE_URL=https://meedo-v3-api-stg.geoplanph.com/api/v1
+ARG ONBOARDING_URL=
 RUN node scripts/configure-api-url.cjs "$API_BASE_URL"
 RUN npm run build
 
