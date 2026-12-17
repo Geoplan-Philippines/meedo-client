@@ -81,6 +81,8 @@ export class TicketThread {
   readonly activities = signal<TicketActivity[]>([]);
   readonly commentsTotal = signal(0);
   readonly activitiesTotal = signal(0);
+  /** Closed on every ticket, so the comments come first. */
+  readonly activityOpen = signal(false);
   readonly isLoading = signal(false);
   readonly isPostingComment = signal(false);
   readonly isPostingReply = signal(false);
@@ -162,6 +164,7 @@ export class TicketThread {
     const ticketId = this.ticketId();
     this.commentsPage = 1;
     this.activitiesPage = 1;
+    this.activityOpen.set(false);
     this.editingCommentId.set(null);
     // Save what was typed on the previous ticket before switching boxes over.
     this.draftAutosave.flush();

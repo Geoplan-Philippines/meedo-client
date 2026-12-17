@@ -115,6 +115,8 @@ describe('TicketThread', () => {
       comment: { id: 'comment', body: mentioned.body, mentions: [chester] }, createdAt: '2026-10-16' }];
     fixture.destroy();
     await create();
+    component.activityOpen.set(true);
+    await settle();
     const highlights = [...fixture.nativeElement.querySelectorAll('.mention')].map((element: Element) => element.textContent);
     expect(highlights).toEqual(['@Chester L. Maligaso', '@Chester L. Maligaso']);
     expect(fixture.nativeElement.querySelector('.c-text').textContent).toBe('hey @Chester L. Maligaso look');
@@ -317,9 +319,33 @@ describe('TicketThread', () => {
       ];
       fixture.destroy();
       await create();
+      component.activityOpen.set(true);
+      await settle();
       const lines = [...fixture.nativeElement.querySelectorAll('.activity-main')].map((item: Element) => item.textContent?.trim());
       expect(lines).toEqual(['Client created the ticket', 'Client replied', 'Client reopened this ticket']);
     });
+  });
+
+  it('hides only the activity until it is opened, and closes it again on another ticket', async () => {
+    activities = [{ id: 'a1', ticketId: 'ticket', actorMemberId: null, actor: null, type: 'CREATED', meta: null, createdAt: '2026-10-16' }];
+    fixture.destroy();
+    await create();
+    const toggle = () => fixture.nativeElement.querySelector('.activity-toggle') as HTMLButtonElement;
+    expect(toggle().textContent).toContain('Show activity (1)');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.nativeElement.querySelector('.activity-row')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.c-text').textContent).toContain('Original comment');
+    expect(box('Add a comment')).toBeTruthy();
+
+    toggle().click();
+    await settle();
+    expect(toggle().textContent).toContain('Hide activity (1)');
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelectorAll('.activity-row').length).toBe(1);
+
+    fixture.componentRef.setInput('ticketId', 'other-ticket');
+    await settle();
+    expect(fixture.nativeElement.querySelector('.activity-row')).toBeNull();
   });
 
   it('shows no client marking or switch on an internal ticket', () => {

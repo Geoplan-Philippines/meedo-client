@@ -1,6 +1,6 @@
 <section class="mt-8 border-t border-divider pt-5" aria-label="Comments and activity">
   <p-confirmDialog />
-  <h2 class="font-heading text-heading text-sm font-semibold mb-3">Comments &amp; Activity</h2>
+  <h2 class="font-heading text-heading text-sm font-semibold mb-3">Comments</h2>
 
   @if (isLoading()) {
     <div role="status" aria-label="Loading comments and activity" class="flex flex-col gap-2">
@@ -9,25 +9,34 @@
     </div>
   } @else {
     @if (activities().length) {
-      <ul class="flex flex-col gap-2 mb-4" aria-label="Activity timeline">
-        @for (activity of activities(); track activity.id) {
-          <li class="activity-row text-xs text-body">
-            <i class="pi pi-circle-fill text-primary activity-dot" aria-hidden="true"></i>
-            <div class="activity-main">
-              <span><strong class="text-heading font-medium">{{ actorName(activity) }}</strong> {{ activityLabel(activity) }}</span>
-              @if (activity.comment; as comment) {
-                <app-comment-body class="activity-excerpt" [body]="comment.body" [mentions]="comment.mentions" />
-              }
+      <button type="button" class="activity-toggle" [attr.aria-expanded]="activityOpen()"
+        [attr.aria-controls]="activityOpen() ? 'ticket-activity' : null" (click)="activityOpen.set(!activityOpen())">
+        <i class="pi" [class.pi-chevron-down]="activityOpen()" [class.pi-chevron-right]="!activityOpen()" aria-hidden="true"></i>
+        {{ activityOpen() ? 'Hide' : 'Show' }} activity ({{ activitiesTotal() }})
+      </button>
+      @if (activityOpen()) {
+        <div id="ticket-activity">
+          <ul class="flex flex-col gap-2 mb-4" aria-label="Activity timeline">
+            @for (activity of activities(); track activity.id) {
+              <li class="activity-row text-xs text-body">
+                <i class="pi pi-circle-fill text-primary activity-dot" aria-hidden="true"></i>
+                <div class="activity-main">
+                  <span><strong class="text-heading font-medium">{{ actorName(activity) }}</strong> {{ activityLabel(activity) }}</span>
+                  @if (activity.comment; as comment) {
+                    <app-comment-body class="activity-excerpt" [body]="comment.body" [mentions]="comment.mentions" />
+                  }
+                </div>
+                <span class="activity-time ds-mono text-muted">{{ activity.createdAt | date: 'MMM d, h:mm a' }}</span>
+              </li>
+            }
+          </ul>
+          @if (hasMoreActivity()) {
+            <div class="mb-4">
+              <button type="button" class="text-xs text-primary hover:underline" (click)="loadMoreActivity()" [disabled]="loadingMoreActivity()">
+                {{ loadingMoreActivity() ? 'Loading…' : 'Show older activity' }}
+              </button>
             </div>
-            <span class="activity-time ds-mono text-muted">{{ activity.createdAt | date: 'MMM d, h:mm a' }}</span>
-          </li>
-        }
-      </ul>
-      @if (hasMoreActivity()) {
-        <div class="mb-4">
-          <button type="button" class="text-xs text-primary hover:underline" (click)="loadMoreActivity()" [disabled]="loadingMoreActivity()">
-            {{ loadingMoreActivity() ? 'Loading…' : 'Show older activity' }}
-          </button>
+          }
         </div>
       }
     }

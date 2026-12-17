@@ -1,3 +1,26 @@
+.activity-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  margin: 0 0 0.75rem -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.activity-toggle:hover { background: var(--surface-hover); }
+.activity-toggle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.activity-toggle .pi { font-size: 0.625rem; }
+
 .activity-dot {
   font-size: 0.45rem;
 }
@@ -348,6 +371,8 @@
 
 /* ─── Phones: the composer docks to the bottom edge, above the tab bar ── */
 @media (max-width: 767.98px) {
+  .activity-toggle { min-height: 2.75rem; }
+
   .composer {
     position: sticky;
     bottom: 0;
