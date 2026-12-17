@@ -1,3 +1,8 @@
+import { TicketAttachmentItem } from './ticket-attachment.model';
+
+/** PUBLIC comments are shown to the client and emailed to them; INTERNAL ones never are. */
+export type TicketCommentVisibility = 'INTERNAL' | 'PUBLIC';
+
 export interface CommentAuthor {
   id: string;
   user: {
@@ -39,6 +44,11 @@ export interface TicketComment {
   body: string;
   mentions?: CommentMention[];
   canModify: boolean;
+  visibility?: TicketCommentVisibility;
+  /** Set only on comments the client wrote from the tracking page. */
+  externalAuthorName?: string | null;
+  externalAuthorEmail?: string | null;
+  attachments?: TicketAttachmentItem[] | null;
   createdAt: string;
   updatedAt: string;
   /** Present on top-level comments only (one level of nesting). */
@@ -54,6 +64,9 @@ export interface CommentPayload {
 export interface CreateCommentPayload extends CommentPayload {
   /** When set, posts the comment as a reply to this top-level comment. */
   parentId?: string;
+  /** Left out for internal comments, which is the server's default. */
+  visibility?: TicketCommentVisibility;
+  attachments?: TicketAttachmentItem[];
 }
 
 export type UpdateCommentPayload = CommentPayload;

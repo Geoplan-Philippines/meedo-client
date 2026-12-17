@@ -1,0 +1,95 @@
+<div class="client-switch">
+  <p-toggleswitch
+    inputId="ticket-client-facing"
+    [ngModel]="enabled()"
+    (ngModelChange)="enabled.set($event)"
+  />
+  <label for="ticket-client-facing">
+    <span class="switch-label">Client-facing ticket</span>
+    <span class="switch-hint">The client can follow it from a private link and reply.</span>
+  </label>
+</div>
+
+@if (enabled()) {
+  <div class="client-panel" [formGroup]="form" role="group" aria-label="Client requester">
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label" for="ticket-requester-name">Requester name</label>
+        <input
+          id="ticket-requester-name"
+          pInputText
+          formControlName="requesterName"
+          autocomplete="off"
+          aria-required="true"
+          [maxlength]="nameMaxLength"
+          [attr.aria-invalid]="hasError('requesterName')"
+          [attr.aria-describedby]="hasError('requesterName') ? 'ticket-requester-name-error' : null"
+        />
+        @if (hasError('requesterName')) {
+          <small id="ticket-requester-name-error" class="field-error">Enter the requester's name.</small>
+        }
+      </div>
+      <div class="field">
+        <label class="field-label" for="ticket-requester-email">Requester email</label>
+        <input
+          id="ticket-requester-email"
+          pInputText
+          type="email"
+          inputmode="email"
+          formControlName="requesterEmail"
+          autocomplete="off"
+          aria-required="true"
+          [maxlength]="emailMaxLength"
+          [attr.aria-invalid]="hasError('requesterEmail')"
+          [attr.aria-describedby]="hasError('requesterEmail') ? 'ticket-requester-email-error' : null"
+        />
+        @if (hasError('requesterEmail')) {
+          <small id="ticket-requester-email-error" class="field-error">Enter a full email address, like name&#64;company.com.</small>
+        }
+      </div>
+    </div>
+
+    @if (projectClient(); as client) {
+      <div class="field" data-testid="project-client">
+        <span class="field-label">Client</span>
+        <p class="locked-client">
+          <i class="pi pi-lock" aria-hidden="true"></i>
+          <span class="locked-name">{{ client.name }}</span>
+          <span class="locked-note">from the project</span>
+        </p>
+      </div>
+    } @else {
+      <div class="field">
+        <label class="field-label" for="ticket-client">Client</label>
+        <p-select
+          inputId="ticket-client"
+          [ngModel]="pickedClient()?.id ?? null"
+          [ngModelOptions]="{ standalone: true }"
+          [options]="clientOptions()"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Search clients"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="name"
+          [loading]="clients.loading()"
+          (onShow)="clients.open()"
+          (onFilter)="clients.search($event.filter)"
+          (onChange)="chooseClient($event.value)"
+          [emptyMessage]="clients.failed() ? 'Clients could not be loaded.' : 'No matching clients.'"
+          appendTo="body"
+          [fluid]="true"
+          [attr.aria-invalid]="showErrors() && !clientId()"
+        />
+        @if (showErrors() && !clientId()) {
+          <small class="field-error" role="alert">Choose the client this ticket is for.</small>
+        }
+      </div>
+    }
+
+    <div class="email-option">
+      <p-checkbox inputId="ticket-send-tracking" formControlName="sendTrackingEmail" [binary]="true" />
+      <label for="ticket-send-tracking">Send tracking link by email</label>
+    </div>
+  </div>
+}

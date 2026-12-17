@@ -34,7 +34,6 @@
 .section-meta {
   font-size: 0.75rem;
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -108,14 +107,12 @@
 .priority-count {
   font-weight: 600;
   color: var(--text-heading);
-  font-variant-numeric: tabular-nums;
 }
 
 .legend-pct {
   width: 3rem;
   text-align: right;
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ─── Priority distribution ────────────────────────────── */
@@ -196,7 +193,6 @@
   flex-shrink: 0;
   font-size: 0.75rem;
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .attn-status {
@@ -215,7 +211,6 @@
   width: 6rem;
   flex-shrink: 0;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .attn-due i { font-size: 0.75rem; }
@@ -287,10 +282,21 @@
   .overview-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 640px) {
-  .attn-status { display: none; }
-}
+/* Two lines per row: title first, then status, due date and people. */
+@media (max-width: 639.98px) {
+  .attention-row {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.625rem;
+    min-height: 3rem;
+  }
 
-@media (max-width: 520px) {
-  .avatar-stack { display: none; }
+  .attn-main { flex: 1 1 calc(100% - 2rem); }
+  .attn-title { flex: 1; }
+  .attn-status, .attn-due { font-size: 0.8125rem; color: var(--text-muted); }
+  .attn-status { margin-left: 1.125rem; }
+  .attn-due { width: auto; }
+  .attn-due--overdue { color: var(--muted-destructive-foreground); }
+
+  .avatar-stack { --avatar-size: 1.375rem; width: auto; margin-left: auto; }
+  .avatar-stack .avatar { width: var(--avatar-size); height: var(--avatar-size); font-size: 0.5625rem; }
 }

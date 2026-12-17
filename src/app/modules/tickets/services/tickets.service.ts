@@ -9,7 +9,10 @@ import {
   TicketFacets,
   TicketFacetsParams,
   TicketListParams,
+  TicketSource,
   TicketView,
+  TrackingEmailResult,
+  TrackingLinkState,
   UpdateTicketPayload,
 } from '../models/ticket.model';
 import { cacheContext } from '../../../core/http/api-cache';
@@ -24,6 +27,7 @@ export type TicketListFilters = {
   status: readonly string[];
   priority: readonly string[];
   team: readonly string[];
+  source: string;
 };
 
 /** Ticket list: newest first; tab, facets, search, sort and page live in the URL. */
@@ -32,7 +36,7 @@ export const TICKETS_LIST: ListStateConfig<TicketListFilters> = {
   sortField: 'createdAt',
   sortOrder: 'desc',
   sortFields: ['title', 'priority', 'dueDate', 'createdAt', 'ticketNumber'],
-  filters: { tab: 'all', status: [], priority: [], team: [] },
+  filters: { tab: 'all', status: [], priority: [], team: [], source: 'all' },
 };
 
 const TICKET_VIEW_VALUES: readonly TicketView[] = ['all', 'open', 'closed'];
@@ -43,11 +47,17 @@ export function ticketView(tab: string): TicketView {
   return (TICKET_VIEW_VALUES as readonly string[]).includes(tab) ? (tab as TicketView) : 'all';
 }
 
+/** The source the URL filter asks for, or undefined for all tickets. */
+export function ticketSource(source: string): TicketSource | undefined {
+  return source === 'INTERNAL' || source === 'EXTERNAL' ? source : undefined;
+}
+
 /** The API query for a ticket list state, plus the page's scope (my tickets, one project). */
 export function ticketListParams(
   query: ListQuery<TicketListFilters>,
   scope: { assigneeId?: string; projectId?: string },
 ): TicketListParams {
+  const source = ticketSource(query.source);
   return {
     page: query.page,
     limit: query.limit,
@@ -58,6 +68,7 @@ export function ticketListParams(
     teamId: query.team.length ? [...query.team] : undefined,
     assigneeId: scope.assigneeId,
     projectId: scope.projectId,
+    ...(source ? { source } : {}),
     sortField: query.sortField,
     sortOrder: query.sortOrder,
   };
@@ -71,6 +82,7 @@ export function ticketFacetParams(params: TicketListParams): TicketFacetsParams 
     teamId: params.teamId,
     assigneeId: params.assigneeId,
     projectId: params.projectId,
+    ...(params.source ? { source: params.source } : {}),
   };
 }
 
@@ -94,6 +106,7 @@ export class TicketsService {
     if (params.categoryId) httpParams = httpParams.set('categoryId', params.categoryId);
     if (params.projectId) httpParams = httpParams.set('projectId', params.projectId);
     if (params.assigneeId) httpParams = httpParams.set('assigneeId', params.assigneeId);
+    if (params.source) httpParams = httpParams.set('source', params.source);
     if (params.includeArchived !== undefined) httpParams = httpParams.set('includeArchived', params.includeArchived);
     if (params.sortField) httpParams = httpParams.set('sortField', params.sortField);
     if (params.sortOrder) httpParams = httpParams.set('sortOrder', params.sortOrder);
@@ -115,6 +128,7 @@ export class TicketsService {
     if (params.categoryId) httpParams = httpParams.set('categoryId', params.categoryId);
     if (params.projectId) httpParams = httpParams.set('projectId', params.projectId);
     if (params.assigneeId) httpParams = httpParams.set('assigneeId', params.assigneeId);
+    if (params.source) httpParams = httpParams.set('source', params.source);
     if (params.includeArchived !== undefined) httpParams = httpParams.set('includeArchived', params.includeArchived);
 
     return this.http
@@ -147,6 +161,27 @@ export class TicketsService {
   updateTicket(id: string, payload: UpdateTicketPayload) {
     return this.http
       .patch<ApiResponse<Ticket>>(`${this.baseUrl}/${id}`, payload, { withCredentials: true })
+      .pipe(map(res => res.data));
+  }
+
+  /** Issues a new client tracking link, also after a revoke. The old URL stops working at once. */
+  rotateTrackingLink(ticketId: string) {
+    return this.http
+      .post<ApiResponse<TrackingLinkState>>(`${this.baseUrl}/${ticketId}/tracking-link/rotate`, {}, { withCredentials: true })
+      .pipe(map(res => res.data));
+  }
+
+  /** Closes the client's access to the ticket until a new link is issued. */
+  revokeTrackingLink(ticketId: string) {
+    return this.http
+      .delete<ApiResponse<TrackingLinkState>>(`${this.baseUrl}/${ticketId}/tracking-link`, { withCredentials: true })
+      .pipe(map(res => res.data));
+  }
+
+  /** Emails the current tracking link to the requester again. */
+  resendTrackingLink(ticketId: string) {
+    return this.http
+      .post<ApiResponse<TrackingEmailResult>>(`${this.baseUrl}/${ticketId}/tracking-link/resend`, {}, { withCredentials: true })
       .pipe(map(res => res.data));
   }
 }

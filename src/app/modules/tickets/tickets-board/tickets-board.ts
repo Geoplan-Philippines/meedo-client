@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TitleCasePipe } from '@angular/common';
+import { DOCUMENT, TitleCasePipe } from '@angular/common';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { MessageService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -11,6 +11,7 @@ import { Ticket, TicketFacets, TicketListParams } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
 import { extraAssigneeCount, safeStatusColor, visibleAssignees } from '../utils/ticket.utils';
 import { SlaBadge } from '../sla-badge/sla-badge';
+import { TicketSourceBadge } from '../ticket-source-badge/ticket-source-badge';
 import { clientDisplayName, projectDisplayName } from '../../../shared/utils/display-name.utils';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
@@ -25,6 +26,7 @@ interface ColumnPage { tickets: Ticket[]; page: number; more: boolean; loading: 
 const SYSTEM_ORDER = ['Backlog', 'Todo', 'In Progress', 'In Review', 'Done', 'Canceled'];
 const EMPTY_PAGE: ColumnPage = { tickets: [], page: 0, more: false, loading: false, error: false };
 export const columnKey = (id: string | null) => id ?? 'no-status';
+const PHONE_QUERY = '(max-width: 767.98px), (hover: none)';
 
 export function buildColumns(statuses: Status[], facets: TicketFacets | null, selected: string[] = []): BoardColumn[] {
   const counts = new Map(facets?.statuses.map(entry => [entry.ticketStatusId, entry.count]));
@@ -48,7 +50,7 @@ export function columnRequest(filters: TicketListParams, id: string | null, page
 
 @Component({
   selector: 'app-tickets-board',
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, TitleCasePipe, SkeletonModule, ButtonModule, AvatarModule, SlaBadge, EmptyState, ListPaginator],
+  imports: [CdkDrag, CdkDropList, CdkDropListGroup, TitleCasePipe, SkeletonModule, ButtonModule, AvatarModule, SlaBadge, TicketSourceBadge, EmptyState, ListPaginator],
   templateUrl: './tickets-board.html',
   styleUrl: './tickets-board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +71,17 @@ export class TicketsBoard {
   readonly failed = signal(false);
   readonly columns = computed(() => buildColumns(this.statuses(), this.facets(), this.filters().ticketStatusId));
   readonly moveStatuses = computed(() => this.statuses().filter(status => !status.isArchived));
+  /** Phones show one column at a time, picked from the status pills; null until a pill is tapped. */
+  readonly selectedColumnKey = signal<string | null>(null);
+  /** The picked column, or the first one when nothing is picked or the picked column is gone. */
+  readonly activeMobileColumnKey = computed(() => {
+    const keys = this.columns().map(column => columnKey(column.id));
+    const selected = this.selectedColumnKey();
+    return selected !== null && keys.includes(selected) ? selected : keys[0] ?? null;
+  });
+  /** Dragging is off on phones: there is no second column to drop on, and it would block scrolling by touch. */
+  readonly isPhone = signal(false);
+  readonly columnKey = columnKey;
   private generation = 0;
   readonly avatars = visibleAssignees;
   readonly extraAvatars = extraAssigneeCount;
@@ -77,6 +90,14 @@ export class TicketsBoard {
   readonly clientName = clientDisplayName;
 
   constructor() {
+    const query = inject(DOCUMENT).defaultView?.matchMedia?.(PHONE_QUERY);
+    if (query) {
+      const update = () => this.isPhone.set(query.matches);
+      update();
+      query.addEventListener('change', update);
+      this.destroyRef.onDestroy(() => query.removeEventListener('change', update));
+    }
+
     effect(() => {
       this.statuses(); this.filters(); this.revision();
       untracked(() => this.reload());
@@ -86,8 +107,8 @@ export class TicketsBoard {
   reload(): void {
     const generation = ++this.generation;
     this.pages.set({}); this.facets.set(null); this.loading.set(true); this.failed.set(false);
-    const { view, search, teamId, categoryId, projectId, assigneeId, includeArchived, priority } = this.filters();
-    this.service.getFacets({ view, search, teamId, categoryId, projectId, assigneeId, includeArchived, priority })
+    const { view, search, teamId, categoryId, projectId, assigneeId, includeArchived, priority, source } = this.filters();
+    this.service.getFacets({ view, search, teamId, categoryId, projectId, assigneeId, includeArchived, priority, ...(source ? { source } : {}) })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: facets => {
           if (generation !== this.generation) return;
@@ -99,6 +120,21 @@ export class TicketsBoard {
           this.loading.set(false); this.failed.set(true);
         },
       });
+  }
+
+  selectMobileColumn(id: string | null): void { this.selectedColumnKey.set(columnKey(id)); }
+
+  /** Arrow, Home and End keys move along the status pills, as in any tab list. */
+  onPillKeydown(event: KeyboardEvent, index: number): void {
+    const columns = this.columns(), last = columns.length - 1;
+    const next = event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+      : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+      : event.key === 'Home' ? 0 : event.key === 'End' ? last : null;
+    if (next === null) return;
+    event.preventDefault();
+    this.selectMobileColumn(columns[next].id);
+    const pill = (event.currentTarget as HTMLElement).parentElement?.children[next] as HTMLElement | undefined;
+    pill?.focus();
   }
 
   page(id: string | null): ColumnPage { return this.pages()[columnKey(id)] ?? EMPTY_PAGE; }

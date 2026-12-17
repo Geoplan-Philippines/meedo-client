@@ -33,6 +33,10 @@
   .cat-search input { font-size: 0.8125rem; }
 }
 
+@media (max-width: 767.98px) {
+  :host { width: 100%; }
+}
+
 /* The field has no box of its own, so the rule under it shows focus. */
 .cat-search:focus-within {
   border-bottom-color: var(--color-ring);
@@ -96,7 +100,7 @@
 
 .cat-prefix {
   flex-shrink: 0;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.6875rem;
   color: var(--color-muted);
 }
@@ -152,4 +156,9 @@
 @media (prefers-reduced-motion: reduce) {
   .cat-option,
   .cat-create { transition: none; }
+}
+
+@media (max-width: 767.98px) {
+  .cat-list { max-height: 45dvh; }
+  .cat-option, .cat-create { min-height: 2.75rem; font-size: 0.9375rem; }
 }

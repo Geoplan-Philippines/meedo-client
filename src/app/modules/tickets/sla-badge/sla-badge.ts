@@ -33,7 +33,7 @@ type BadgeTarget = 'summary' | 'response' | 'resolution';
         <span>{{ label() }}</span>
       </span>
       @if (target() !== 'summary') {
-        <span class="sla-badge__due">due {{ shown.target.dueAt | date: 'MMM d, h:mm a' }}</span>
+        <span class="sla-badge__due ds-mono">due {{ shown.target.dueAt | date: 'MMM d, h:mm a' }}</span>
       }
     }
   `,
