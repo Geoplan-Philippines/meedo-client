@@ -332,6 +332,8 @@
    to the bottom edge. */
 ::ng-deep .detail-pop .p-popover-content { padding: 0; }
 
+.project-pick-wrap { width: 20rem; }
+
 .pick-list {
   list-style: none;
   margin: 0;
@@ -343,7 +345,7 @@
   font-family: var(--font-body);
 }
 
-.pick-list--scroll { max-height: 15rem; overflow-y: auto; }
+.pick-list--scroll { max-height: 19rem; overflow-y: auto; }
 
 .pick-opt {
   display: flex;
@@ -526,6 +528,7 @@
 
   .pick-list { min-width: 100%; }
   .pick-list--scroll { max-height: 45dvh; }
+  .project-pick-wrap { width: 100%; }
   .pick-opt,
   .pick-clear-btn { font-size: 0.9375rem; }
   .pick-selectall { width: 2.75rem; height: 2.75rem; }

@@ -347,45 +347,47 @@
   </p-popover>
 
   <p-popover #projectPop styleClass="detail-pop ds-pop-sheet" (onShow)="projectPicker.open()">
-    <div class="pick-search">
-      <p-iconfield class="pick-field">
-        <p-inputicon class="pi pi-search" />
-        <input pInputText type="search" pSize="small" placeholder="Search projects…" aria-label="Search projects" [value]="projectPicker.term()" (input)="projectPicker.search($any($event.target).value)" />
-      </p-iconfield>
+    <div class="project-pick-wrap">
+      <div class="pick-search">
+        <p-iconfield class="pick-field">
+          <p-inputicon class="pi pi-search" />
+          <input pInputText type="search" pSize="small" placeholder="Search projects…" aria-label="Search projects" [value]="projectPicker.term()" (input)="projectPicker.search($any($event.target).value)" />
+        </p-iconfield>
+      </div>
+      <ul class="pick-list pick-list--scroll" role="menu">
+        @if (ticket()?.projectId) {
+          <li>
+            <button class="pick-opt pick-clear" type="button" (click)="clearProject(); projectPop.hide()">
+              <i class="pi pi-times" aria-hidden="true"></i>
+              <span class="pick-label">Clear project</span>
+            </button>
+          </li>
+        }
+        @for (p of projectOptions(); track p.id) {
+          <li>
+            <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.projectId === p.id" (click)="setProject(p); projectPop.hide()">
+              <span class="pick-stack">
+                <span class="pick-label">{{ p.name }}</span>
+                <span class="pick-sub">{{ p.clientName || 'No client' }} · <span class="ds-mono">{{ p.workOrderNumber }}</span></span>
+              </span>
+              @if (p.isArchived) { <app-archived-tag /> }
+              @if (ticket()?.projectId === p.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
+            </button>
+          </li>
+        } @empty {
+          <li class="pick-empty">
+            @if (projectPicker.loading()) { Loading projects… }
+            @else if (projectPicker.failed()) { Could not load projects. }
+            @else { No projects }
+          </li>
+        }
+      </ul>
+      @if (projectPicker.hasMore()) {
+        <button type="button" class="pick-opt pick-more" [disabled]="projectPicker.loading()" (click)="projectPicker.loadMore()">
+          Show more ({{ projectPicker.items().length }} of {{ projectPicker.total() }})
+        </button>
+      }
     </div>
-    <ul class="pick-list pick-list--scroll" role="menu">
-      @if (ticket()?.projectId) {
-        <li>
-          <button class="pick-opt pick-clear" type="button" (click)="clearProject(); projectPop.hide()">
-            <i class="pi pi-times" aria-hidden="true"></i>
-            <span class="pick-label">Clear project</span>
-          </button>
-        </li>
-      }
-      @for (p of projectOptions(); track p.id) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.projectId === p.id" (click)="setProject(p); projectPop.hide()">
-            <span class="pick-stack">
-              <span class="pick-label">{{ p.name }}</span>
-              <span class="pick-sub">{{ p.clientName || 'No client' }} · <span class="ds-mono">{{ p.workOrderNumber }}</span></span>
-            </span>
-            @if (p.isArchived) { <app-archived-tag /> }
-            @if (ticket()?.projectId === p.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
-          </button>
-        </li>
-      } @empty {
-        <li class="pick-empty">
-          @if (projectPicker.loading()) { Loading projects… }
-          @else if (projectPicker.failed()) { Could not load projects. }
-          @else { No projects }
-        </li>
-      }
-    </ul>
-    @if (projectPicker.hasMore()) {
-      <button type="button" class="pick-opt pick-more" [disabled]="projectPicker.loading()" (click)="projectPicker.loadMore()">
-        Show more ({{ projectPicker.items().length }} of {{ projectPicker.total() }})
-      </button>
-    }
   </p-popover>
 
   <p-popover #categoryPop styleClass="detail-pop ds-pop-sheet" (onShow)="categoryMenu.reset()">
