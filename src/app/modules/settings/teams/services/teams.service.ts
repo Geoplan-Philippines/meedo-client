@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, forkJoin, of } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../../environments/environment.dev';
-import { CreateTeamPayload, Team, TeamMember, UpdateTeamDetailsPayload } from '../models/teams.model';
+import { CreateTeamPayload, Team, TeamMember, TeamParentChange, UpdateTeamDetailsPayload } from '../models/teams.model';
 import { ApiResponse } from '../../../../shared/interface/api-response.interface';
 import { PaginatedApiResponse } from '../../../../shared/interface/paginated-response.interface';
 import { PageQuery, toHttpParams } from '../../../../shared/data/page-query';
@@ -44,6 +44,21 @@ export class TeamsService {
     });
   }
 
+  /** Every team of the organization as one page, for the org chart. */
+  listAll(): Observable<PaginatedApiResponse<Team>> {
+    return this.list(TEAM_OPTIONS_QUERY).pipe(
+      switchMap((first) => {
+        const rest = Array.from({ length: Math.max(0, first.meta.lastPage - 1) }, (_, index) =>
+          this.list({ ...TEAM_OPTIONS_QUERY, page: index + 2 }),
+        );
+        if (rest.length === 0) return of(first);
+        return forkJoin(rest).pipe(
+          map((pages) => ({ ...first, data: [first, ...pages].flatMap((page) => page.data) })),
+        );
+      }),
+    );
+  }
+
   /**
    * The members assigned to one team, used to scope ticket assignees.
    * Backed by our own endpoint rather than Better Auth's `list-team-members`,
@@ -76,6 +91,13 @@ export class TeamsService {
       .patch<ApiResponse<Team>>(`${this.teamsUrl}/${teamId}`, payload, {
         withCredentials: true,
       })
+      .pipe(map((res) => res.data));
+  }
+
+  /** Save several org chart moves together; the server refuses all of them if one would form a loop. */
+  updateHierarchy(changes: readonly TeamParentChange[]): Observable<{ updated: number }> {
+    return this.http
+      .patch<ApiResponse<{ updated: number }>>(`${this.teamsUrl}/hierarchy`, { changes }, { withCredentials: true })
       .pipe(map((res) => res.data));
   }
 

@@ -34,6 +34,12 @@ export interface UpdateTeamDetailsPayload {
   sortOrder?: number;
 }
 
+/** One move in the org chart: the team and who it now reports to (`null` = top-level). */
+export interface TeamParentChange {
+  teamId: string;
+  parentTeamId: string | null;
+}
+
 /** A team ↔ user link row, plus the linked user (from `settings/teams/:id/members`). */
 export interface TeamMember {
   id: string;
