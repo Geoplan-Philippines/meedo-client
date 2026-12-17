@@ -90,17 +90,11 @@
   background: var(--subtle);
 }
 
-.guide-icon-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius);
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  font-size: 0.875rem;
+/* Sits on the heading's line; no fill behind it. */
+.guide-icon {
   flex-shrink: 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
 }
 
 .guide-values-grid {
@@ -117,9 +111,6 @@
 }
 
 .guide-value-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.875rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--divider);
 }
@@ -215,6 +206,7 @@
 .guide-policy-row dd {
   margin: 0;
   color: var(--text-heading);
+  font-size: 0.8125rem;
   font-weight: 500;
   text-align: right;
 }

@@ -40,7 +40,7 @@ import { copyText } from './copy-text';
       margin: 0;
       padding: 0.75rem 1rem;
       overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: var(--font-mono);
       font-size: 0.8125rem;
       line-height: 1.5;
       white-space: pre-wrap;

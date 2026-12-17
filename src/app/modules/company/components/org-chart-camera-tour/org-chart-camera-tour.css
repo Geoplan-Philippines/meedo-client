@@ -93,19 +93,19 @@
 .cam-viewport {
   position: relative;
   width: 100%;
-  height: clamp(22rem, 58vh, 36rem);
+  height: clamp(22rem, 58dvh, 36rem);
   overflow: hidden;
   background: transparent;
 }
 
 .cam-stage--split .cam-viewport {
-  height: clamp(16rem, 34vh, 22rem);
+  height: clamp(16rem, 34dvh, 22rem);
   border-bottom: 1px solid var(--ed-hairline);
 }
 
 @media (min-width: 960px) {
   .cam-stage--split .cam-viewport {
-    height: clamp(25rem, 58vh, 35rem);
+    height: clamp(25rem, 58dvh, 35rem);
     border-bottom: 0;
     border-right: 1px solid var(--ed-hairline-strong);
   }

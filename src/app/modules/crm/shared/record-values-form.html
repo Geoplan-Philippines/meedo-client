@@ -1,4 +1,4 @@
-<form class="values-form" [formGroup]="form" (submit)="$event.preventDefault()">
+<form class="values-form ds-touch" [formGroup]="form" (submit)="$event.preventDefault()">
   @for (field of writable(); track field.key) {
     <div class="field">
       <label class="field-label" [for]="'field-' + field.key">

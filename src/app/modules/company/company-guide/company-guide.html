@@ -1,6 +1,6 @@
 <p-toast />
 
-<app-page heading="Company Guide" [subtitle]="pageSubtitle()">
+<app-page class="ds-touch" heading="Company Guide" [subtitle]="pageSubtitle()">
   <p-button
     pageActions
     [label]="presentationActionLabel()"
@@ -76,19 +76,15 @@
 
             @if (g.content.ceoMessage) {
               <article class="guide-letter">
-                <div class="flex items-start gap-3">
-                  <span class="guide-icon-box" aria-hidden="true">
-                    <i class="pi pi-comments"></i>
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <h3 class="text-base font-semibold text-heading m-0">Message from Leadership</h3>
-                    <p class="guide-prose mt-2.5 mb-0">{{ g.content.ceoMessage }}</p>
-                    <footer class="mt-4 pt-3 border-t border-divider">
-                      <p class="text-sm font-semibold text-heading m-0">{{ g.content.ceoName }}</p>
-                      <p class="text-xs text-muted m-0 mt-0.5">{{ g.content.ceoTitle }}</p>
-                    </footer>
-                  </div>
+                <div class="flex items-center gap-2">
+                  <i class="pi pi-comments guide-icon" aria-hidden="true"></i>
+                  <h3 class="text-base font-semibold text-heading m-0">Message from Leadership</h3>
                 </div>
+                <p class="guide-prose mt-2.5 mb-0">{{ g.content.ceoMessage }}</p>
+                <footer class="mt-4 pt-3 border-t border-divider">
+                  <p class="text-sm font-semibold text-heading m-0">{{ g.content.ceoName }}</p>
+                  <p class="text-xs text-muted m-0 mt-0.5">{{ g.content.ceoTitle }}</p>
+                </footer>
               </article>
             }
 
@@ -103,10 +99,8 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 @if (g.content.mission) {
                   <article class="guide-panel">
-                    <div class="flex items-center gap-2.5">
-                      <span class="guide-icon-box" aria-hidden="true">
-                        <i class="pi pi-compass"></i>
-                      </span>
+                    <div class="flex items-center gap-2">
+                      <i class="pi pi-compass guide-icon" aria-hidden="true"></i>
                       <h3 class="text-base font-semibold text-heading m-0">Mission</h3>
                     </div>
                     <p class="text-sm text-body leading-relaxed m-0 mt-3">{{ g.content.mission }}</p>
@@ -115,10 +109,8 @@
 
                 @if (g.content.vision) {
                   <article class="guide-panel">
-                    <div class="flex items-center gap-2.5">
-                      <span class="guide-icon-box" aria-hidden="true">
-                        <i class="pi pi-eye"></i>
-                      </span>
+                    <div class="flex items-center gap-2">
+                      <i class="pi pi-eye guide-icon" aria-hidden="true"></i>
                       <h3 class="text-base font-semibold text-heading m-0">Vision</h3>
                     </div>
                     <p class="text-sm text-body leading-relaxed m-0 mt-3">{{ g.content.vision }}</p>
@@ -133,13 +125,11 @@
                 <div class="guide-values-grid mt-3">
                   @for (val of g.content.coreValues; track val.id) {
                     <article class="guide-value-item">
-                      <span class="guide-icon-box" aria-hidden="true">
-                        <i [class]="iconClass(val.icon, 'pi-verified')"></i>
-                      </span>
-                      <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <i class="guide-icon" [class]="iconClass(val.icon, 'pi-verified')" aria-hidden="true"></i>
                         <h4 class="text-sm font-semibold text-heading m-0">{{ val.title }}</h4>
-                        <p class="text-sm text-body leading-relaxed m-0 mt-1">{{ val.description }}</p>
                       </div>
+                      <p class="text-sm text-body leading-relaxed m-0 mt-1">{{ val.description }}</p>
                     </article>
                   }
                 </div>
@@ -163,7 +153,7 @@
                       <h2 class="text-base font-semibold text-heading m-0">{{ g.me.name }}</h2>
                       @if (g.me.onboardingCompletedAt) {
                         <span class="guide-pill guide-pill--success">
-                          Orientation completed {{ g.me.onboardingCompletedAt | date: 'mediumDate' }}
+                          Orientation completed <span class="ds-mono">{{ g.me.onboardingCompletedAt | date: 'mediumDate' }}</span>
                         </span>
                       }
                     </div>
@@ -224,8 +214,8 @@
                         <p class="text-sm text-body m-0 mt-1">{{ team.description }}</p>
                       }
                     </div>
-                    <span class="guide-pill guide-pill--neutral ds-num">
-                      {{ team.memberCount }} {{ team.memberCount === 1 ? 'member' : 'members' }}
+                    <span class="guide-pill guide-pill--neutral">
+                      <span class="ds-mono">{{ team.memberCount }}</span> {{ team.memberCount === 1 ? 'member' : 'members' }}
                     </span>
                   </div>
 
@@ -272,7 +262,7 @@
                   @if (nonLeadMembers(team).length > 0) {
                     <div class="pt-4 border-t border-divider">
                       <h3 class="text-xs font-semibold text-heading m-0 mb-3">
-                        Team Members <span class="ds-num text-muted font-normal">({{ nonLeadMembers(team).length }})</span>
+                        Team Members <span class="ds-mono text-muted font-normal">({{ nonLeadMembers(team).length }})</span>
                       </h3>
                       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         @for (member of nonLeadMembers(team); track member.memberId) {
@@ -335,7 +325,7 @@
                       <span class="text-xs font-semibold text-heading">{{ dayShort(day.dayOfWeek) }}</span>
                       @if (day.isWorkingDay) {
                         @if (day.shift; as shift) {
-                          <span class="ds-num text-xs font-medium text-heading mt-1">
+                          <span class="ds-mono text-xs font-medium text-heading mt-1">
                             {{ shiftTime(shift.startTime) }} – {{ shiftTime(shift.endTime) }}
                           </span>
                           @if (shift.isFlexible) {
@@ -361,33 +351,33 @@
                   <dl class="guide-policy-dl">
                     <div class="guide-policy-row">
                       <dt>Standard Hours</dt>
-                      <dd class="ds-num">
+                      <dd class="ds-mono">
                         {{ policy.standardHoursPerDay }} hrs/day · {{ policy.standardHoursPerWeek }} hrs/week
                       </dd>
                     </div>
                     <div class="guide-policy-row">
                       <dt>Grace Period</dt>
-                      <dd class="ds-num">{{ policy.graceMinutes }} min</dd>
+                      <dd class="ds-mono">{{ policy.graceMinutes }} min</dd>
                     </div>
                     <div class="guide-policy-row">
                       <dt>Lunch Break</dt>
-                      <dd class="ds-num">
+                      <dd class="ds-mono">
                         {{ policy.lunchMinutes }} min ({{ policy.lunchIsPaid ? 'Paid' : 'Unpaid' }})
                       </dd>
                     </div>
                     <div class="guide-policy-row">
                       <dt>Overtime</dt>
-                      <dd class="ds-num">
+                      <dd class="ds-mono">
                         After {{ policy.overtimeAfterHoursPerDay }} hrs · {{ policy.overtimeMultiplier }}×
                       </dd>
                     </div>
                     <div class="guide-policy-row">
                       <dt>Rest Day Rate</dt>
-                      <dd class="ds-num">{{ policy.restDayMultiplier }}×</dd>
+                      <dd class="ds-mono">{{ policy.restDayMultiplier }}×</dd>
                     </div>
                     <div class="guide-policy-row">
                       <dt>Night Differential</dt>
-                      <dd class="ds-num">
+                      <dd class="ds-mono">
                         {{ policy.nightDifferentialMultiplier }}× ({{ shiftTime(policy.nightDifferentialStart) }} – {{ shiftTime(policy.nightDifferentialEnd) }})
                       </dd>
                     </div>
@@ -406,7 +396,7 @@
                     @for (holiday of g.attendanceSummary.upcomingHolidays; track holiday.id) {
                       <span class="guide-holiday-chip">
                         <i class="pi pi-calendar text-xs text-primary" aria-hidden="true"></i>
-                        <span class="ds-num font-medium text-heading">{{ holiday.date | date: 'MMM d' }}</span>
+                        <span class="ds-mono font-medium text-heading">{{ holiday.date | date: 'MMM d' }}</span>
                         <span class="text-body">{{ holiday.name }}</span>
                         <span class="text-muted text-[0.6875rem]">({{ holidayTypeLabel(holiday.type) }})</span>
                       </span>
@@ -431,10 +421,8 @@
                   @for (rule of g.content.rules; track rule.id) {
                     <article class="guide-panel flex flex-col gap-3">
                       <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <span class="guide-icon-box" aria-hidden="true">
-                            <i [class]="iconClass(rule.icon, 'pi-shield')"></i>
-                          </span>
+                        <div class="flex items-center gap-2 min-w-0">
+                          <i class="guide-icon" [class]="iconClass(rule.icon, 'pi-shield')" aria-hidden="true"></i>
                           <h3 class="text-base font-semibold text-heading m-0">{{ rule.title }}</h3>
                         </div>
                         @if (rule.category) {
@@ -472,10 +460,8 @@
                 @for (benefit of g.content.benefits; track benefit.id) {
                   <article class="guide-panel flex flex-col gap-3">
                     <div class="flex items-start justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="guide-icon-box" aria-hidden="true">
-                          <i [class]="iconClass(benefit.icon, 'pi-heart')"></i>
-                        </span>
+                      <div class="flex items-center gap-2 min-w-0">
+                        <i class="guide-icon" [class]="iconClass(benefit.icon, 'pi-heart')" aria-hidden="true"></i>
                         <h2 class="text-base font-semibold text-heading m-0">{{ benefit.title }}</h2>
                       </div>
                       @if (benefit.category) {
@@ -517,10 +503,8 @@
                 @for (item of g.content.walkthroughSteps; track item.id) {
                   <article class="guide-panel flex flex-col justify-between gap-4">
                     <div>
-                      <div class="flex items-center gap-2.5">
-                        <span class="guide-icon-box" aria-hidden="true">
-                          <i [class]="iconClass(item.icon, 'pi-compass')"></i>
-                        </span>
+                      <div class="flex items-center gap-2">
+                        <i class="guide-icon" [class]="iconClass(item.icon, 'pi-compass')" aria-hidden="true"></i>
                         <h2 class="text-base font-semibold text-heading m-0">{{ item.title }}</h2>
                       </div>
                       <p class="text-sm text-body leading-relaxed m-0 mt-2.5">{{ item.summary }}</p>

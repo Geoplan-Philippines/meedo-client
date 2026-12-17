@@ -1,4 +1,4 @@
-<app-page heading="Campaigns" subtitle="Prepare newsletter drafts. Sending is not available yet.">
+<app-page class="ds-touch" heading="Campaigns" subtitle="Prepare newsletter drafts. Sending is not available yet.">
   @if (isAdmin()) {
     <a pageActions pButton routerLink="new" icon="pi pi-plus" label="Create campaign"></a>
   }
@@ -80,7 +80,7 @@
               <td>
                 <p-tag [value]="campaign.status === 'DRAFT' ? 'Draft' : 'Archived'" [severity]="campaign.status === 'DRAFT' ? 'info' : 'secondary'" [rounded]="true" />
               </td>
-              <td class="ds-num">{{ campaign.updatedAt | date: 'mediumDate' }}</td>
+              <td class="ds-mono">{{ campaign.updatedAt | date: 'mediumDate' }}</td>
               <td class="actions">
                 <a class="row-link" [routerLink]="[campaign.id]">{{ isAdmin() && campaign.status === 'DRAFT' ? 'Edit' : 'View' }}</a>
                 @if (isAdmin()) {

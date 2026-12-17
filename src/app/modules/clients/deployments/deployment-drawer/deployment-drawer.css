@@ -1,5 +1,7 @@
-:host ::ng-deep .deployment-drawer {
+:host ::ng-deep .p-drawer.deployment-drawer {
   width: min(34rem, 100vw);
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
 }
 
 .drawer-state {
@@ -14,6 +16,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .block {
@@ -205,4 +208,15 @@
 .field-error {
   font-size: 0.75rem;
   color: var(--muted-destructive-foreground);
+}
+
+/* Font size comes from .ds-touch. */
+@media (max-width: 767.98px) {
+  .native-input {
+    min-height: 2.75rem;
+  }
+
+  .add-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
