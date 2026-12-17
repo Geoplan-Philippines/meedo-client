@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Navigation, provideRouter, Router } from '@angular/router';
 import { Confirmation, ConfirmationService } from 'primeng/api';
-import { of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -36,6 +36,7 @@ describe('TicketDetail department access', () => {
   let update: ReturnType<typeof vi.fn>;
   let admin: boolean;
   let tracking: Record<'rotateTrackingLink' | 'revokeTrackingLink' | 'resendTrackingLink', ReturnType<typeof vi.fn>>;
+  const queryParams = new BehaviorSubject(convertToParamMap({}));
   const emptyPage = { data: [], meta: { total: 0, page: 1, limit: 20, lastPage: 0 } };
   const directoryList = vi.fn(() => of(emptyPage));
   const projectSearch = vi.fn(() => of(emptyPage));
@@ -49,10 +50,13 @@ describe('TicketDetail department access', () => {
       revokeTrackingLink: vi.fn(() => of({ trackingToken: 'tok2', trackingRevokedAt: '2026-12-16', trackingUrl: null })),
       resendTrackingLink: vi.fn(() => of({ sent: true })),
     };
+    queryParams.next(convertToParamMap({}));
     directoryList.mockClear();
     projectSearch.mockClear();
     await TestBed.configureTestingModule({ imports: [TicketDetail], providers: [provideRouter([]), provideHttpClient(),
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: seed.id })), snapshot: {} } },
+      { provide: ActivatedRoute, useValue: {
+        paramMap: of(convertToParamMap({ id: seed.id })), queryParamMap: queryParams, snapshot: { queryParamMap: queryParams.value },
+      } },
       { provide: TicketsService, useValue: { getById: () => response, getAll: () => of({ data: [] }), updateTicket: update, ...tracking } },
       { provide: TicketDepartmentService, useValue: { load: () => of({ isAdmin: false, teams: [own] }) } },
       { provide: AuthService, useValue: { isAdmin: () => admin, organizationId: () => 'org', currentUser: () => ({ id: 'u' }) } },
@@ -110,6 +114,22 @@ describe('TicketDetail department access', () => {
       fixture.destroy();
     });
   }
+
+  it('links back to the list the ticket was opened from', async () => {
+    const fixture = TestBed.createComponent(TicketDetail);
+    response.next(seed);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const back = fixture.nativeElement.querySelector('.crumbs .crumb-link') as HTMLAnchorElement;
+    expect(back.textContent).toBe('Tickets');
+    expect(back.getAttribute('href')).toBe('/tickets');
+
+    queryParams.next(convertToParamMap({ from: 'my' }));
+    fixture.detectChanges();
+    expect(back.textContent).toBe('My tickets');
+    expect(back.getAttribute('href')).toBe('/tickets?assignee=me');
+    fixture.destroy();
+  });
 
   it('searches assignees within the ticket team on the server only when the picker opens', async () => {
     const fixture = TestBed.createComponent(TicketDetail);
