@@ -9,44 +9,6 @@
     } @else {
       <img ngSrc="/images/app-logo.png" alt="Meedo" class="sidebar-logo" width="455" height="148" priority />
     }
-
-    <div class="sidebar-utilities">
-      <app-notification-bell placement="sidebar" [collapsed]="layoutService.sidebarCollapsed()" />
-      <button
-        type="button"
-        class="chrome-btn"
-        [attr.aria-label]="themeService.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-        [attr.title]="themeService.isDark() ? 'Light theme' : 'Dark theme'"
-        (click)="themeService.toggle()"
-      >
-        <i [class]="'pi ' + (themeService.isDark() ? 'pi-sun' : 'pi-moon')" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="chrome-btn"
-        aria-controls="app-sidebar"
-        [attr.aria-expanded]="!layoutService.sidebarCollapsed()"
-        [attr.aria-label]="layoutService.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        [attr.title]="layoutService.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        (click)="layoutService.toggleSidebarCollapsed()"
-      >
-        <!-- PrimeIcons has no panel glyph, so the sidebar icon is drawn inline. -->
-        <svg
-          class="sidebar-toggle-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <path d="M9 3v18" />
-        </svg>
-      </button>
-    </div>
   </div>
 
   <nav class="sidebar-nav" aria-label="Main">

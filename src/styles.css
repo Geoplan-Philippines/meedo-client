@@ -285,6 +285,34 @@ button, input, textarea, select {
   font-family: var(--font-body);
 }
 
+/* Square icon button on the app chrome: desktop header and sidebar footer. */
+.chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+/* --hover is tuned for rows on the page and disappears on the chrome, so chrome mixes its own. */
+.chrome-btn:hover {
+  background: color-mix(in srgb, var(--text-heading) 6%, transparent);
+  color: var(--text-heading);
+}
+
+.chrome-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
+}
+
 .main-container {
   @apply px-4 mx-auto max-w-7xl w-full;
 }
