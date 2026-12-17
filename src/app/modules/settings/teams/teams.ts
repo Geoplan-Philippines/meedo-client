@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
-import { of, switchMap } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 
 import { TableModule } from 'primeng/table';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
@@ -13,6 +14,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -25,12 +27,17 @@ import { InputIconModule } from 'primeng/inputicon';
 import { MessageModule } from 'primeng/message';
 import { TEAMS_LIST, TeamsService } from './services/teams.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { LayoutService } from '../../../layout/layout.service';
 import { MemberDirectoryService, OrgMember } from '../../../core/members/member-directory.service';
 import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { pagedSearch } from '../../../shared/data/paged-search';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 import { Team, TeamMember, UpdateTeamDetailsPayload } from './models/teams.model';
+import { TeamChart } from './team-chart/team-chart';
+import { TeamChartStore } from './team-chart/team-chart-store';
+
+type TeamsView = 'list' | 'chart';
 
 @Component({
   selector: 'app-teams',
@@ -44,6 +51,8 @@ import { Team, TeamMember, UpdateTeamDetailsPayload } from './models/teams.model
     InputTextModule,
     TextareaModule,
     SelectModule,
+    SelectButtonModule,
+    TeamChart,
     ToggleSwitchModule,
     TooltipModule,
     SkeletonModule,
@@ -57,10 +66,13 @@ import { Team, TeamMember, UpdateTeamDetailsPayload } from './models/teams.model
     FormsModule,
     ReactiveFormsModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [ConfirmationService, MessageService, TeamChartStore],
   templateUrl: './teams.html',
   styleUrl: './teams.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:beforeunload)': 'beforeUnload($event)',
+  },
 })
 export class Teams {
   private readonly teamsService = inject(TeamsService);
@@ -69,6 +81,10 @@ export class Teams {
   private readonly messageService = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
+  private readonly layoutService = inject(LayoutService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly chart = inject(TeamChartStore);
 
   readonly list = injectListState(TEAMS_LIST);
   readonly teams = pagedList({
@@ -82,6 +98,20 @@ export class Teams {
   readonly isDeleting = signal(false);
   readonly selectedTeam = signal<Team | null>(null);
   readonly isAdmin = this.authService.isAdmin;
+
+  /** The chart is for arranging teams, so only admins get it, on screens with room to drag. */
+  readonly canUseChart = computed(() => this.isAdmin() && this.layoutService.isDesktop());
+  private readonly requestedView = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('view'))), {
+    initialValue: this.route.snapshot.queryParamMap.get('view'),
+  });
+  readonly view = computed<TeamsView>(() => (this.requestedView() === 'chart' && this.canUseChart() ? 'chart' : 'list'));
+  readonly viewOptions: { label: string; value: TeamsView; icon: string }[] = [
+    { label: 'List', value: 'list', icon: 'pi pi-list' },
+    { label: 'Chart', value: 'chart', icon: 'pi pi-sitemap' },
+  ];
+  readonly unsavedMoves = computed(() => this.chart.changes().length);
+  /** The chart has its own way to set the parent, saved with the other moves. */
+  readonly showParentField = computed(() => this.view() === 'list' || !this.isEditing());
 
   // Parent department picker options (loaded when Create/Edit dialog opens)
   readonly parentTeamSearch = pagedSearch<Team>({
@@ -139,6 +169,26 @@ export class Teams {
     this.list.clampToTotal(this.teams);
   }
 
+  setView(view: TeamsView): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: view === 'chart' ? 'chart' : null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Route guard: leaving the page drops chart moves that were not saved. */
+  confirmDiscardChanges(): boolean {
+    if (this.unsavedMoves() === 0) return true;
+    return window.confirm('You have unsaved org chart changes. Discard them and leave this page?');
+  }
+
+  beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.unsavedMoves() === 0) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
   onSearch(event: Event): void {
     this.list.setSearch((event.target as HTMLInputElement).value);
   }
@@ -153,14 +203,14 @@ export class Teams {
     return leads.map((lead) => lead.name || lead.email).join(', ');
   }
 
-  openCreateDialog(): void {
+  openCreateDialog(parent: Team | null = null): void {
     this.isEditing.set(false);
     this.selectedTeam.set(null);
-    this.currentParentTeam.set(null);
+    this.currentParentTeam.set(parent ? { id: parent.id, name: parent.name } : null);
     this.isSaving.set(false);
     this.teamForm.reset({
       name: '',
-      parentTeamId: null,
+      parentTeamId: parent?.id ?? null,
       sortOrder: 0,
       description: '',
       welcomeMessage: '',
@@ -214,7 +264,7 @@ export class Teams {
     const parentTeamId = formValue.parentTeamId ?? null;
 
     const metadataPayload: UpdateTeamDetailsPayload = {
-      parentTeamId,
+      ...(this.showParentField() ? { parentTeamId } : {}),
       description: trimmedDescription || null,
       welcomeMessage: trimmedWelcome || null,
       sortOrder,

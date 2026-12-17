@@ -14,6 +14,7 @@ export const settingsRoutes: Routes = [
   {
     path: 'teams',
     component: Teams,
+    canDeactivate: [(teams: Teams) => teams.confirmDiscardChanges()],
   },
   {
     path: 'categories',

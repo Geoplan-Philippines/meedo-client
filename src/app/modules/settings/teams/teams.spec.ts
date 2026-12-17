@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { MemberDirectoryService } from '../../../core/members/member-directory.service';
 import { Team, TeamMember } from './models/teams.model';
 import { TeamsService } from './services/teams.service';
+import { TeamChartStore } from './team-chart/team-chart-store';
 import { Teams } from './teams';
 
 const parentDept: Team = {
@@ -58,6 +59,7 @@ describe('Teams', () => {
 
   const teamsService = {
     list: vi.fn(),
+    listAll: vi.fn(),
     createTeam: vi.fn(),
     updateTeamDetails: vi.fn(),
     deleteTeam: vi.fn(),
@@ -72,8 +74,13 @@ describe('Teams', () => {
   };
 
   beforeEach(async () => {
+    // jsdom has no layout, so the chart's boxes never report a size.
+    vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     teamsService.list.mockReset().mockReturnValue(
       of({ data: [parentDept, childDept], meta: { total: 2, page: 1, limit: 25, lastPage: 1 } }),
+    );
+    teamsService.listAll.mockReset().mockReturnValue(
+      of({ data: [parentDept, childDept], meta: { total: 2, page: 1, limit: 50, lastPage: 1 } }),
     );
     teamsService.createTeam.mockReset().mockReturnValue(
       of({ id: 'team-new', name: 'Marketing', organizationId: 'org-1', createdAt: '2026-02-01', updatedAt: '2026-02-01' }),
@@ -143,6 +150,8 @@ describe('Teams', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it('displays parent departments and department heads in the teams table', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Operations');
@@ -211,5 +220,47 @@ describe('Teams', () => {
 
     component.removeMemberFromTeam(avMembers[0]);
     expect(teamsService.removeTeamMember).toHaveBeenCalledWith('team-av', 'u2');
+  });
+
+  describe('chart view', () => {
+    const openChart = async () => {
+      component.setView('chart');
+      await fixture.whenStable();
+    };
+
+    it('shows the list first, and no chart for members', async () => {
+      expect(component.view()).toBe('list');
+      (TestBed.inject(AuthService).isAdmin as unknown as WritableSignal<boolean>).set(false);
+      await openChart();
+      expect(component.view()).toBe('list');
+    });
+
+    it('leaves the parent out when details are edited from the chart', async () => {
+      await openChart();
+      expect(component.view()).toBe('chart');
+      component.openEditDialog(childDept);
+      component.saveTeam();
+      expect(teamsService.updateTeamDetails.mock.calls[0][1]).not.toHaveProperty('parentTeamId');
+    });
+
+    it('creates a team under the one it was started from', async () => {
+      await openChart();
+      component.openCreateDialog(parentDept);
+      component.teamForm.patchValue({ name: 'Marketing' });
+      component.saveTeam();
+      expect(teamsService.updateTeamDetails).toHaveBeenCalledWith('team-new', expect.objectContaining({ parentTeamId: 'team-ops' }));
+    });
+
+    it('asks before leaving with unsaved moves', async () => {
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      expect(component.confirmDiscardChanges()).toBe(true);
+      const store = fixture.debugElement.injector.get(TeamChartStore);
+      store.open();
+      await fixture.whenStable();
+      store.move('team-av', null);
+      expect(component.confirmDiscardChanges()).toBe(false);
+      expect(ask).toHaveBeenCalledTimes(1);
+      ask.mockRestore();
+    });
   });
 });
