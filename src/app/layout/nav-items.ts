@@ -4,7 +4,7 @@ import { MY_TICKETS_QUERY_PARAMS } from '../modules/tickets/tickets.constants';
 
 /**
  * Single source of truth for the app's navigation. The desktop sidebar and the
- * phone "More" sheet render the same sections; the top bar takes its title and
+ * phone "More" sheet render the same sections; the headers take their title and
  * the bottom tab bar its active tab from the same URL rules.
  */
 
@@ -153,32 +153,47 @@ export function resolveActiveLink(sections: readonly NavSection[], url: string):
   return longestMatch(navLinks(sections), url);
 }
 
+interface TitledRoute extends RouteMatch {
+  label: string;
+  /** The navigation section the page belongs to. */
+  section?: string;
+}
+
 /** Pages that are not in the navigation, or whose title differs from the link that lights for them. */
-const EXTRA_TITLES: readonly { route: string; label: string }[] = [
+const EXTRA_TITLES: readonly TitledRoute[] = [
   { route: '/notifications', label: 'Notifications' },
   { route: '/settings', label: 'Settings' },
   { route: '/settings/profile', label: 'My profile' },
-  { route: '/settings/organization', label: 'Organization' },
-  { route: '/settings/projects', label: 'Projects' },
-  { route: '/settings/categories', label: 'Ticket categories' },
-  { route: '/settings/statuses', label: 'Statuses' },
-  { route: '/settings/attendance', label: 'Attendance settings' },
-  { route: '/settings/onboarding', label: 'Staff onboarding' },
-  { route: '/settings/audit-log', label: 'Audit log' },
-  { route: '/settings/website/lead-fields', label: 'Lead fields' },
-  { route: '/settings/website/subscriber-fields', label: 'Subscriber fields' },
-  { route: '/settings/website/integration-key', label: 'Integration key' },
-  { route: '/settings/website/webhooks', label: 'Webhooks' },
+  { route: '/settings/organization', label: 'Organization', section: 'Settings' },
+  { route: '/settings/projects', label: 'Projects', section: 'Workspace' },
+  { route: '/settings/categories', label: 'Ticket categories', section: 'Settings' },
+  { route: '/settings/statuses', label: 'Statuses', section: 'Settings' },
+  { route: '/settings/attendance', label: 'Attendance settings', section: 'Settings' },
+  { route: '/settings/onboarding', label: 'Staff onboarding', section: 'Settings' },
+  { route: '/settings/audit-log', label: 'Audit log', section: 'Settings' },
+  { route: '/settings/website/lead-fields', label: 'Lead fields', section: 'Settings' },
+  { route: '/settings/website/subscriber-fields', label: 'Subscriber fields', section: 'Settings' },
+  { route: '/settings/website/integration-key', label: 'Integration key', section: 'Settings' },
+  { route: '/settings/website/webhooks', label: 'Webhooks', section: 'Settings' },
 ];
 
-const TITLED_ROUTES: readonly (RouteMatch & { label: string })[] = [
+const TITLED_ROUTES: readonly TitledRoute[] = [
   ...EXTRA_TITLES,
-  ...navLinks(buildNavSections(true)),
+  ...buildNavSections(true).flatMap((section) =>
+    navLinks([section]).map((link) => ({ ...link, section: section.title })),
+  ),
 ];
 
 /** Short page title for the phone top bar. Role-independent: route guards decide who gets there. */
 export function resolveRouteTitle(url: string): string {
   return longestMatch(TITLED_ROUTES, url)?.label ?? 'Meedo';
+}
+
+/** The page title and its section for the desktop header. A section named like its page is left out. */
+export function resolveRouteTrail(url: string): { section: string | null; title: string } {
+  const match = longestMatch(TITLED_ROUTES, url);
+  const title = match?.label ?? 'Meedo';
+  return { section: match?.section && match.section !== title ? match.section : null, title };
 }
 
 export type MobileTab = 'clock' | 'timesheet' | 'tickets' | 'alerts' | 'more';
