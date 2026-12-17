@@ -52,4 +52,26 @@ describe('ClientTypeahead', () => {
     fixture.componentInstance.results.refresh(); await pause(); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
   });
+
+  it('closes on Escape without bubbling and closes on outside click', async () => {
+    const fixture = TestBed.createComponent(ClientTypeahead);
+    fixture.detectChanges();
+    fixture.componentInstance.show();
+    await pause();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.open()).toBe(true);
+
+    const parentEscape = vi.fn();
+    fixture.nativeElement.addEventListener('keydown', parentEscape);
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(parentEscape).not.toHaveBeenCalled();
+
+    fixture.componentInstance.show();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.open()).toBe(true);
+    document.body.click();
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
 });

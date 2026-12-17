@@ -1,4 +1,4 @@
-<app-page heading="Weekly schedules" subtitle="A schedule maps a shift to each weekday. The default applies to anyone without a team or personal override.">
+<app-page class="ds-touch" heading="Weekly schedules" subtitle="A schedule maps a shift to each weekday. The default applies to anyone without a team or personal override.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -60,7 +60,7 @@
                       [class.text-body]="!dot.working"
                       [class.border-border]="!dot.working"
                       [style.background-color]="dot.working ? (dot.color ?? 'var(--primary)') : 'transparent'"
-                      [style.color]="dot.working ? '#fff' : null"
+                      [style.color]="dot.working ? 'var(--primary-foreground)' : null"
                       [style.border-color]="dot.working ? 'transparent' : null"
                       [pTooltip]="dot.short + (dot.working ? ' · working' : ' · rest')"
                       tooltipPosition="top"
@@ -137,7 +137,8 @@
   [draggable]="false"
   [resizable]="false"
   [closable]="!isSaving()"
-  [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '90vh' }"
+  [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '85dvh' }"
+  styleClass="ds-sheet ds-touch"
   [header]="dialogMode() === 'create' ? 'New schedule' : 'Rename schedule'"
 >
   <form id="schedule-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
@@ -179,6 +180,7 @@
   [resizable]="false"
   [closable]="!isDeleting()"
   [style]="{ width: '440px', maxWidth: '95vw' }"
+  styleClass="ds-sheet ds-touch"
   header="Delete schedule"
 >
   <div class="flex flex-col gap-3 text-sm text-body">

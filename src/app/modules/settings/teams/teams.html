@@ -1,7 +1,7 @@
 <p-toast />
 <p-confirmDialog />
 
-<app-page heading="Teams" subtitle="Departments, reporting hierarchy, and ticket queues.">
+<app-page class="ds-touch" heading="Teams" subtitle="Departments, reporting hierarchy, and ticket queues.">
   @if (isAdmin()) {
     <p-button pageActions label="New team" icon="pi pi-plus" (onClick)="openCreateDialog()" />
   }
@@ -78,8 +78,8 @@
                 <span class="text-muted">—</span>
               }
             </td>
-            <td class="ds-num">{{ team.memberCount ?? 0 }}</td>
-            <td class="hide-md text-muted ds-num">{{ team.createdAt | date: 'mediumDate' }}</td>
+            <td class="ds-mono">{{ team.memberCount ?? 0 }}</td>
+            <td class="hide-md text-muted ds-mono">{{ team.createdAt | date: 'mediumDate' }}</td>
             @if (isAdmin()) {
               <td class="text-right">
                 <div class="inline-flex gap-1">
@@ -153,7 +153,8 @@
   [resizable]="false"
   [closable]="!isSaving()"
   [closeOnEscape]="!isSaving()"
-  [style]="{ width: '540px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '540px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <form id="team-form" [formGroup]="teamForm" (ngSubmit)="saveTeam()" class="flex flex-col gap-4 pt-2" novalidate>
     <div class="flex flex-col gap-1.5">
@@ -259,7 +260,8 @@
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
-  [style]="{ width: '600px', maxWidth: 'calc(100vw - 2rem)' }"
+  [style]="{ width: '600px', maxWidth: '94vw' }"
+  styleClass="ds-sheet ds-touch"
 >
   <div class="flex flex-col gap-4 pt-1">
     <div class="team-add-row">

@@ -1,6 +1,7 @@
 <p-toast />
 
 <app-page
+  class="ds-touch"
   heading="Audit log"
   subtitle="A timestamped record of attendance and timesheet activity."
 >
@@ -183,7 +184,7 @@
             (keydown.space)="$event.preventDefault(); openPanel(entry)"
             style="cursor: pointer"
           >
-            <td class="text-sm text-muted whitespace-nowrap">
+            <td class="ds-mono text-sm text-muted whitespace-nowrap">
               {{ entry.createdAt | date:'MMM d, y, h:mm a' : '+0800' }}
             </td>
 
@@ -242,7 +243,7 @@
   [visible]="panelVisible()"
   (visibleChange)="panelVisible.set($event)"
   position="right"
-  [style]="{ width: '28rem' }"
+  styleClass="audit-drawer ds-touch"
 >
   <ng-template pTemplate="header">
     @if (selectedEntry()) {
@@ -264,7 +265,7 @@
       <dl class="audit-panel-meta">
         <div class="audit-panel-meta-row">
           <dt>When</dt>
-          <dd>{{ entry.createdAt | date:'MMMM d, y, h:mm:ss a' : '+0800' }} (PHT)</dd>
+          <dd class="ds-mono">{{ entry.createdAt | date:'MMMM d, y, h:mm:ss a' : '+0800' }} (PHT)</dd>
         </div>
 
         @if (entry.employee) {

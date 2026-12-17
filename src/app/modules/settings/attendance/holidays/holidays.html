@@ -1,4 +1,4 @@
-<app-page heading="Holidays" subtitle="The company holiday calendar. Recurring holidays repeat every year; the rest apply to their year only.">
+<app-page class="ds-touch" heading="Holidays" subtitle="The company holiday calendar. Recurring holidays repeat every year; the rest apply to their year only.">
   <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
     <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
     <span class="mx-2 opacity-60" aria-hidden="true">/</span>
@@ -21,7 +21,7 @@
   <!-- Year navigator -->
   <div class="flex items-center gap-2">
     <p-button icon="pi pi-chevron-left" severity="secondary" text rounded ariaLabel="Previous year" (onClick)="changeYear(-1)" [disabled]="isLoading()" />
-    <span class="text-lg font-semibold text-heading tabular-nums min-w-[4ch] text-center">{{ year() }}</span>
+    <span class="text-lg font-semibold text-heading ds-mono min-w-[4ch] text-center">{{ year() }}</span>
     <p-button icon="pi pi-chevron-right" severity="secondary" text rounded ariaLabel="Next year" (onClick)="changeYear(1)" [disabled]="isLoading()" />
     @if (!isLoading()) {
       <span class="ml-2 text-sm text-muted">{{ holidays.total() }} {{ holidays.total() === 1 ? 'holiday' : 'holidays' }}</span>
@@ -61,65 +61,67 @@
     </app-empty-state>
   } @else {
     <div>
-      <p-table
-        class="ds-table"
-        [value]="holidays.rows()"
-        [lazy]="true"
-        (onLazyLoad)="list.onLazyLoad($event)"
-        [sortField]="list.sortField()"
-        [sortOrder]="list.tableSortOrder()"
-        [loading]="holidays.loading()"
-        dataKey="id"
-        [rowHover]="true"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th scope="col" class="w-px whitespace-nowrap">Date</th>
-            <th scope="col">Holiday</th>
-            <th scope="col" class="hidden sm:table-cell">Type</th>
-            <th scope="col" class="hidden md:table-cell">Repeats</th>
-            <th scope="col" class="text-right"><span class="ds-sr-only">Actions</span></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-holiday>
-          <tr>
-            <td class="whitespace-nowrap">
-              <div class="flex flex-col leading-tight">
-                <span class="font-medium text-heading tabular-nums">{{ localDate(holiday.date) | date: 'MMM d' }}</span>
-                <span class="text-xs text-muted">{{ localDate(holiday.date) | date: 'EEEE' }}</span>
-              </div>
-            </td>
-            <td>
-              <div class="flex items-center gap-2">
-                <span class="text-heading">{{ holiday.name }}</span>
-                @if (holiday.isRecurring) {
-                  <i class="pi pi-refresh text-[11px] text-muted sm:hidden" pTooltip="Repeats yearly" role="img" aria-label="Repeats yearly"></i>
-                }
-              </div>
-            </td>
-            <td class="hidden sm:table-cell">
-              <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium" [class]="typeBadgeClass(holiday.type)">
-                {{ typeLabel(holiday.type) }}
-              </span>
-            </td>
-            <td class="hidden md:table-cell">
-              @if (holiday.isRecurring) {
-                <span class="inline-flex items-center gap-1 text-sm text-body">
-                  <i class="pi pi-refresh text-[11px]" aria-hidden="true"></i> Every year
+      <div class="ds-table-scroll">
+        <p-table
+          class="ds-table"
+          [value]="holidays.rows()"
+          [lazy]="true"
+          (onLazyLoad)="list.onLazyLoad($event)"
+          [sortField]="list.sortField()"
+          [sortOrder]="list.tableSortOrder()"
+          [loading]="holidays.loading()"
+          dataKey="id"
+          [rowHover]="true"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th scope="col" class="w-px whitespace-nowrap">Date</th>
+              <th scope="col">Holiday</th>
+              <th scope="col" class="hidden sm:table-cell">Type</th>
+              <th scope="col" class="hidden md:table-cell">Repeats</th>
+              <th scope="col" class="text-right"><span class="ds-sr-only">Actions</span></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-holiday>
+            <tr>
+              <td class="whitespace-nowrap">
+                <div class="flex flex-col leading-tight">
+                  <span class="font-medium text-heading ds-mono">{{ localDate(holiday.date) | date: 'MMM d' }}</span>
+                  <span class="text-xs text-muted">{{ localDate(holiday.date) | date: 'EEEE' }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <span class="text-heading">{{ holiday.name }}</span>
+                  @if (holiday.isRecurring) {
+                    <i class="pi pi-refresh text-[11px] text-muted sm:hidden" pTooltip="Repeats yearly" role="img" aria-label="Repeats yearly"></i>
+                  }
+                </div>
+              </td>
+              <td class="hidden sm:table-cell">
+                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium" [class]="typeBadgeClass(holiday.type)">
+                  {{ typeLabel(holiday.type) }}
                 </span>
-              } @else {
-                <span class="text-sm text-muted">Once</span>
-              }
-            </td>
-            <td class="text-right whitespace-nowrap">
-              <div class="inline-flex items-center gap-0.5">
-                <p-button icon="pi pi-pencil" severity="secondary" text rounded size="small" [ariaLabel]="'Edit ' + holiday.name" pTooltip="Edit" tooltipPosition="top" (onClick)="openEdit(holiday)" />
-                <p-button icon="pi pi-trash" severity="danger" text rounded size="small" [ariaLabel]="'Delete ' + holiday.name" pTooltip="Delete" tooltipPosition="top" (onClick)="askDelete(holiday)" />
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+              </td>
+              <td class="hidden md:table-cell">
+                @if (holiday.isRecurring) {
+                  <span class="inline-flex items-center gap-1 text-sm text-body">
+                    <i class="pi pi-refresh text-[11px]" aria-hidden="true"></i> Every year
+                  </span>
+                } @else {
+                  <span class="text-sm text-muted">Once</span>
+                }
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-0.5">
+                  <p-button icon="pi pi-pencil" severity="secondary" text rounded size="small" [ariaLabel]="'Edit ' + holiday.name" pTooltip="Edit" tooltipPosition="top" (onClick)="openEdit(holiday)" />
+                  <p-button icon="pi pi-trash" severity="danger" text rounded size="small" [ariaLabel]="'Delete ' + holiday.name" pTooltip="Delete" tooltipPosition="top" (onClick)="askDelete(holiday)" />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
       <app-list-paginator
         [total]="holidays.total()"
         [page]="list.page()"
@@ -137,7 +139,8 @@
   (visibleChange)="$event ? null : closeDialog()"
   [modal]="true" [draggable]="false" [resizable]="false"
   [closable]="!isSaving()"
-  [style]="{ width: '460px', maxWidth: '95vw', maxHeight: '90vh' }"
+  [style]="{ width: '460px', maxWidth: '95vw', maxHeight: '85dvh' }"
+  styleClass="ds-sheet ds-touch"
   [header]="dialogMode() === 'create' ? 'New holiday' : 'Edit holiday'"
 >
   <form id="holiday-form" [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
@@ -186,7 +189,8 @@
   (visibleChange)="$event ? null : closeImport()"
   [modal]="true" [draggable]="false" [resizable]="false"
   [closable]="!isImporting()"
-  [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '90vh' }"
+  [style]="{ width: '440px', maxWidth: '95vw', maxHeight: '85dvh' }"
+  styleClass="ds-sheet ds-touch"
   header="Import public holidays"
 >
   <form id="holiday-import-form" [formGroup]="importForm" (ngSubmit)="runImport()" class="flex flex-col gap-4" novalidate>
@@ -224,6 +228,7 @@
   [modal]="true" [draggable]="false" [resizable]="false"
   [closable]="!isClearing()"
   [style]="{ width: '440px', maxWidth: '95vw' }"
+  styleClass="ds-sheet ds-touch"
   [header]="'Clear ' + year() + ' holidays'"
 >
   <p class="text-sm text-body">
@@ -243,6 +248,7 @@
   [modal]="true" [draggable]="false" [resizable]="false"
   [closable]="!isDeleting()"
   [style]="{ width: '420px', maxWidth: '95vw' }"
+  styleClass="ds-sheet ds-touch"
   header="Delete holiday"
 >
   <p class="text-sm text-body">
