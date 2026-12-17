@@ -142,7 +142,7 @@ describe('TicketDetail department access', () => {
     fixture.componentInstance.projectPicker.open();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(directoryList).toHaveBeenCalledWith({ page: 1, limit: 20, sortField: 'name', sortOrder: 'asc', teamId: 'own' });
-    expect(projectSearch).toHaveBeenCalledWith({ page: 1, limit: 20 });
+    expect(projectSearch).toHaveBeenCalledWith({ page: 1, limit: 5 });
     fixture.destroy();
   });
 
