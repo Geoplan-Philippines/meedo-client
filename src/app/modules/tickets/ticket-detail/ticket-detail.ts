@@ -216,9 +216,12 @@ export class TicketDetail {
   readonly isOverdue = computed(() => {
     const ticket = this.ticket();
     if (!ticket?.dueDate) return false;
+    const statusId = ticket.ticketStatusId ?? ticket.ticketStatus?.id;
     const category =
       ticket.ticketStatus?.category ??
-      this.statuses().find((status) => status.id === (ticket.ticketStatusId ?? ticket.ticketStatus?.id))?.category;
+      this.statuses().find((status) => status.id === statusId)?.category;
+    // If a status is assigned but category is unresolvable (statuses still loading), suppress the warning.
+    if (statusId && category === undefined) return false;
     if (category === 'COMPLETED' || category === 'CANCELED') return false;
     return new Date(ticket.dueDate) < this.today;
   });
@@ -375,7 +378,7 @@ export class TicketDetail {
   setStatus(status: Status): void {
     this.applyPatch(
       { ticketStatusId: status.id },
-      { ticketStatusId: status.id, ticketStatus: { id: status.id, name: status.name, color: status.color } },
+      { ticketStatusId: status.id, ticketStatus: { id: status.id, name: status.name, color: status.color, category: status.category } },
     );
   }
 
