@@ -1,0 +1,113 @@
+.ticket-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+.number { color: var(--text-muted); }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  color: var(--text-heading);
+}
+
+.facts {
+  display: grid;
+  gap: 0.375rem 1.5rem;
+  margin-top: 1rem;
+  padding-block: 0.75rem;
+  font-size: 0.8125rem;
+  border-block: 1px solid var(--divider);
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.facts dt { color: var(--text-muted); }
+.facts dd {
+  min-width: 0;
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .facts { grid-template-columns: 1fr 1fr; }
+}
+.description {
+  display: block;
+  margin-top: 1rem;
+}
+
+.conversation > h2 { margin: 0.5rem 0 0.75rem; }
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+.comment.is-staff {
+  background: var(--page);
+  border-left: 2px solid var(--primary);
+}
+.comment-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.comment-top time {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.client-name, .staff-pill {
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.client-name { color: var(--text-heading); }
+.client-name .ds-muted { font-weight: 400; }
+.staff-pill {
+  padding: 0.125rem 0.5rem;
+  color: var(--primary-soft-foreground);
+  background: var(--primary-soft);
+  border-radius: var(--radius);
+}
+/* Replies are plain text; only the line breaks people typed are kept. */
+.comment-body {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty, .closed {
+  padding: 1rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+.composer { margin-top: 0.75rem; }
+.reopen-form { margin-top: 1rem; }
+.reopen-form .actions { margin-top: 0; }
+.deadline {
+  font-size: 0.875rem;
+  color: var(--text-heading);
+}

@@ -89,6 +89,16 @@ export const routes: Routes = [
       import('./modules/public/unsubscribe/unsubscribe').then((m) => m.UnsubscribePage),
   },
   {
+    path: 'support/:token',
+    loadComponent: () =>
+      import('./modules/public/support-intake/support-intake').then((m) => m.SupportIntakePage),
+  },
+  {
+    path: 'track/:token',
+    loadComponent: () =>
+      import('./modules/public/ticket-tracker/ticket-tracker').then((m) => m.TicketTrackerPage),
+  },
+  {
     path: 'privacy',
     loadComponent: () =>
       import('./modules/public/privacy/privacy').then((m) => m.PrivacyPage),

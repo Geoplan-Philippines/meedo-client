@@ -1,0 +1,265 @@
+@let page = state();
+@if (page.status === 'ready') {
+  <app-public-portal-header
+    [organization]="page.config.organization"
+    [clientName]="page.config.client.name"
+    [label]="page.config.label"
+  />
+}
+
+<main class="page">
+  @switch (page.status) {
+    @case ('loading') {
+      <div class="card stack" role="status">
+        <span class="ds-sr-only">Loading the support form…</span>
+        <p-skeleton width="12rem" height="1.5rem" />
+        <p-skeleton width="100%" height="2.5rem" />
+        <p-skeleton width="100%" height="2.5rem" />
+        <p-skeleton width="100%" height="8rem" />
+        <p-skeleton width="9rem" height="2.5rem" />
+      </div>
+    }
+    @case ('inactive') {
+      <section class="card notice">
+        <h1>Support link unavailable</h1>
+        <p>This support link is no longer active. Please contact your support representative for an updated link.</p>
+      </section>
+    }
+    @case ('error') {
+      <section class="card notice" role="alert">
+        <h1>Something went wrong</h1>
+        <p>{{ page.message }}</p>
+        <div class="actions">
+          <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-refresh" label="Try again" (click)="load()"></button>
+        </div>
+      </section>
+    }
+    @case ('ready') {
+      @let config = page.config;
+      @if (submitted(); as ticket) {
+        <section class="card stack" aria-labelledby="sent-heading">
+          <div>
+            <p class="sent-status"><span class="ds-dot ds-dot--success" aria-hidden="true"></span>Received</p>
+            <h1 #viewHeading id="sent-heading" tabindex="-1">Your request was sent</h1>
+          </div>
+
+          <p class="sent-ticket">
+            <span class="ds-mono">#{{ ticket.ticketNumber }}</span>
+            <span>{{ ticket.title }}</span>
+          </p>
+
+          @if (ticket.emailSent) {
+            <p>We sent a confirmation email to <strong>{{ ticket.requesterEmail }}</strong>. It has the tracking link below.</p>
+          } @else {
+            <p><strong>Save this tracking link to follow updates.</strong> We could not email it to you.</p>
+          }
+
+          <div>
+            <p class="link-label" id="tracking-link-label">Tracking link</p>
+            <div class="link-box">
+              <code class="ds-mono" aria-labelledby="tracking-link-label">{{ trackingUrl() }}</code>
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                [icon]="copyStatus() === 'copied' ? 'pi pi-check' : 'pi pi-copy'"
+                label="Copy link"
+                (click)="copyTrackingUrl()"
+              ></button>
+            </div>
+            <p class="hint" aria-live="polite">
+              @switch (copyStatus()) {
+                @case ('copied') { Copied }
+                @case ('failed') { Copying is blocked here. Select the link and copy it. }
+                @default { Anyone with this link can read and reply to the ticket. }
+              }
+            </p>
+          </div>
+
+          <div class="actions">
+            <a pButton [routerLink]="['/track', ticket.trackingToken]" label="Track this ticket"></a>
+            <button pButton type="button" severity="secondary" [outlined]="true" label="Submit another request" (click)="submitAnother()"></button>
+          </div>
+        </section>
+      } @else {
+        <section class="card">
+          <h1 #viewHeading tabindex="-1">Submit a request</h1>
+          <p class="intro">Tell us what you need help with. You will get a private link to follow updates and reply.</p>
+
+          <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+            @if (config.lockedProject; as project) {
+              <p class="project-pill">
+                <span>Project: <strong>{{ project.name }}</strong></span>
+                @if (project.workOrderNumber && project.workOrderNumber !== project.name) {
+                  <span class="ds-mono">{{ project.workOrderNumber }}</span>
+                }
+              </p>
+            } @else if (config.projects.length) {
+              <div class="field">
+                <span class="label" id="project-label">Project <span class="optional">(optional)</span></span>
+                <p-select
+                  inputId="project"
+                  ariaLabelledBy="project-label"
+                  formControlName="projectId"
+                  [options]="projectOptions()"
+                  optionLabel="label"
+                  optionValue="id"
+                  placeholder="Choose a project"
+                  [showClear]="true"
+                  [filter]="projectOptions().length > projectFilterThreshold"
+                  filterBy="label"
+                  [fluid]="true"
+                >
+                  <ng-template #selectedItem let-project>
+                    <ng-container [ngTemplateOutlet]="projectOption" [ngTemplateOutletContext]="{ $implicit: project }" />
+                  </ng-template>
+                  <ng-template #item let-project>
+                    <ng-container [ngTemplateOutlet]="projectOption" [ngTemplateOutletContext]="{ $implicit: project }" />
+                  </ng-template>
+                </p-select>
+              </div>
+            }
+
+            @if (config.categories.length) {
+              <div class="field">
+                <span class="label" id="category-label">Category <span class="optional">(optional)</span></span>
+                <p-select
+                  inputId="category"
+                  ariaLabelledBy="category-label"
+                  formControlName="categoryId"
+                  [options]="config.categories"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Choose a category"
+                  [showClear]="true"
+                  [fluid]="true"
+                />
+                @if (categoryHint(); as hint) {
+                  <p class="hint">{{ hint }}</p>
+                }
+              </div>
+            }
+
+            <div class="pair">
+              <div class="field">
+                <label for="requester-name">Your name</label>
+                <input
+                  pInputText
+                  id="requester-name"
+                  type="text"
+                  formControlName="requesterName"
+                  autocomplete="name"
+                  aria-required="true"
+                  [attr.maxlength]="nameMaxLength"
+                  [attr.aria-invalid]="showError('requesterName')"
+                  aria-describedby="requester-name-error"
+                />
+                <p class="field-error" id="requester-name-error" [hidden]="!showError('requesterName')">Enter your name.</p>
+              </div>
+
+              <div class="field">
+                <label for="requester-email">Your email</label>
+                <input
+                  pInputText
+                  id="requester-email"
+                  type="email"
+                  formControlName="requesterEmail"
+                  autocomplete="email"
+                  aria-required="true"
+                  [attr.maxlength]="emailMaxLength"
+                  [attr.aria-invalid]="showError('requesterEmail')"
+                  [attr.aria-describedby]="config.hasDomainRestriction ? 'requester-email-error requester-email-hint' : 'requester-email-error'"
+                />
+                <p class="field-error" id="requester-email-error" [hidden]="!showError('requesterEmail')">
+                  Enter a valid email address, such as name&#64;company.com.
+                </p>
+                @if (config.hasDomainRestriction) {
+                  <p class="hint" id="requester-email-hint">Use your authorized company email address.</p>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="request-title">Subject</label>
+              <input
+                pInputText
+                id="request-title"
+                type="text"
+                formControlName="title"
+                autocomplete="off"
+                aria-required="true"
+                [attr.maxlength]="titleMaxLength"
+                [attr.aria-invalid]="showError('title')"
+                aria-describedby="request-title-error"
+              />
+              <p class="field-error" id="request-title-error" [hidden]="!showError('title')">Enter a short subject.</p>
+            </div>
+
+            <div class="field">
+              <label for="request-description">Description</label>
+              <textarea
+                pTextarea
+                id="request-description"
+                rows="5"
+                [autoResize]="true"
+                formControlName="description"
+                placeholder="What happened, and what did you expect?"
+                aria-required="true"
+                [attr.maxlength]="descriptionMaxLength"
+                [attr.aria-invalid]="showError('description')"
+                aria-describedby="request-description-error request-description-count"
+              ></textarea>
+              <div class="field-foot">
+                <p class="field-error" id="request-description-error" [hidden]="!showError('description')">Describe what you need help with.</p>
+                <p class="counter ds-mono" id="request-description-count">{{ descriptionLength() }}/{{ descriptionMaxLength }}</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label">Attachments <span class="optional">(optional)</span></span>
+              <app-public-file-uploader
+                inputId="request-files"
+                [upload]="uploadFile"
+                [disabled]="isSubmitting()"
+                [(attachments)]="attachments"
+                [(uploading)]="isUploading"
+              />
+            </div>
+
+            <!-- Honeypot: only bots fill this in. -->
+            <div class="ds-sr-only" aria-hidden="true">
+              <label for="request-website">Website</label>
+              <input id="request-website" type="text" formControlName="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            </div>
+
+            @if (submitError()) {
+              <p class="alert" role="alert">{{ submitError() }}</p>
+            }
+
+            <div class="actions">
+              <button
+                pButton
+                type="submit"
+                [label]="isUploading() ? 'Uploading files…' : 'Submit request'"
+                [loading]="isSubmitting()"
+                [disabled]="isSubmitting() || isUploading()"
+              ></button>
+            </div>
+          </form>
+        </section>
+      }
+    }
+  }
+</main>
+
+<ng-template #projectOption let-project>
+  @if (project) {
+    <span class="project-option">
+      <span class="project-name">{{ project.name }}</span>
+      @if (project.workOrderNumber && project.workOrderNumber !== project.name) {
+        &ngsp;<span class="project-number ds-mono">{{ project.workOrderNumber }}</span>
+      }
+    </span>
+  }
+</ng-template>

@@ -1,0 +1,72 @@
+<input
+  #fileInput
+  class="ds-sr-only"
+  type="file"
+  multiple
+  [id]="inputId()"
+  [accept]="acceptedTypes"
+  [disabled]="disabled() || count() >= maxFiles"
+  [attr.aria-describedby]="inputId() + '-hint'"
+  (change)="onFilesPicked()"
+/>
+<label
+  class="drop-zone"
+  [for]="inputId()"
+  [class.is-dragging]="isDragging()"
+  [class.is-disabled]="disabled() || count() >= maxFiles"
+  (dragover)="onDragOver($event)"
+  (dragleave)="isDragging.set(false)"
+  (drop)="onDrop($event)"
+>
+  <i class="pi pi-paperclip" aria-hidden="true"></i>
+  <span class="prompt">
+    <span class="action">Add files</span>
+    &ngsp;<span class="drag-hint">or drop them here</span>
+  </span>
+  <span class="count ds-mono">{{ count() }}/{{ maxFiles }}<span class="ds-sr-only"> files added</span></span>
+</label>
+<p class="hint" [id]="inputId() + '-hint'">
+  Images, PDF, Office files, text or zip. Up to {{ maxFiles }} files, {{ maxSizeLabel }} each.
+</p>
+
+@if (count()) {
+  <ul class="files" aria-label="Files to send">
+    @for (file of attachments(); track $index) {
+      <li class="file">
+        @if (isImage(file)) {
+          <img class="thumb" [src]="file.url" alt="" />
+        } @else {
+          <span class="thumb" aria-hidden="true"><i class="pi pi-file"></i></span>
+        }
+        <span class="details">
+          <span class="name">{{ file.name }}</span>
+          <span class="meta ds-mono">{{ size(file.bytes) }}</span>
+        </span>
+        <button type="button" class="remove" [disabled]="disabled()" [attr.aria-label]="'Remove ' + file.name" (click)="remove(file)">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </li>
+    }
+    @for (file of pending(); track file.id) {
+      <li class="file">
+        <span class="thumb" aria-hidden="true"><i class="pi pi-file"></i></span>
+        <span class="details">
+          <span class="name">{{ file.name }}</span>
+          <span class="meta"><span class="ds-mono">{{ size(file.bytes) }}</span> · Uploading…</span>
+          <span class="progress" role="progressbar" [attr.aria-label]="'Uploading ' + file.name"></span>
+        </span>
+        <button type="button" class="remove" [attr.aria-label]="'Cancel upload of ' + file.name" (click)="cancel(file.id)">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@if (errors().length) {
+  <div class="errors" role="alert">
+    @for (error of errors(); track $index) {
+      <p>{{ error }}</p>
+    }
+  </div>
+}
