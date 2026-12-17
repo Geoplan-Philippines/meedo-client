@@ -20,8 +20,8 @@
   </app-page>
 } @else if (loadState() === 'error') {
   <app-page>
-    <a pageBreadcrumb routerLink="/tickets" class="crumb-link">
-      <i class="pi pi-arrow-left" aria-hidden="true"></i> Back to tickets
+    <a pageBreadcrumb routerLink="/tickets" [queryParams]="backQueryParams()" class="crumb-link">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> Back to {{ backLabel() }}
     </a>
     <app-empty-state
       role="alert"
@@ -35,7 +35,7 @@
 } @else if (ticket(); as t) {
   <app-page class="ds-touch">
     <nav pageBreadcrumb class="crumbs" aria-label="Breadcrumb">
-      <a routerLink="/tickets" class="crumb-link">Tickets</a>
+      <a routerLink="/tickets" [queryParams]="backQueryParams()" class="crumb-link">{{ backLabel() }}</a>
       <span class="crumb-sep" aria-hidden="true">/</span>
       <span class="crumb-current ds-mono" aria-current="page">#{{ t.ticketNumber }}</span>
       <app-ticket-source-badge [source]="t.source" />
@@ -469,8 +469,8 @@
   </p-popover>
 } @else {
   <app-page>
-    <a pageBreadcrumb routerLink="/tickets" class="crumb-link">
-      <i class="pi pi-arrow-left" aria-hidden="true"></i> Back to tickets
+    <a pageBreadcrumb routerLink="/tickets" [queryParams]="backQueryParams()" class="crumb-link">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> Back to {{ backLabel() }}
     </a>
     <app-empty-state
       icon="pi pi-inbox"

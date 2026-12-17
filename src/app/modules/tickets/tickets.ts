@@ -234,9 +234,9 @@ export class Tickets implements OnInit {
   onBoardMove(): void { this.facetsResource.reload(); }
 
   readonly viewTabOptions: { label: string; value: TicketView; tooltip?: string }[] = [
-    { label: 'All tickets', value: 'all' },
     { label: 'Open', value: 'open', tooltip: 'Includes Backlog, Todo, In Progress, and In Review' },
     { label: 'Closed', value: 'closed' },
+    { label: 'All tickets', value: 'all' },
   ];
   readonly layoutOptions = [
     { label: 'List', value: 'list', icon: 'pi pi-list' },
@@ -942,7 +942,10 @@ export class Tickets implements OnInit {
 
   /** Row click opens the full ticket detail page (seed the page with the row data). */
   openDetail(ticket: Ticket): void {
-    this.router.navigate(['/tickets', ticket.id], { state: { ticket } });
+    this.router.navigate(['/tickets', ticket.id], {
+      state: { ticket },
+      queryParams: this.myIssues() ? { from: 'my' } : {},
+    });
   }
 
   canEditTicket(ticket: Ticket) { return this.authService.isAdmin() || ticket.createdById === this.authService.currentUser()?.id; }

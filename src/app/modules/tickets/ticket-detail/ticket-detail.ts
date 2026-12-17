@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -48,7 +48,7 @@ import { TicketSourceBadge } from '../ticket-source-badge/ticket-source-badge';
 import { TicketThread } from '../ticket-thread/ticket-thread';
 import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { TicketTitleEditor } from '../ticket-title-editor/ticket-title-editor';
-import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH } from '../tickets.constants';
+import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH, MY_TICKETS_QUERY_PARAMS } from '../tickets.constants';
 
 import { Ticket, TicketRelation, TrackingLinkState, UpdateTicketPayload } from '../models/ticket.model';
 import { Status } from '../models/status.model';
@@ -117,6 +117,16 @@ export class TicketDetail {
 
   readonly ticket = signal<Ticket | null>(null);
   readonly descriptionMaxLength = TICKET_DESCRIPTION_MAX_LENGTH;
+
+  /** True when the user arrived from the "My tickets" view (?from=my in the URL). */
+  private readonly fromMyTickets = toSignal(
+    this.route.queryParamMap.pipe(map(params => params.get('from') === 'my')),
+    { initialValue: this.route.snapshot.queryParamMap.get('from') === 'my' },
+  );
+  /** Query params to restore the right ticket list when navigating back. */
+  readonly backQueryParams = computed(() => this.fromMyTickets() ? MY_TICKETS_QUERY_PARAMS : {});
+  /** Label for the breadcrumb back link. */
+  readonly backLabel = computed(() => this.fromMyTickets() ? 'My tickets' : 'Tickets');
   /** loading → skeleton · ready → content · not-found → 404 · error → load failed (retryable). */
   readonly loadState = signal<'loading' | 'ready' | 'not-found' | 'error'>('loading');
   readonly loadErrorStatus = signal<number | null>(null);

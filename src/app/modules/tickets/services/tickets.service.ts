@@ -36,7 +36,7 @@ export const TICKETS_LIST: ListStateConfig<TicketListFilters> = {
   sortField: 'createdAt',
   sortOrder: 'desc',
   sortFields: ['title', 'priority', 'dueDate', 'createdAt', 'ticketNumber'],
-  filters: { tab: 'all', status: [], priority: [], team: [], source: 'all' },
+  filters: { tab: 'open', status: [], priority: [], team: [], source: 'all' },
 };
 
 const TICKET_VIEW_VALUES: readonly TicketView[] = ['all', 'open', 'closed'];
