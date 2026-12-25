@@ -14,7 +14,7 @@
     </p-message>
   } @else if (isLoading()) {
     <div class="org-form-skeleton" role="status" aria-label="Loading organization">
-      <p-skeleton width="5rem" height="5rem" borderRadius="var(--radius)" />
+      <p-skeleton width="4rem" height="4rem" borderRadius="var(--card-radius)" />
       <p-skeleton width="8rem" height="2rem" borderRadius="var(--radius)" />
       <p-skeleton height="2.5rem" borderRadius="var(--radius)" />
       <p-skeleton height="2.5rem" borderRadius="var(--radius)" />
@@ -28,15 +28,13 @@
       <form id="org-form" [formGroup]="form" (ngSubmit)="save()" class="org-form" novalidate>
         <!-- Logo -->
         <div class="org-logo-section">
-          <div class="org-logo-wrap">
-            @if (pendingLogoUrl()) {
-              <img [src]="pendingLogoUrl()" alt="Organization logo" class="org-logo-img" />
-            } @else {
-              <div class="org-logo-placeholder" aria-hidden="true">
-                {{ org()?.name?.charAt(0)?.toUpperCase() }}
-              </div>
-            }
-          </div>
+          <app-avatar
+            kind="team"
+            [size]="64"
+            [name]="org()?.name"
+            [image]="pendingLogoUrl()"
+            [alt]="pendingLogoUrl() ? 'Organization logo' : ''"
+          />
           @if (canEdit()) {
             <div class="flex flex-col gap-1.5">
               <input

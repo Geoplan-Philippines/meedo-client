@@ -66,6 +66,7 @@ h2 {
 
 /* Compact card: number + people, title, then one line of metadata. */
 .ticket-card {
+  --avatar-ring: var(--raised);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -97,7 +98,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 1.25rem;
+  min-height: 24px; /* the avatars, so cards without any line up */
 }
 
 .card-id {
@@ -183,18 +184,6 @@ h3 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.avatars { display: flex; }
-
-:host ::ng-deep .avatars .p-avatar {
-  width: 1.375rem;
-  height: 1.375rem;
-  font-size: 0.5625rem;
-  font-weight: 600;
-  box-shadow: 0 0 0 2px var(--raised);
-}
-
-:host ::ng-deep .avatars .p-avatar + .p-avatar { margin-left: -0.125rem; }
 
 /* Status move: a quiet inline select. On pointer devices it appears on hover
    or keyboard focus so cards stay compact; on touch and on phones it is always visible. */

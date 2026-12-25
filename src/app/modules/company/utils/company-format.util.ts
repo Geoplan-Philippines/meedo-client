@@ -29,16 +29,6 @@ const DAY_META: Record<string, { order: number; short: string; full: string }> =
   SUN: { order: 6, short: 'Sun', full: 'Sunday' },
 };
 
-export function getInitials(name: string | null | undefined): string {
-  const safe = (name ?? '').trim();
-  if (!safe) return '?';
-  const parts = safe.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
-}
-
 export function normalizePrimeIcon(icon: string | null | undefined, fallback = 'pi-circle'): string {
   const trimmed = (icon ?? '').trim();
   if (!trimmed) return `pi ${fallback}`;
@@ -131,6 +121,11 @@ export function formatHolidayType(type: string | null | undefined): string {
 export function nonLeadMembersOf(department: OrgChartDepartment): OrgChartPerson[] {
   const leadIds = new Set(department.leads.map((lead) => lead.memberId));
   return department.members.filter((member) => !leadIds.has(member.memberId));
+}
+
+/** Everyone in a department, heads first. */
+export function peopleInDepartment(department: OrgChartDepartment): OrgChartPerson[] {
+  return [...department.leads, ...nonLeadMembersOf(department)];
 }
 
 export function flattenOrgDepartments(

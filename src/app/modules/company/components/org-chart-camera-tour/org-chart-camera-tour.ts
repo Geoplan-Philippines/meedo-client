@@ -12,9 +12,11 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { getAvatarClass, resolveAvatarUrl } from '../../../../shared/utils/avatar.utils';
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
+import { AvatarStack } from '../../../../shared/ui/avatar-stack/avatar-stack';
+import { resolvePortraitUrl } from '../../../../shared/utils/avatar.utils';
 import { OrgChartDepartment, OrgChartPerson } from '../../models/onboarding.model';
-import { getInitials, nonLeadMembersOf } from '../../utils/company-format.util';
+import { peopleInDepartment } from '../../utils/company-format.util';
 
 export interface CameraLayoutNode {
   id: string;
@@ -67,10 +69,6 @@ const ROOT_H = 124;
 const ROW_TOP = 82;
 const ROW_STEP = 192;
 const HORIZONTAL_PAD = 42;
-
-function peopleInDepartment(dept: OrgChartDepartment): OrgChartPerson[] {
-  return [...dept.leads, ...nonLeadMembersOf(dept)];
-}
 
 /** Builds deterministic 1-by-1 stops: full chart overview, then each employee in every department. */
 export function buildOrgCameraStops(departments: OrgChartDepartment[]): OrgCameraTourStop[] {
@@ -261,6 +259,7 @@ function computeOrgCameraLayout(departments: OrgChartDepartment[]): {
 
 @Component({
   selector: 'app-org-chart-camera-tour',
+  imports: [Avatar, AvatarStack],
   templateUrl: './org-chart-camera-tour.html',
   styleUrl: './org-chart-camera-tour.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -285,6 +284,10 @@ export class OrgChartCameraTour implements AfterViewInit {
   readonly highlightSet = computed(() => new Set(this.highlightTeamIds()));
   readonly layout = computed(() => computeOrgCameraLayout(this.departments()));
   readonly stops = computed(() => this.layout().stops);
+  /** Per department, everyone after the person already pictured on its node. */
+  readonly teammates = computed(
+    () => new Map(this.layout().nodes.map((node) => [node.id, peopleInDepartment(node.department).slice(1)])),
+  );
 
   readonly activeStop = computed<OrgCameraTourStop>(() => {
     const list = this.stops();
@@ -429,31 +432,12 @@ export class OrgChartCameraTour implements AfterViewInit {
     return dept.leads[0] ?? dept.members[0] ?? null;
   }
 
-  nodePreviewAvatars(dept: OrgChartDepartment): OrgChartPerson[] {
-    const seen = new Set<string>();
-    const list: OrgChartPerson[] = [];
-    for (const p of peopleInDepartment(dept)) {
-      if (seen.has(p.memberId)) continue;
-      seen.add(p.memberId);
-      list.push(p);
-      if (list.length >= 4) break;
-    }
-    return list;
-  }
-
   shortFirstName(name: string): string {
     return name.trim().split(/\s+/)[0] || name;
   }
 
-  avatarClasses(name: string): string {
-    return getAvatarClass(name);
-  }
-
+  /** The spotlight's 4:5 portrait. */
   resolvePhoto(image: string | null | undefined): string {
-    return resolveAvatarUrl(image);
-  }
-
-  initials(name: string): string {
-    return getInitials(name);
+    return resolvePortraitUrl(image);
   }
 }

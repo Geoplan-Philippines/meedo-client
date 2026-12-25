@@ -3,15 +3,15 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { Avatar } from '../../shared/ui/avatar/avatar';
 import { NotificationBell } from '../../shared/ui/notifications/notification-bell';
-import { resolveAvatarUrl } from '../../shared/utils/avatar.utils';
 import { injectCurrentUrl } from '../current-url';
 import { resolveRouteTitle } from '../nav-items';
 
 /** Slim top bar for phones and tablets: brand, current page, alerts and profile. */
 @Component({
   selector: 'app-header',
-  imports: [NgOptimizedImage, RouterLink, NotificationBell],
+  imports: [NgOptimizedImage, RouterLink, Avatar, NotificationBell],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,5 +21,5 @@ export class Header {
   private readonly currentUrl = injectCurrentUrl();
 
   readonly title = computed(() => resolveRouteTitle(this.currentUrl()));
-  readonly userAvatarUrl = computed(() => resolveAvatarUrl(this.authService.currentUser()?.image));
+  readonly currentUser = this.authService.currentUser;
 }

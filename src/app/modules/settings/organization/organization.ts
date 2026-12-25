@@ -18,6 +18,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 import { OrganizationInfo } from './models/organization.model';
@@ -28,6 +29,7 @@ import { OrganizationSettingsService } from './services/organization-settings.se
   imports: [
     RouterLink,
     ReactiveFormsModule,
+    Avatar,
     PageLayout,
     ButtonModule,
     InputTextModule,

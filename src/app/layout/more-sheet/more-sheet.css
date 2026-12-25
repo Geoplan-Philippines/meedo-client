@@ -80,16 +80,6 @@
   border-radius: var(--card-radius);
 }
 
-.sheet-avatar {
-  flex-shrink: 0;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--pill-radius);
-  object-fit: cover;
-  object-position: top;
-}
-
 .sheet-profile-text {
   display: flex;
   flex: 1;

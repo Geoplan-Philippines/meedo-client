@@ -84,7 +84,7 @@
 
       <!-- Who and which week -->
       <div class="emp-head">
-        <div class="emp-avatar" aria-hidden="true">{{ getInitials(emp.employeeName) }}</div>
+        <app-avatar [name]="emp.employeeName" [email]="emp.employeeEmail" [size]="40" />
         <div class="emp-info">
           <div class="emp-name-row">
             <h2 class="emp-name">{{ emp.employeeName }}</h2>

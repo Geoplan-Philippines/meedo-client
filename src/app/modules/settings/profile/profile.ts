@@ -22,9 +22,9 @@ import { ToastModule } from 'primeng/toast';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme/theme.service';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
-import { resolveAvatarUrl } from '../../../shared/utils/avatar.utils';
 import { MyProfile } from './models/profile.model';
 import { ProfileSettingsService } from './services/profile-settings.service';
 
@@ -35,6 +35,7 @@ import { ProfileSettingsService } from './services/profile-settings.service';
     TitleCasePipe,
     RouterLink,
     ReactiveFormsModule,
+    Avatar,
     PageLayout,
     ButtonModule,
     InputTextModule,
@@ -74,7 +75,6 @@ export class ProfileSettings implements OnInit {
 
   readonly bioLength = signal(0);
 
-  readonly avatarUrl = computed(() => resolveAvatarUrl(this.profile()?.image));
   readonly hasCustomPhoto = computed(() => Boolean(this.profile()?.image?.trim()));
 
   readonly profileForm = new FormGroup({
@@ -178,12 +178,12 @@ export class ProfileSettings implements OnInit {
           this.isClearingPhoto.set(false);
           this.messageService.add({
             severity: 'success',
-            summary: 'Photo reset',
-            detail: 'Reverted to the default portrait placeholder.',
+            summary: 'Photo removed',
+            detail: 'Your initials show instead.',
           });
         },
         error: (error: unknown) => {
-          this.photoError.set(apiErrorMessage(error, 'Could not reset photo. Try again.'));
+          this.photoError.set(apiErrorMessage(error, 'Could not remove the photo. Try again.'));
           this.isClearingPhoto.set(false);
         },
       });

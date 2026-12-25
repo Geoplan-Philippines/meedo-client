@@ -62,10 +62,12 @@
           <div class="guide-stack">
             <section class="guide-overview-hero">
               @if (g.organization.logo) {
-                <img
-                  [src]="g.organization.logo"
+                <app-avatar
+                  kind="team"
+                  [name]="g.organization.name"
+                  [image]="g.organization.logo"
                   [alt]="g.organization.name + ' logo'"
-                  class="guide-org-logo"
+                  [size]="40"
                 />
               }
               <div class="min-w-0">
@@ -142,13 +144,9 @@
           <div class="guide-stack">
             <section class="guide-panel flex flex-col gap-3" aria-label="Your profile">
               <div class="flex flex-wrap items-center justify-between gap-3.5">
-                <div class="flex flex-wrap items-center gap-3.5 min-w-0 flex-1">
-                  <img
-                    [src]="resolvePhoto(g.me.image)"
-                    [alt]="g.me.name"
-                    class="guide-avatar-img guide-avatar-img--xl"
-                  />
-                  <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-3.5 min-w-0 flex-1 basis-64">
+                  <app-avatar [name]="g.me.name" [email]="g.me.email" [image]="g.me.image" [size]="64" />
+                  <div class="min-w-0 flex-1 basis-56">
                     <div class="flex flex-wrap items-center gap-2">
                       <h2 class="text-base font-semibold text-heading m-0">{{ g.me.name }}</h2>
                       @if (g.me.onboardingCompletedAt) {
@@ -208,11 +206,14 @@
               @for (team of g.myTeams; track team.id) {
                 <article class="guide-panel flex flex-col gap-5">
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <h2 class="text-lg font-semibold text-heading m-0">{{ team.name }}</h2>
-                      @if (team.description) {
-                        <p class="text-sm text-body m-0 mt-1">{{ team.description }}</p>
-                      }
+                    <div class="flex items-start gap-3 min-w-0">
+                      <app-avatar kind="team" [name]="team.name" [size]="40" />
+                      <div class="min-w-0">
+                        <h2 class="text-lg font-semibold text-heading m-0">{{ team.name }}</h2>
+                        @if (team.description) {
+                          <p class="text-sm text-body m-0 mt-1">{{ team.description }}</p>
+                        }
+                      </div>
                     </div>
                     <span class="guide-pill guide-pill--neutral">
                       <span class="ds-mono">{{ team.memberCount }}</span> {{ team.memberCount === 1 ? 'member' : 'members' }}
@@ -234,7 +235,7 @@
                       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         @for (lead of team.leads; track lead.memberId) {
                           <div class="flex items-start gap-3">
-                            <img [src]="resolvePhoto(lead.image)" [alt]="lead.name" class="guide-avatar-img" />
+                            <app-avatar [name]="lead.name" [email]="lead.email" [image]="lead.image" [size]="40" />
                             <div class="min-w-0 flex-1">
                               <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm font-semibold text-heading">{{ lead.name }}</span>
@@ -267,7 +268,7 @@
                       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         @for (member of nonLeadMembers(team); track member.memberId) {
                           <div class="flex items-start gap-3">
-                            <img [src]="resolvePhoto(member.image)" [alt]="member.name" class="guide-avatar-img" />
+                            <app-avatar [name]="member.name" [email]="member.email" [image]="member.image" [size]="40" />
                             <div class="min-w-0 flex-1">
                               <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm font-medium text-heading">{{ member.name }}</span>

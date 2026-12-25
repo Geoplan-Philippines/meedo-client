@@ -45,7 +45,8 @@
     <ng-template #row let-comment="comment" let-parent="parent">
       @let kind = variant(comment);
       <article class="c-row">
-        <span class="avatar" [class]="avatarClass(authorName(comment))" aria-hidden="true">{{ initials(authorName(comment)) }}</span>
+        @let author = authorAvatar(comment);
+        <app-avatar [name]="author.name" [email]="author.email" [image]="author.image" />
         <div class="c-body">
           <div class="c-meta">
             <span class="c-author">{{ authorName(comment) }}</span>
@@ -111,7 +112,7 @@
               <div class="reply-foot">
                 @if (replyingToId() === comment.id) {
                   <div class="c-row">
-                    <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
+                    <app-avatar [name]="currentUser()?.name" [email]="currentUser()?.email" [image]="currentUser()?.image" />
                     <div class="c-body">
                       <app-mention-textarea #replyBox [formControl]="replyControl" [ticketId]="ticketId()" placeholder="Write a reply… Type @ to mention someone" ariaLabel="Write a reply"
                         [maxLength]="commentMaxLength" [describedBy]="'reply-feedback-' + comment.id" [invalid]="replyControl.invalid && (replyControl.dirty || replyControl.touched)"
@@ -153,7 +154,7 @@
     <!-- New top-level comment composer. -->
     @if (isExternal()) {
       <div class="composer composer--external">
-        <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
+        <app-avatar [name]="currentUser()?.name" [email]="currentUser()?.email" [image]="currentUser()?.image" />
         <div class="c-body">
           <div class="mode-tabs" role="tablist" aria-label="Who this message is for">
             <button #noteTab type="button" role="tab" id="composer-tab-note" class="mode-tab mode-tab--note" aria-controls="composer-panel"
@@ -211,7 +212,7 @@
       </div>
     } @else {
       <div class="composer">
-        <span class="avatar" [class]="avatarClass(currentUserName())" aria-hidden="true">{{ initials(currentUserName()) }}</span>
+        <app-avatar [name]="currentUser()?.name" [email]="currentUser()?.email" [image]="currentUser()?.image" />
         <div class="c-body">
           <app-mention-textarea inputId="ticket-comment" [formControl]="commentControl" [ticketId]="ticketId()" placeholder="Leave a comment… Type @ to mention someone" ariaLabel="Add a comment"
             [maxLength]="commentMaxLength" [describedBy]="'comment-feedback-' + ticketId()" [invalid]="commentControl.invalid && (commentControl.dirty || commentControl.touched)"

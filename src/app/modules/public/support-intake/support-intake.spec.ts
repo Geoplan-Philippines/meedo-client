@@ -127,7 +127,7 @@ describe('SupportIntakePage', () => {
       expect(el.querySelector('p-skeleton')).toBeNull();
       expect(text()).toContain('Geoplan Philippines');
       expect(text()).toContain('Acme Corp · Acme support');
-      expect(el.querySelector('.mark')?.textContent).toBe('GP');
+      expect(el.querySelector('app-avatar')?.textContent?.trim()).toBe('GP');
     });
 
     it('explains a disabled link without showing its token', async () => {

@@ -36,6 +36,7 @@ import { StatusesService } from '../services/statuses.service';
 import { ProjectsService, withCurrentProject } from '../services/projects.service';
 import { SlaBadge } from '../sla-badge/sla-badge';
 import { ArchivedTag } from '../../../shared/ui/archived-tag/archived-tag';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { clientDisplayName, projectDisplayName } from '../../../shared/utils/display-name.utils';
@@ -56,11 +57,7 @@ import { Project } from '../models/projects.model';
 import { OrgMember } from '../models/members.model';
 import { TicketCategory } from '../models/ticket-categories.model';
 import { Team } from '../../settings/teams/models/teams.model';
-import { getAvatarClass } from '../../../shared/utils/avatar.utils';
 import {
-  AssigneeAvatar,
-  initialsFrom,
-  toAssigneeAvatar,
   safeStatusColor as safeStatusColorUtil,
   startOfToday,
   serializeDueDate,
@@ -83,6 +80,7 @@ type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     IconFieldModule,
     InputIconModule,
     InputTextModule,
+    Avatar,
     PageLayout,
     EmptyState,
     TicketThread,
@@ -242,10 +240,6 @@ export class TicketDetail {
     const count = filtered.filter((member) => assigneeIds.has(member.id)).length;
     return count > 0 && count < filtered.length;
   });
-
-  readonly assigneeAvatars = computed<AssigneeAvatar[]>(() =>
-    (this.ticket()?.assignees ?? []).map(toAssigneeAvatar),
-  );
 
   /** Start of today, computed once — used to flag overdue due dates. */
   private readonly today = startOfToday();
@@ -585,14 +579,6 @@ export class TicketDetail {
 
   priorityDotClass(priority?: string | null): string {
     return `ds-dot ds-dot--${(priority ?? 'medium').toLowerCase()}`;
-  }
-
-  memberInitials(member: OrgMember): string {
-    return initialsFrom(member.displayName || member.user?.name || member.user?.email || '');
-  }
-
-  memberAvatarClass(member: OrgMember): string {
-    return getAvatarClass(member.displayName || member.id);
   }
 }
 

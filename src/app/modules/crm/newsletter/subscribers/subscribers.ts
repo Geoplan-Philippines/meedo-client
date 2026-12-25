@@ -13,8 +13,8 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { CrmService, SUBSCRIBERS_LIST } from '../../services/crm.service';
-import { getAvatarClass } from '../../../../shared/utils/avatar.utils';
 import { Subscriber } from '../../models/crm.model';
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../../shared/ui/list-paginator/list-paginator';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
@@ -48,7 +48,7 @@ export const SUBSCRIBER_TABS = [
   templateUrl: './subscribers.html',
   imports: [
     TableModule, SkeletonModule, ButtonModule, TagModule, TabsModule, IconFieldModule, InputIconModule, InputTextModule,
-    DatePipe, TitleCasePipe, MessageModule, PageLayout, ListPaginator, EmptyState, StatStrip, ArchivedTag, ColumnChooser,
+    DatePipe, TitleCasePipe, MessageModule, Avatar, PageLayout, ListPaginator, EmptyState, StatStrip, ArchivedTag, ColumnChooser,
   ],
   styleUrl: './subscribers.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,19 +112,6 @@ export class Subscribers {
 
   statusSeverity(status: string | undefined): TagSeverity {
     return (status || 'SUBSCRIBED').toUpperCase() === 'UNSUBSCRIBED' ? 'danger' : 'success';
-  }
-
-  getInitials(subscriber: Subscriber): string {
-    if (subscriber.name) {
-      const parts = subscriber.name.trim().split(/\s+/).filter(Boolean);
-      if (parts.length > 1) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-      if (parts.length === 1) return parts[0][0].toUpperCase();
-    }
-    return subscriber.email?.[0]?.toUpperCase() ?? '?';
-  }
-
-  getAvatarClass(subscriber: Subscriber): string {
-    return getAvatarClass(subscriber.email);
   }
 
   onSearch(event: Event): void {

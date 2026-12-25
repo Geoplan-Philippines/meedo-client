@@ -57,18 +57,6 @@
   color: var(--color-heading);
 }
 
-.mention-avatar {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: var(--pill-radius);
-  font-size: 0.625rem;
-  font-weight: 600;
-}
-
 .mention-option__text {
   display: flex;
   flex-direction: column;

@@ -5,14 +5,15 @@ import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cd
 import { MessageService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ButtonModule } from 'primeng/button';
-import { AvatarModule } from 'primeng/avatar';
 import { Status } from '../models/status.model';
 import { Ticket, TicketFacets, TicketListParams } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
-import { extraAssigneeCount, safeStatusColor, visibleAssignees } from '../utils/ticket.utils';
+import { AssigneeAvatarsPipe } from '../utils/assignee-avatars.pipe';
+import { safeStatusColor } from '../utils/ticket.utils';
 import { SlaBadge } from '../sla-badge/sla-badge';
 import { TicketSourceBadge } from '../ticket-source-badge/ticket-source-badge';
 import { clientDisplayName, projectDisplayName } from '../../../shared/utils/display-name.utils';
+import { AvatarStack } from '../../../shared/ui/avatar-stack/avatar-stack';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
 
@@ -50,7 +51,7 @@ export function columnRequest(filters: TicketListParams, id: string | null, page
 
 @Component({
   selector: 'app-tickets-board',
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, TitleCasePipe, SkeletonModule, ButtonModule, AvatarModule, SlaBadge, TicketSourceBadge, EmptyState, ListPaginator],
+  imports: [CdkDrag, CdkDropList, CdkDropListGroup, TitleCasePipe, SkeletonModule, ButtonModule, AssigneeAvatarsPipe, AvatarStack, SlaBadge, TicketSourceBadge, EmptyState, ListPaginator],
   templateUrl: './tickets-board.html',
   styleUrl: './tickets-board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,8 +84,6 @@ export class TicketsBoard {
   readonly isPhone = signal(false);
   readonly columnKey = columnKey;
   private generation = 0;
-  readonly avatars = visibleAssignees;
-  readonly extraAvatars = extraAssigneeCount;
   readonly statusColor = safeStatusColor;
   readonly projectName = projectDisplayName;
   readonly clientName = clientDisplayName;

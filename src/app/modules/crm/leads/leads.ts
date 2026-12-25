@@ -13,8 +13,8 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { CrmService, LEADS_LIST } from '../services/crm.service';
-import { getAvatarClass } from '../../../shared/utils/avatar.utils';
 import { Lead, LeadStatus } from '../models/crm.model';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -53,7 +53,7 @@ export const LEAD_TABS = [
   selector: 'app-leads',
   imports: [
     TableModule, SkeletonModule, ButtonModule, TagModule, TabsModule, IconFieldModule, InputIconModule, InputTextModule,
-    DatePipe, TitleCasePipe, RouterLink, MessageModule, PageLayout, ListPaginator, EmptyState, StatStrip, ArchivedTag, ColumnChooser,
+    DatePipe, TitleCasePipe, RouterLink, MessageModule, Avatar, PageLayout, ListPaginator, EmptyState, StatStrip, ArchivedTag, ColumnChooser,
   ],
   templateUrl: './leads.html',
   styleUrl: './leads.css',
@@ -120,16 +120,6 @@ export class Leads {
 
   statusSeverity(status: string | undefined): TagSeverity {
     return LEAD_SEVERITY[(status || 'NEW').toUpperCase()] ?? 'secondary';
-  }
-
-  getInitials(lead: Lead): string {
-    const first = lead.firstName?.[0] ?? '';
-    const last = lead.lastName?.[0] ?? '';
-    return `${first}${last}`.toUpperCase() || '?';
-  }
-
-  getAvatarClass(lead: Lead): string {
-    return getAvatarClass(`${lead.firstName ?? ''}${lead.lastName ?? ''}`);
   }
 
   receivedAt(lead: Lead): string {

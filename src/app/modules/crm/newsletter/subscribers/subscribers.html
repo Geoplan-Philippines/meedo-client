@@ -44,7 +44,7 @@
       <div class="ds-table-skeleton" role="status" aria-label="Loading subscribers">
         @for (row of skeletonRows; track row) {
           <div class="skeleton-row">
-            <p-skeleton shape="circle" size="1.75rem" />
+            <p-skeleton shape="circle" size="1.5rem" />
             <p-skeleton width="9rem" height="0.75rem" />
             <p-skeleton width="13rem" height="0.75rem" />
             <p-skeleton width="8rem" height="0.75rem" />
@@ -80,7 +80,7 @@
               @if (show('name')) {
                 <td>
                   <div class="subscriber-identity">
-                    <span [class]="getAvatarClass(subscriber)" aria-hidden="true">{{ getInitials(subscriber) }}</span>
+                    <app-avatar [name]="subscriber.name" [email]="subscriber.email" [size]="24" />
                     <span class="subscriber-name" [class.ds-muted]="!subscriber.name">{{ subscriber.name || 'No name' }}</span>
                     @if (subscriber.isArchived) { <app-archived-tag /> }
                   </div>

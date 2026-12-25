@@ -39,7 +39,7 @@
     <div class="ds-table-skeleton" role="status" aria-label="Loading users">
       @for (row of [1, 2, 3, 4, 5]; track row) {
         <div class="skeleton-row">
-          <p-skeleton shape="circle" size="1.75rem" />
+          <p-skeleton shape="circle" size="2rem" />
           <p-skeleton width="10rem" height="0.75rem" />
           <p-skeleton width="14rem" height="0.75rem" />
           <p-skeleton width="4rem" height="1.25rem" borderRadius="999px" />
@@ -81,11 +81,7 @@
             <tr>
               <td>
                 <div class="flex items-center gap-2.5">
-                  <img
-                    [src]="resolvePhoto(member.user.image)"
-                    [alt]="member.user.name || member.user.email"
-                    class="w-7 h-7 rounded-full object-cover object-top border border-border shrink-0"
-                  />
+                  <app-avatar [name]="member.user.name" [email]="member.user.email" [image]="member.user.image" />
                   <div class="flex flex-col min-w-0">
                     <span class="font-medium text-heading">{{ member.user.name || 'Unnamed user' }}</span>
                     @if (member.jobTitle) {
@@ -418,10 +414,11 @@
     <div class="flex flex-col gap-2 sm:col-span-2">
       <label for="edit-photo-url" class="text-sm font-medium text-heading">Profile photo</label>
       <div class="flex items-center gap-3">
-        <img
-          [src]="resolvePhoto(editMemberForm.controls.image.value)"
-          [alt]="editMemberForm.controls.name.value || 'Member photo'"
-          class="w-12 h-12 rounded-full object-cover object-top border border-border shrink-0"
+        <app-avatar
+          [name]="editMemberForm.controls.name.value"
+          [email]="editMemberForm.controls.email.value"
+          [image]="editMemberForm.controls.image.value"
+          [size]="64"
         />
         <div class="flex flex-col gap-1 min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
@@ -444,7 +441,7 @@
             />
             @if (editMemberForm.controls.image.value.trim()) {
               <p-button
-                label="Use default"
+                label="Remove photo"
                 severity="secondary"
                 [text]="true"
                 size="small"
@@ -456,7 +453,7 @@
           @if (photoUploadError()) {
             <small class="text-muted-destructive-foreground" role="alert">{{ photoUploadError() }}</small>
           } @else {
-            <small class="text-muted">Optional · Uploads to Cloudinary (JPEG, PNG, or WebP, max 5 MB). Uses default portrait if blank.</small>
+            <small class="text-muted">Optional · Uploads to Cloudinary (JPEG, PNG, or WebP, max 5 MB). Initials show if blank.</small>
           }
         </div>
       </div>
@@ -465,7 +462,7 @@
         pInputText
         formControlName="image"
         maxlength="500"
-        placeholder="Or paste image URL (leave blank for default portrait)"
+        placeholder="Or paste image URL (leave blank to show initials)"
         class="w-full"
         [invalid]="showEditError('image')"
       />

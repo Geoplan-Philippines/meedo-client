@@ -29,8 +29,9 @@ import { TicketActivity, TicketActivityType } from '../models/ticket-activity.mo
 import { THREAD_PAGE_SIZE, TICKET_COMMENT_MAX_LENGTH } from '../tickets.constants';
 import { trimmedRequired } from '../utils/ticket-validation';
 import { InputFeedback } from '../../../shared/ui/input-feedback/input-feedback';
-import { getAvatarClass } from '../../../shared/utils/avatar.utils';
-import { initialsFrom, relativeTime } from '../utils/ticket.utils';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
+import { AvatarIdentity } from '../../../shared/utils/avatar.utils';
+import { relativeTime } from '../utils/ticket.utils';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 import { DraftStore, injectDraftAutosave } from '../../../core/drafts/draft-store';
 import { MentionTextarea } from '../mention-textarea/mention-textarea';
@@ -47,7 +48,7 @@ type CommentVariant = 'note' | 'staff' | 'client';
 
 @Component({
   selector: 'app-ticket-thread',
-  imports: [ButtonModule, SkeletonModule, ConfirmDialogModule, DatePipe, NgTemplateOutlet, ReactiveFormsModule, InputFeedback, MentionTextarea, CommentBody, PublicAttachmentList, ReplyAttachments],
+  imports: [ButtonModule, SkeletonModule, ConfirmDialogModule, DatePipe, NgTemplateOutlet, ReactiveFormsModule, Avatar, InputFeedback, MentionTextarea, CommentBody, PublicAttachmentList, ReplyAttachments],
   // Own ConfirmationService instance drives this component's <p-confirmDialog>;
   // MessageService is intentionally inherited from the parent (see below).
   providers: [ConfirmationService],
@@ -106,11 +107,7 @@ export class TicketThread {
   readonly hasMoreComments = computed(() => this.comments().length < this.commentsTotal());
   readonly hasMoreActivity = computed(() => this.activities().length < this.activitiesTotal());
 
-  /** Display name of the signed-in user, for the composer avatars. */
-  readonly currentUserName = computed(() => {
-    const user = this.authService.currentUser();
-    return user?.name ?? user?.email ?? '';
-  });
+  readonly currentUser = this.authService.currentUser;
 
   readonly commentControl = new FormControl('', {
     nonNullable: true,
@@ -481,14 +478,10 @@ export class TicketThread {
     return comment.author?.user?.name ?? comment.author?.user?.email ?? 'Unknown';
   }
 
-  /** Two-letter initials for an avatar bubble. */
-  initials(name: string): string {
-    return initialsFrom(name);
-  }
-
-  /** Deterministic avatar colour class for a name. */
-  avatarClass(name: string): string {
-    return getAvatarClass(name);
+  authorAvatar(comment: TicketComment): AvatarIdentity {
+    return this.variant(comment) === 'client'
+      ? { name: comment.externalAuthorName, email: comment.externalAuthorEmail }
+      : (comment.author?.user ?? {});
   }
 
   /** Compact "3h ago" style timestamp. */

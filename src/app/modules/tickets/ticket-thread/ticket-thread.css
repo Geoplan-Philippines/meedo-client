@@ -25,21 +25,6 @@
   font-size: 0.45rem;
 }
 
-/* ── Avatar bubble (palette classes .avatar-* are global in styles.css) ── */
-.avatar {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-family: var(--font-body);
-  flex-shrink: 0;
-  user-select: none;
-}
-
 /* ── Threaded comments ─────────────────────────────────
    Flat, like the rest of ticket detail: no card per thread. Threads are split
    by hairlines; replies indent under the parent's text column. */
@@ -69,7 +54,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 1.75rem;
+  min-height: 32px; /* the avatar, so the name sits level with it */
 }
 
 .c-author {
@@ -160,7 +145,7 @@
 /* Replies: indented to the parent's text column (avatar + gap). */
 .replies,
 .reply-foot {
-  padding-left: 2.5rem;
+  padding-left: 2.75rem;
 }
 
 .replies .c-row {
@@ -384,7 +369,7 @@
   }
 
   /* Text box and send button on one line; the counter or error below. */
-  .composer > .avatar { display: none; }
+  .composer > app-avatar { display: none; }
   .composer > .c-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

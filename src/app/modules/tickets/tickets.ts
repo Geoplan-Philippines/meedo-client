@@ -85,17 +85,16 @@ import {
   UpdateTicketPayload,
 } from './models/ticket.model';
 import { Team } from '../settings/teams/models/teams.model';
-import { getAvatarClass } from '../../shared/utils/avatar.utils';
+import { AvatarIdentity } from '../../shared/utils/avatar.utils';
+import { Avatar } from '../../shared/ui/avatar/avatar';
+import { AvatarStack } from '../../shared/ui/avatar-stack/avatar-stack';
 import { MarkdownEditor } from '../../shared/ui/markdown-editor/markdown-editor';
 import {
-  AssigneeAvatar,
-  initialsFrom,
-  visibleAssignees as visibleAssigneesUtil,
-  extraAssigneeCount as extraAssigneeCountUtil,
   safeStatusColor as safeStatusColorUtil,
   startOfToday,
   serializeDueDate,
 } from './utils/ticket.utils';
+import { AssigneeAvatarsPipe } from './utils/assignee-avatars.pipe';
 
 import { BadgeModule } from 'primeng/badge';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -104,6 +103,9 @@ import { TooltipModule } from 'primeng/tooltip';
 @Component({
   selector: 'app-tickets',
   imports: [
+    AssigneeAvatarsPipe,
+    Avatar,
+    AvatarStack,
     BadgeModule,
     SkeletonModule,
     MessageModule,
@@ -428,16 +430,8 @@ export class Tickets implements OnInit {
     return (this.composeValue().assigneeIds ?? []).flatMap((id) => known.get(id) ?? []);
   });
 
-  /** Up to three assignee avatars for the pill; the rest collapse into a +N chip. */
-  readonly composeAssigneeAvatars = computed<AssigneeAvatar[]>(() =>
-    this.selectedAssignees().slice(0, 3).map((member) => {
-      const name = member.displayName || member.user?.name || member.user?.email || '';
-      return {
-        initials: initialsFrom(name),
-        className: getAvatarClass(name || member.id),
-        name: name || 'Member',
-      };
-    }),
+  readonly composeAssigneeAvatars = computed<AvatarIdentity[]>(() =>
+    this.selectedAssignees().map(({ displayName, user }) => ({ name: displayName, email: user.email, image: user.image })),
   );
 
   readonly composeDueDate = computed(() => this.composeValue().dueDate ?? null);
@@ -722,12 +716,6 @@ export class Tickets implements OnInit {
     return clientDisplayName(ticket.project?.client) || clientDisplayName(ticket.client) || 'No client';
   }
 
-  getMemberNames(ticket: Ticket): string {
-    const assignees = ticket.assignees ?? [];
-    if (!assignees.length) return '—';
-    return assignees.map(a => a.member?.user?.name ?? a.member?.user?.email ?? a.memberId).join(', ');
-  }
-
   /** Lowercase modifier class for the list priority indicator (dot colour + label weight). */
   priorityCellClass(priority: string): string {
     return `prio prio-${priority.toLowerCase()}`;
@@ -740,15 +728,6 @@ export class Tickets implements OnInit {
       this.statuses().find((status) => status.id === (ticket.ticketStatusId ?? ticket.ticketStatus?.id))?.category;
     if (category === 'COMPLETED' || category === 'CANCELED') return false;
     return new Date(ticket.dueDate) < this.today;
-  }
-
-  /** Up to three assignee avatars for the row; the rest collapse into a +N chip. */
-  visibleAssignees(ticket: Ticket): AssigneeAvatar[] {
-    return visibleAssigneesUtil(ticket);
-  }
-
-  extraAssigneeCount(ticket: Ticket): number {
-    return extraAssigneeCountUtil(ticket);
   }
 
   safeStatusColor(color?: string | null): string {
@@ -930,14 +909,6 @@ export class Tickets implements OnInit {
 
   clearDueDate(): void {
     this.ticketForm.controls.dueDate.setValue(null);
-  }
-
-  memberInitials(member: OrgMember): string {
-    return initialsFrom(member.displayName || member.user?.name || member.user?.email || '');
-  }
-
-  memberAvatarClass(member: OrgMember): string {
-    return getAvatarClass(member.displayName || member.id);
   }
 
   /** Row click opens the full ticket detail page (seed the page with the row data). */

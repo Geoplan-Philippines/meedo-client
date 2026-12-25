@@ -1,6 +1,6 @@
 /* Ticket overview: sections sit on the page and are split by hairlines, the same
    way list pages are. Headline numbers use app-stat-strip; shared bits
-   (.ds-section-title, .ds-rows, .ds-dot, .avatar) come from design-system.css. */
+   (.ds-section-title, .ds-rows, .ds-dot) come from design-system.css. */
 
 /* ─── Sections ─────────────────────────────────────────── */
 /* Section rules run edge to edge like list dividers; content keeps the gutter. */
@@ -220,22 +220,12 @@
   font-weight: 600;
 }
 
-/* Assignees overlap; the ring in the page colour keeps them apart. The column
-   is wide enough for the fullest row (3 avatars + the +N chip, see
-   visibleAssignees), so it never spills left over the due date and every
-   row's columns stay aligned. Avatar size comes from design-system.css. */
-.avatar-stack {
-  --avatar-size: 1.75rem;
-  --avatar-overlap: 0.5rem;
-  display: inline-flex;
-  align-items: center;
+/* Wide enough for the fullest stack (four 24px avatars and the +N, each
+   overlapping by 30%), so every row's columns stay aligned. */
+app-avatar-stack {
   justify-content: flex-end;
-  width: calc(4 * var(--avatar-size) - 3 * var(--avatar-overlap));
-  flex-shrink: 0;
+  width: calc(5 * 24px - 4 * 7.2px);
 }
-
-.avatar-stack .avatar { box-shadow: 0 0 0 2px var(--page); }
-.avatar-stack .avatar:not(:first-child) { margin-left: calc(var(--avatar-overlap) * -1); }
 
 /* ─── Loading ──────────────────────────────────────────── */
 .overview-skeleton {
@@ -297,6 +287,5 @@
   .attn-due { width: auto; }
   .attn-due--overdue { color: var(--muted-destructive-foreground); }
 
-  .avatar-stack { --avatar-size: 1.375rem; width: auto; margin-left: auto; }
-  .avatar-stack .avatar { width: var(--avatar-size); height: var(--avatar-size); font-size: 0.5625rem; }
+  app-avatar-stack { width: auto; margin-left: auto; }
 }

@@ -40,6 +40,7 @@ import {
   UpdateMemberPayload,
 } from './models/users.model';
 import { USERS_LIST, UserService } from './services/user.service';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -47,7 +48,6 @@ import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { pagedSearch } from '../../../shared/data/paged-search';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
-import { resolveAvatarUrl } from '../../../shared/utils/avatar.utils';
 
 /** Must match the server's MEMBER_CODE_MAX_LENGTH. */
 const MEMBER_CODE_MAX_LENGTH = 50;
@@ -58,6 +58,7 @@ const trimmed = (value: string | null | undefined): string => (value ?? '').trim
 @Component({
   selector: 'app-users',
   imports: [
+    Avatar,
     MessageModule,
     TagModule,
     SkeletonModule,
@@ -482,10 +483,6 @@ export class Users {
     this.saveError.set(null);
     this.photoUploadError.set(null);
     this.rolePromoteConfirmed = false;
-  }
-
-  resolvePhoto(image: string | null | undefined): string {
-    return resolveAvatarUrl(image);
   }
 
   onMemberPhotoSelect(event: Event): void {

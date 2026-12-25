@@ -21,15 +21,14 @@ import { Ticket, TicketFacets } from '../models/ticket.model';
 import { TicketStats } from '../models/ticket-stats.model';
 import { PrioritySegment, StatusSegment } from './models/dashboard.model';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
+import { AvatarStack } from '../../../shared/ui/avatar-stack/avatar-stack';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { StatItem, StatStrip } from '../../../shared/ui/stat-strip/stat-strip';
 import {
-  AssigneeAvatar,
-  visibleAssignees as visibleAssigneesUtil,
-  extraAssigneeCount as extraAssigneeCountUtil,
   safeStatusColor as safeStatusColorUtil,
   startOfToday,
 } from '../utils/ticket.utils';
+import { AssigneeAvatarsPipe } from '../utils/assignee-avatars.pipe';
 
 type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
@@ -52,7 +51,7 @@ const PRIORITY_META: { value: Priority; label: string }[] = [
 
 @Component({
   selector: 'app-tickets-dashboard',
-  imports: [RouterLink, DatePipe, DecimalPipe, TitleCasePipe, ButtonModule, SkeletonModule, PageLayout, EmptyState, StatStrip],
+  imports: [RouterLink, DatePipe, DecimalPipe, TitleCasePipe, ButtonModule, SkeletonModule, AssigneeAvatarsPipe, AvatarStack, PageLayout, EmptyState, StatStrip],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -220,15 +219,6 @@ export class Dashboard implements OnInit {
     const category = ticket.ticketStatus?.category;
     if (category === 'COMPLETED' || category === 'CANCELED') return false;
     return new Date(ticket.dueDate) < this.today;
-  }
-
-  /** Up to three assignee avatars for the row; the rest collapse into a +N chip. */
-  visibleAssignees(ticket: Ticket): AssigneeAvatar[] {
-    return visibleAssigneesUtil(ticket);
-  }
-
-  extraAssigneeCount(ticket: Ticket): number {
-    return extraAssigneeCountUtil(ticket);
   }
 
   /** Open the full ticket detail page, seeding it with the row data. */

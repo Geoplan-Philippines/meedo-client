@@ -36,7 +36,7 @@
             (click)="choose(person)"
             (mouseenter)="activeIndex.set(index)"
           >
-            <span [class]="avatarClass(person)" aria-hidden="true">{{ initials(person) }}</span>
+            <app-avatar [name]="person.name" [email]="person.email" [image]="person.image" [size]="24" />
             <span class="mention-option__text">
               <span class="mention-option__name">{{ displayName(person) }}</span>
               @if (person.name?.trim()) {

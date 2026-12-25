@@ -48,7 +48,7 @@
       title="My profile"
       [attr.aria-label]="layoutService.sidebarCollapsed() ? 'My profile' : null"
     >
-      <img [src]="userAvatarUrl()" alt="" class="sidebar-avatar" width="28" height="28" />
+      <app-avatar [name]="currentUser()?.name" [email]="currentUser()?.email" [image]="currentUser()?.image" />
       @if (!layoutService.sidebarCollapsed()) {
         <span class="sidebar-user-text">
           <span class="sidebar-user-name">{{ currentUser()?.name }}</span>

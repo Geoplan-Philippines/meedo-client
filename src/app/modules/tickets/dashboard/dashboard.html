@@ -136,14 +136,7 @@
                     <span class="ds-muted">No due date</span>
                   }
                 </span>
-                <span class="avatar-stack">
-                  @for (a of visibleAssignees(t); track $index) {
-                    <span [class]="a.className" [title]="a.name">{{ a.initials }}</span>
-                  }
-                  @if (extraAssigneeCount(t) > 0) {
-                    <span class="avatar avatar-more">+{{ extraAssigneeCount(t) }}</span>
-                  }
-                </span>
+                <app-avatar-stack label="Assigned to" [items]="t.assignees | assigneeAvatars" />
               </button>
             </li>
           }

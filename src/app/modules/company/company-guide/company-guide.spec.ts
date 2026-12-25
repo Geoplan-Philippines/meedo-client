@@ -359,7 +359,7 @@ describe('CompanyGuide', () => {
 
     component.setTab('my-team');
     fixture.detectChanges();
-    expect(component.resolvePhoto(null)).toBe('/avatars/default-avatar.svg');
+    expect(fixture.nativeElement.querySelector('app-avatar.avatar-64').textContent.trim()).toBe('AS');
     expect(fixture.nativeElement.textContent).toContain('Elena Reyes');
     expect(fixture.nativeElement.textContent).toContain('Department Head');
     expect(fixture.nativeElement.textContent).toContain('Initial bio');

@@ -5,14 +5,15 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
+import { AvatarStack } from '../../../../shared/ui/avatar-stack/avatar-stack';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
-import { getAvatarClass, resolveAvatarUrl } from '../../../../shared/utils/avatar.utils';
 import { OrgChartDepartment, OrgChartPerson } from '../../models/onboarding.model';
 import {
   FlattenedOrgDepartment,
   flattenOrgDepartments,
-  getInitials,
   nonLeadMembersOf,
+  peopleInDepartment,
 } from '../../utils/company-format.util';
 
 export interface OrgPersonSearchMatch {
@@ -29,6 +30,8 @@ export interface OrgPersonSearchMatch {
     IconFieldModule,
     InputIconModule,
     InputTextModule,
+    Avatar,
+    AvatarStack,
     EmptyState,
   ],
   templateUrl: './org-chart-tree.html',
@@ -61,6 +64,11 @@ export class OrgChartTree {
     }
     return map;
   });
+
+  /** Per department, everyone after the person already pictured on its node. */
+  readonly teammates = computed(
+    () => new Map(this.flattened().map(({ department }) => [department.id, peopleInDepartment(department).slice(1)])),
+  );
 
   readonly selectedDepartmentId = computed<string | null>(() => {
     const map = this.departmentById();
@@ -257,30 +265,6 @@ export class OrgChartTree {
 
   primaryPerson(dept: OrgChartDepartment): OrgChartPerson | null {
     return dept.leads[0] ?? dept.members[0] ?? null;
-  }
-
-  nodeAvatars(dept: OrgChartDepartment): OrgChartPerson[] {
-    const seen = new Set<string>();
-    const list: OrgChartPerson[] = [];
-    for (const person of [...dept.leads, ...dept.members]) {
-      if (seen.has(person.memberId)) continue;
-      seen.add(person.memberId);
-      list.push(person);
-      if (list.length >= 3) break;
-    }
-    return list;
-  }
-
-  avatarClasses(name: string): string {
-    return getAvatarClass(name);
-  }
-
-  resolvePhoto(image: string | null | undefined): string {
-    return resolveAvatarUrl(image);
-  }
-
-  initials(name: string): string {
-    return getInitials(name);
   }
 
   memberCountLabel(count: number): string {

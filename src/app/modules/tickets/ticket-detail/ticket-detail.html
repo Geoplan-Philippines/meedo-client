@@ -110,12 +110,13 @@
           <div class="aside-row aside-row--top">
             <span class="aside-key">Assignees</span>
             <button class="aside-edit aside-edit--wrap" type="button" [disabled]="!canEdit()" (click)="assigneePop.toggle($event)" aria-haspopup="true">
-              @if (assigneeAvatars().length) {
+              @if (t.assignees?.length) {
                 <span class="assignee-list">
-                  @for (a of assigneeAvatars(); track $index) {
+                  @for (assignee of t.assignees; track assignee.memberId) {
+                    @let user = assignee.member?.user;
                     <span class="assignee">
-                      <span [class]="a.className" aria-hidden="true">{{ a.initials }}</span>
-                      <span class="assignee-name">{{ a.name }}</span>
+                      <app-avatar [name]="user?.name" [email]="user?.email" [image]="user?.image" [size]="24" />
+                      <span class="assignee-name">{{ user?.name || user?.email || 'Unknown' }}</span>
                     </span>
                   }
                 </span>
@@ -326,7 +327,7 @@
       @for (m of filteredMembers(); track m.id) {
         <li>
           <button class="pick-opt" type="button" role="menuitemcheckbox" [attr.aria-checked]="isAssigneeSelected(m.id)" (click)="toggleAssignee(m)">
-            <span [class]="memberAvatarClass(m)" aria-hidden="true">{{ memberInitials(m) }}</span>
+            <app-avatar [name]="m.displayName" [email]="m.user.email" [image]="m.user.image" [size]="24" />
             <span class="pick-label">{{ m.displayName }}</span>
             @if (isAssigneeSelected(m.id)) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
           </button>

@@ -106,11 +106,14 @@
           <ng-template pTemplate="body" let-team>
             <tr>
               <td>
-                <div class="flex flex-col min-w-0">
-                  <span class="font-medium text-heading">{{ team.name }}</span>
-                  @if (team.description) {
-                    <span class="team-desc text-xs text-muted truncate">{{ team.description }}</span>
-                  }
+                <div class="flex items-center gap-2.5">
+                  <app-avatar kind="team" [name]="team.name" />
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-medium text-heading">{{ team.name }}</span>
+                    @if (team.description) {
+                      <span class="team-desc text-xs text-muted truncate">{{ team.description }}</span>
+                    }
+                  </div>
                 </div>
               </td>
               <td>
@@ -306,7 +309,6 @@
 
 <!-- Members & Heads dialog -->
 <p-dialog
-  [header]="'Members & heads' + (membersDialogTeam() ? ' · ' + membersDialogTeam()!.name : '')"
   [visible]="membersDialogVisible()"
   (visibleChange)="$event ? null : closeMembersDialog()"
   [modal]="true"
@@ -315,6 +317,17 @@
   [style]="{ width: '600px', maxWidth: '94vw' }"
   styleClass="ds-sheet ds-touch"
 >
+  <ng-template pTemplate="header" let-titleId="ariaLabelledBy">
+    <div class="flex items-center gap-2.5 min-w-0">
+      @if (membersDialogTeam(); as team) {
+        <app-avatar kind="team" [name]="team.name" />
+      }
+      <span class="p-dialog-title" [id]="titleId">
+        Members &amp; heads{{ membersDialogTeam() ? ' · ' + membersDialogTeam()!.name : '' }}
+      </span>
+    </div>
+  </ng-template>
+
   <div class="flex flex-col gap-4 pt-1">
     <div class="team-add-row">
       <p-select
@@ -355,7 +368,7 @@
         @for (row of [1, 2, 3]; track row) {
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
-              <p-skeleton shape="circle" size="1.75rem" />
+              <p-skeleton shape="circle" size="2rem" />
               <p-skeleton width="10rem" height="0.875rem" />
             </div>
             <p-skeleton width="6rem" height="1.25rem" />
@@ -373,9 +386,7 @@
         @for (member of teamMembers(); track member.userId) {
           <li class="team-member-row">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <span class="avatar bg-secondary text-secondary-foreground uppercase" aria-hidden="true">
-                {{ (member.user?.name || member.user?.email || '?').charAt(0) }}
-              </span>
+              <app-avatar [name]="member.user?.name" [email]="member.user?.email" [image]="member.user?.image" />
               <div class="flex flex-col min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-sm font-medium text-heading truncate">

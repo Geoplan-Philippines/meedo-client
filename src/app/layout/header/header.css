@@ -42,15 +42,6 @@
   height: 100%;
 }
 
-.top-bar-profile img {
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--pill-radius);
-  object-fit: cover;
-  object-position: top;
-}
-
 .top-bar-title {
   flex: 1;
   min-width: 0;

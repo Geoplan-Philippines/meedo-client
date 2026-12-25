@@ -7,6 +7,6 @@
 
   <app-notification-bell />
   <a routerLink="/settings/profile" class="top-bar-profile" aria-label="My profile">
-    <img [src]="userAvatarUrl()" alt="" width="28" height="28" />
+    <app-avatar [name]="currentUser()?.name" [email]="currentUser()?.email" [image]="currentUser()?.image" />
   </a>
 </header>

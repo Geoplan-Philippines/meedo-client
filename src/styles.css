@@ -73,6 +73,21 @@
   --badge-neutral-bg: #F1F3F6;
   --badge-neutral-fg: #344052;
 
+  /* Avatars: one colour per person or team, picked from the name (avatar.utils.ts).
+     Initials on every one are WCAG AA: 5.6:1 here, 4.6:1+ in dark. */
+  --avatar-blue: #1F5DE3;
+  --avatar-cyan: #0B718A;
+  --avatar-green: #15773E;
+  --avatar-olive: #507110;
+  --avatar-amber: #A2510A;
+  --avatar-rose: #C81E43;
+  --avatar-fuchsia: #AE29AE;
+  --avatar-violet: #7C44DE;
+  --avatar-foreground: #FFFFFF;
+  /* The +N at the end of a stack. Opaque, since it overlaps an avatar. */
+  --avatar-more: #DDE3EC;
+  --avatar-more-foreground: #344052;
+
   /* Attendance punch categories — fixed marker/legend hues, constant across themes. */
   --attendance-field: #3B82F6;
   --attendance-wfh: #EAB308;
@@ -165,6 +180,19 @@
   /* Neutral badge: 9:1+, WCAG AA. */
   --badge-neutral-bg: #161B23;
   --badge-neutral-fg: #B3BFCE;
+
+  /* Avatars: the same hues a step brighter, so they hold up on the dark surfaces. */
+  --avatar-blue: #356DE6;
+  --avatar-cyan: #0D7E9A;
+  --avatar-green: #188545;
+  --avatar-olive: #5B7F12;
+  --avatar-amber: #B65B0C;
+  --avatar-rose: #DE244D;
+  --avatar-fuchsia: #C32EC3;
+  --avatar-violet: #8956E1;
+  --avatar-foreground: #FFFFFF;
+  --avatar-more: #2F3949;
+  --avatar-more-foreground: #DCE3EC;
 
   /* Elevation: floating layers only (frames, sheets, scrims). */
   --shadow-frame: 0 10px 28px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -316,14 +344,3 @@ button, input, textarea, select {
 .main-container {
   @apply px-4 mx-auto max-w-7xl w-full;
 }
-
-/* Avatar identity palette — fixed decorative hues for user/entity avatars,
-   intentionally outside the status system and constant across light/dark.
-   Single source of truth; used by tickets, ticket detail, the tickets
-   dashboard, and CRM leads / newsletter subscribers. */
-.avatar-blue   { background: #DBEAFE; color: #1D4ED8; }
-.avatar-teal   { background: #CCFBF1; color: #0F766E; }
-.avatar-indigo { background: var(--color-secondary); color: var(--color-primary); }
-.avatar-violet { background: #EDE9FE; color: #7C3AED; }
-.avatar-rose   { background: #FFE4E6; color: #BE123C; }
-.avatar-more   { background: var(--color-secondary); color: var(--color-secondary-foreground); }

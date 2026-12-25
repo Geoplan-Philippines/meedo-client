@@ -56,12 +56,7 @@
                   <span class="ticket-number ds-mono">#{{ ticket.ticketNumber }}</span>
                   <app-ticket-source-badge [source]="ticket.source" />
                 </span>
-                <span class="avatars">
-                  @for (avatar of avatars(ticket); track $index) {
-                    <p-avatar [label]="avatar.initials" [styleClass]="avatar.className" shape="circle" [title]="avatar.name" [attr.aria-label]="avatar.name" />
-                  }
-                  @if (extraAvatars(ticket)) { <p-avatar [label]="'+' + extraAvatars(ticket)" styleClass="avatar-more" shape="circle" /> }
-                </span>
+                <app-avatar-stack label="Assigned to" [items]="ticket.assignees | assigneeAvatars" />
               </div>
               <h3>{{ ticket.title }}</h3>
               @if (ticket.project; as project) {

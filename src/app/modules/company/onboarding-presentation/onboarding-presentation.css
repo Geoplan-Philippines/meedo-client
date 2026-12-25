@@ -90,27 +90,6 @@
 
 .ed-brand { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.8125rem; }
 
-.ed-org-logo,
-.ed-org-mark {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 0.25rem;
-  flex-shrink: 0;
-}
-
-.ed-org-logo { object-fit: contain; background: var(--ed-white); border: 1px solid var(--ed-hairline); }
-
-.ed-org-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--ed-cobalt);
-  color: var(--ed-white);
-  font-size: 0.8125rem;
-}
-
-.ed-root--dark .ed-org-mark { background: var(--ed-white); color: var(--ed-cobalt); }
-
 .ed-org-name,
 .ed-sep,
 .ed-slide-tag { display: none; white-space: nowrap; }
@@ -299,8 +278,6 @@
 
 @media (min-width: 900px) { .ed-portrait-img { max-width: none; } }
 
-.ed-portrait-initials { width: 14rem; height: 14rem; font-size: 3.5rem; }
-
 .ed-portrait-placeholder {
   display: flex;
   align-items: center;
@@ -425,15 +402,6 @@
 
 .ed-person-tile--lead { border-color: var(--ed-cobalt); }
 
-.ed-person-img,
-.ed-bio-photo { border-radius: 0.375rem; object-fit: cover; object-position: top center; flex-shrink: 0; }
-
-.ed-person-img,
-.ed-person-init { width: 3rem; height: 3rem; font-size: 0.875rem; flex-shrink: 0; }
-
-.ed-bio-photo,
-.ed-bio-init { width: 3.25rem; height: 3.25rem; font-size: 1rem; flex-shrink: 0; }
-
 .ed-bio-sheet {
   display: flex;
   flex-direction: column;
@@ -508,14 +476,9 @@
 .ed-list-idx { font-size: 0.875rem; font-weight: 700; color: var(--ed-cobalt); padding-top: 0.2rem; flex-shrink: 0; }
 
 /* Sign-off sheet & badges */
-.ed-signoff-photo {
-  width: 5.5rem;
-  height: 5.5rem;
-  border-radius: var(--pill-radius);
-  object-fit: cover;
-  object-position: top center;
-  border: 2px solid var(--ed-white);
+.ed-signoff-avatar {
   margin-bottom: 1.25rem;
+  box-shadow: 0 0 0 2px var(--ed-white);
 }
 
 .ed-ack-sheet,

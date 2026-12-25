@@ -45,16 +45,6 @@
   gap: 1rem;
 }
 
-.profile-photo-img {
-  width: 5rem;
-  height: 5rem;
-  border-radius: var(--pill-radius);
-  border: 1px solid var(--border);
-  object-fit: cover;
-  object-position: top center;
-  flex-shrink: 0;
-}
-
 .profile-form {
   display: flex;
   flex-direction: column;

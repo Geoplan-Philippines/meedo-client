@@ -17,10 +17,10 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TabsModule } from 'primeng/tabs';
 import { ToastModule } from 'primeng/toast';
 
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
-import { getAvatarClass, resolveAvatarUrl } from '../../../shared/utils/avatar.utils';
 import { OrgChartTree } from '../components/org-chart-tree/org-chart-tree';
 import {
   OnboardingGuideResponse,
@@ -35,7 +35,6 @@ import {
   formatHolidayType,
   formatScheduleSource,
   formatShiftTime,
-  getInitials,
   nonLeadMembersOf,
   normalizePrimeIcon,
   sortScheduleDays,
@@ -75,6 +74,7 @@ const VALID_TABS = new Set<CompanyGuideTab>([
     TabsModule,
     ToastModule,
     PageLayout,
+    Avatar,
     EmptyState,
     OrgChartTree,
   ],
@@ -158,18 +158,6 @@ export class CompanyGuide implements OnInit {
 
   nonLeadMembers(team: OrgChartDepartment): OrgChartPerson[] {
     return nonLeadMembersOf(team);
-  }
-
-  resolvePhoto(image: string | null | undefined): string {
-    return resolveAvatarUrl(image);
-  }
-
-  avatarClasses(name: string): string {
-    return getAvatarClass(name);
-  }
-
-  initials(name: string): string {
-    return getInitials(name);
   }
 
   iconClass(icon: string, fallback = 'pi-circle'): string {

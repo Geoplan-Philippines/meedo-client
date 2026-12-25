@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
+import { Avatar } from '../../shared/ui/avatar/avatar';
 import { PrefetchLink } from '../../shared/ui/prefetch/prefetch-link';
-import { resolveAvatarUrl } from '../../shared/utils/avatar.utils';
 import { AuthService } from '../../core/auth/auth.service';
 import { LayoutService } from '../layout.service';
 import { injectCurrentUrl } from '../current-url';
@@ -12,7 +12,7 @@ import { NavLink, buildNavSections, isNavGroup, resolveActiveLink } from '../nav
 /** Desktop navigation: brand, links and the signed-in user. */
 @Component({
   selector: 'app-sidebar',
-  imports: [NgOptimizedImage, NgTemplateOutlet, RouterLink, PrefetchLink],
+  imports: [NgOptimizedImage, NgTemplateOutlet, RouterLink, Avatar, PrefetchLink],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,7 +27,6 @@ export class Sidebar {
   private readonly currentUrl = injectCurrentUrl();
 
   readonly currentUser = this.authService.currentUser;
-  readonly userAvatarUrl = computed(() => resolveAvatarUrl(this.currentUser()?.image));
   readonly roleLabel = computed(() => (this.authService.isAdmin() ? 'Org Admin' : 'Member'));
 
   readonly sections = computed(() => buildNavSections(this.authService.isAdmin()));

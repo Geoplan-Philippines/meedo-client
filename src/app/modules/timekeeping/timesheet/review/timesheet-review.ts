@@ -19,11 +19,12 @@ import {
 import { TimesheetService } from '../services/timesheet.service';
 import { timesheetProjectName } from '../shared/timesheet-project.util';
 import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 
 @Component({
   selector: 'app-timesheet-review',
-  imports: [CommonModule, FormsModule, ButtonModule, TextareaModule, ToastModule, TooltipModule, EmptyState],
+  imports: [CommonModule, FormsModule, ButtonModule, TextareaModule, ToastModule, TooltipModule, Avatar, EmptyState],
   providers: [MessageService],
   templateUrl: './timesheet-review.html',
   styleUrls: ['../shared/timesheet-dialog.css', './timesheet-review.css'],
@@ -325,10 +326,6 @@ export class TimesheetReview implements OnInit {
 
   workOrderLabel(entry: TimesheetEntry): string {
     return entry.project?.workOrderNumber ?? '—';
-  }
-
-  getInitials(name: string): string {
-    return name.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
   }
 
   auditLabel(log: TimesheetAuditLog): string {

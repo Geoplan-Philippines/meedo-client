@@ -19,11 +19,10 @@ import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, finalize, switchMap } from 'rxjs/operators';
 import { TextareaModule } from 'primeng/textarea';
 
-import { getAvatarClass } from '../../../shared/utils/avatar.utils';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { MentionCandidate } from '../models/ticket-comment.model';
 import { CommentsService } from '../services/comments.service';
 import { MAX_MENTIONS_PER_COMMENT } from '../utils/comment-mentions';
-import { initialsFrom } from '../utils/ticket.utils';
 import {
   MentionRange,
   activeMentionQuery,
@@ -48,7 +47,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-mention-textarea',
-  imports: [TextareaModule],
+  imports: [TextareaModule, Avatar],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MentionTextarea), multi: true }],
   templateUrl: './mention-textarea.html',
   styleUrl: './mention-textarea.css',
@@ -249,14 +248,6 @@ export class MentionTextarea implements ControlValueAccessor, AfterViewInit {
 
   displayName(person: MentionCandidate): string {
     return person.name?.trim() || person.email;
-  }
-
-  avatarClass(person: MentionCandidate): string {
-    return `mention-avatar ${getAvatarClass(this.displayName(person))}`;
-  }
-
-  initials(person: MentionCandidate): string {
-    return initialsFrom(this.displayName(person));
   }
 
   optionId(index: number): string {

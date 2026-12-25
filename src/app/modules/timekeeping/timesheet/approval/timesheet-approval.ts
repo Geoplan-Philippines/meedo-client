@@ -28,6 +28,7 @@ import { manilaTodayKey } from '../entry-form/timesheet-entry-form';
 import { TimesheetProjectPicker } from '../entry-form/timesheet-project-picker';
 import { timesheetProjectLabel } from '../shared/timesheet-project.util';
 
+import { Avatar } from '../../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../../shared/ui/list-paginator/list-paginator';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
@@ -50,6 +51,7 @@ import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
 @Component({
   selector: 'app-timesheet-approval',
   imports: [
+    Avatar,
     BadgeModule,
     PageLayout,
     ListPaginator,
@@ -538,10 +540,6 @@ export class TimesheetApproval {
         state: { employee },
       },
     );
-  }
-
-  getInitials(name: string): string {
-    return name.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
   }
 
   dayLabel(date: Date): string {

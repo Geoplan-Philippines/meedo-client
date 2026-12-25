@@ -13,7 +13,7 @@
 
   <div class="sheet-head">
     <a routerLink="/settings/profile" class="sheet-profile" (click)="close()">
-      <img [src]="userAvatarUrl()" alt="" class="sheet-avatar" width="40" height="40" />
+      <app-avatar [name]="currentUser()?.name" [email]="currentUser()?.email" [image]="currentUser()?.image" [size]="40" />
       <span class="sheet-profile-text">
         <span class="sheet-profile-name">{{ currentUser()?.name }}</span>
         <span class="sheet-profile-role">{{ roleLabel() }}</span>

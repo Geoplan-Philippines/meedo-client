@@ -239,16 +239,8 @@
               }
             </td>
             <td class="hide-md">
-              @let avatars = visibleAssignees(ticket);
-              @if (avatars.length) {
-                <div class="avatar-stack" role="img" [attr.aria-label]="'Assigned to ' + getMemberNames(ticket)">
-                  @for (assignee of avatars; track $index) {
-                    <span [class]="assignee.className" [title]="assignee.name" aria-hidden="true">{{ assignee.initials }}</span>
-                  }
-                  @if (extraAssigneeCount(ticket) > 0) {
-                    <span class="avatar avatar-more" aria-hidden="true">+{{ extraAssigneeCount(ticket) }}</span>
-                  }
-                </div>
+              @if (ticket.assignees?.length) {
+                <app-avatar-stack label="Assigned to" [items]="ticket.assignees | assigneeAvatars" />
               } @else {
                 <span class="muted">Unassigned</span>
               }
@@ -284,7 +276,6 @@
       @if (tickets().length) {
         <ul class="ds-rows ds-phone-only ticket-rows" aria-label="Tickets" [attr.aria-busy]="isLoading()">
           @for (ticket of tickets(); track ticket.id) {
-            @let avatars = visibleAssignees(ticket);
             <li>
               <button type="button" class="ds-row-btn" (click)="openDetail(ticket)" [appPrefetch]="'/tickets/' + ticket.id">
                 <span class="ds-row-top">
@@ -321,15 +312,8 @@
                       <span class="ds-mono">{{ ticket.dueDate | date: 'MMM d' }}</span>
                     </span>
                   }
-                  @if (avatars.length) {
-                    <span class="avatar-stack" role="img" [attr.aria-label]="'Assigned to ' + getMemberNames(ticket)">
-                      @for (assignee of avatars; track $index) {
-                        <span [class]="assignee.className" aria-hidden="true">{{ assignee.initials }}</span>
-                      }
-                      @if (extraAssigneeCount(ticket) > 0) {
-                        <span class="avatar avatar-more" aria-hidden="true">+{{ extraAssigneeCount(ticket) }}</span>
-                      }
-                    </span>
+                  @if (ticket.assignees?.length) {
+                    <app-avatar-stack label="Assigned to" [items]="ticket.assignees | assigneeAvatars" />
                   }
                 </span>
               </button>
@@ -481,11 +465,7 @@
         [attr.aria-label]="selectedAssignees().length + ' assignee(s)'"
       >
         @if (selectedAssignees().length) {
-          <span class="pill-avatars" aria-hidden="true">
-            @for (avatar of composeAssigneeAvatars(); track $index) {
-              <span [class]="avatar.className" [title]="avatar.name">{{ avatar.initials }}</span>
-            }
-          </span>
+          <app-avatar-stack aria-hidden="true" [items]="composeAssigneeAvatars()" />
           @if (selectedAssignees().length === 1) {
             <span class="pill-label">{{ selectedAssignees()[0].displayName }}</span>
           } @else {
@@ -660,7 +640,7 @@
             [attr.aria-checked]="isAssigneeChosen(member.id)"
             (click)="toggleAssigneeValue(member.id)"
           >
-            <span [class]="memberAvatarClass(member)" aria-hidden="true">{{ memberInitials(member) }}</span>
+            <app-avatar [name]="member.displayName" [email]="member.user.email" [image]="member.user.image" [size]="24" />
             <span class="option-label">{{ member.displayName }}</span>
             @if (isAssigneeChosen(member.id)) {
               <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>

@@ -21,9 +21,10 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
-import { getAvatarClass, resolveAvatarUrl } from '../../../shared/utils/avatar.utils';
+import { resolvePortraitUrl } from '../../../shared/utils/avatar.utils';
 import {
   OrgChartCameraTour,
   buildOrgCameraStops,
@@ -43,7 +44,6 @@ import {
   formatHolidayType,
   formatScheduleSource,
   formatShiftTime,
-  getInitials,
   nonLeadMembersOf,
   normalizePrimeIcon,
   sortScheduleDays,
@@ -106,6 +106,7 @@ const SONAR_DURATION_MS = 980;
     SkeletonModule,
     TextareaModule,
     ToastModule,
+    Avatar,
     EmptyState,
     OrgChartCameraTour,
     PresentationTheme,
@@ -662,12 +663,9 @@ export class OnboardingPresentation implements OnInit {
     return nonLeadMembersOf(dept);
   }
 
-  avatarClasses(name: string): string {
-    return getAvatarClass(name);
-  }
-
+  /** The leadership slide's 4:5 portrait. */
   resolvePhoto(image: string | null | undefined): string {
-    return resolveAvatarUrl(image);
+    return resolvePortraitUrl(image);
   }
 
   onMyPhotoSelect(event: Event): void {
@@ -709,10 +707,6 @@ export class OnboardingPresentation implements OnInit {
           );
         },
       });
-  }
-
-  initials(name: string): string {
-    return getInitials(name);
   }
 
   iconClass(icon: string, fallback = 'pi-circle'): string {

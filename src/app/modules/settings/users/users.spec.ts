@@ -207,9 +207,7 @@ describe('Users', () => {
     expect(component.rolePromoteConfirmVisible()).toBe(false);
   });
 
-  it('uploads a member photo to Cloudinary and falls back to the default placeholder when cleared', () => {
-    expect(component.resolvePhoto(null)).toBe('/avatars/default-avatar.svg');
-
+  it('uploads a member photo to Cloudinary and empties the field when cleared', () => {
     component.openEditDialog(member);
     const file = new File(['img'], 'portrait.jpg', { type: 'image/jpeg' });
     const fakeInput = { files: [file], value: 'portrait.jpg' } as unknown as HTMLInputElement;
@@ -220,6 +218,5 @@ describe('Users', () => {
 
     component.clearMemberPhoto();
     expect(component.editMemberForm.controls.image.value).toBe('');
-    expect(component.resolvePhoto(component.editMemberForm.controls.image.value)).toBe('/avatars/default-avatar.svg');
   });
 });

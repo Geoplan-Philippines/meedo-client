@@ -210,15 +210,6 @@
 .sla-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex-wrap: wrap; }
 .sla-row-key { font-size: 0.75rem; color: var(--text-muted); min-width: 4.5rem; }
 
-/* Smaller than the list avatar. Shape and colours come from .avatar and
-   .avatar-* in design-system.css and styles.css. */
-.assignee .avatar,
-.pick-opt .avatar {
-  width: 1.375rem;
-  height: 1.375rem;
-  font-size: 0.5625rem;
-}
-
 /* ─── Linked tickets ───────────────────────────────────── */
 .link-list {
   list-style: none;

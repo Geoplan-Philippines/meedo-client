@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PublicOrganization } from '../services/public-ticketing.service';
 
 /** Who the client is talking to. Page actions (Refresh) project to the right. */
 @Component({
   selector: 'app-public-portal-header',
+  imports: [Avatar],
   template: `
     <header class="bar">
       <div class="inner">
         @if (logoUrl(); as url) {
           <img class="logo" [src]="url" alt="" (error)="logoUrl.set(null)" />
         } @else {
-          <span class="mark" aria-hidden="true">{{ initials() }}</span>
+          <app-avatar kind="team" [size]="40" [name]="organization().name" />
         }
         <div class="names">
           <p class="organization">{{ organization().name }}</p>
@@ -38,25 +40,14 @@ import { PublicOrganization } from '../services/public-ticketing.service';
       margin: 0 auto;
       padding: 0.5rem 1rem;
     }
-    .logo, .mark {
-      flex-shrink: 0;
-      height: 2.25rem;
-      border-radius: var(--radius);
-    }
+    /* Shaped like the 40px team avatar, but as wide as the logo needs. */
     .logo {
+      flex-shrink: 0;
+      height: 40px;
+      border-radius: var(--card-radius);
       width: auto;
       max-width: 7.5rem;
       object-fit: contain;
-    }
-    .mark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 2.25rem;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--primary-foreground);
-      background: var(--primary);
     }
     .names {
       flex: 1;
@@ -86,8 +77,5 @@ export class PublicPortalHeader {
 
   /** Falls back to the initials when the image can't load. */
   readonly logoUrl = linkedSignal(() => this.organization().logo);
-  readonly initials = computed(() =>
-    this.organization().name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0] ?? '').join('').toUpperCase(),
-  );
   readonly context = computed(() => [...new Set([this.clientName(), this.label()])].filter(Boolean).join(' · '));
 }

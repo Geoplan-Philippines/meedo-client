@@ -66,11 +66,7 @@
               "
               (click)="selectPersonMatch(match)"
             >
-              <img
-                [src]="resolvePhoto(match.person.image)"
-                [alt]="match.person.name"
-                class="org-avatar-img org-avatar-img--sm"
-              />
+              <app-avatar [name]="match.person.name" [email]="match.person.email" [image]="match.person.image" />
               <span class="min-w-0 text-left">
                 <span class="block text-xs font-semibold text-heading truncate">
                   {{ match.person.name }}
@@ -159,9 +155,12 @@
             }
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-lg font-semibold text-heading m-0">
-                {{ entry.department.name }}
-              </h3>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <app-avatar kind="team" [name]="entry.department.name" [size]="40" />
+                <h3 class="text-lg font-semibold text-heading m-0">
+                  {{ entry.department.name }}
+                </h3>
+              </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 @if (isUserTeam(entry.department.id)) {
                   <span class="org-badge org-badge--team">Your Team</span>
@@ -223,11 +222,7 @@
                     class="org-person-row"
                     [class.org-person-row--highlighted]="highlightedPersonId() === lead.memberId"
                   >
-                    <img
-                      [src]="resolvePhoto(lead.image)"
-                      [alt]="lead.name"
-                      class="org-avatar-img"
-                    />
+                    <app-avatar [name]="lead.name" [email]="lead.email" [image]="lead.image" [size]="40" />
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="text-sm font-semibold text-heading">{{ lead.name }}</span>
@@ -267,11 +262,7 @@
                     class="org-person-row"
                     [class.org-person-row--highlighted]="highlightedPersonId() === member.memberId"
                   >
-                    <img
-                      [src]="resolvePhoto(member.image)"
-                      [alt]="member.name"
-                      class="org-avatar-img"
-                    />
+                    <app-avatar [name]="member.name" [email]="member.email" [image]="member.image" [size]="40" />
                     <div class="min-w-0 flex-1">
                       <span class="block text-sm font-medium text-heading">{{ member.name }}</span>
                       @if (member.jobTitle) {
@@ -301,12 +292,13 @@
 </div>
 
 <ng-template #desktopTreeNode let-dept let-depth="depth">
+  @let root = depth === 0 && (isSingleRoot() || dept.children.length > 0);
   <div class="org-branch">
     <div class="org-node-shell">
       <button
         type="button"
         class="org-node-btn"
-        [class.org-node-btn--root]="depth === 0 && (isSingleRoot() || dept.children.length > 0)"
+        [class.org-node-btn--root]="root"
         [class.org-node-btn--sub]="depth >= 2"
         [class.org-node-btn--selected]="isSelected(dept.id)"
         [class.org-node-btn--match]="isSearchMatch(dept.id)"
@@ -317,11 +309,9 @@
       >
         <div class="org-node-top">
           @if (primaryPerson(dept); as head) {
-            <img [src]="resolvePhoto(head.image)" [alt]="head.name" class="org-node-photo" />
-          } @else if (depth === 0 && (isSingleRoot() || dept.children.length > 0)) {
-            <span class="org-root-icon" aria-hidden="true">
-              <i class="pi pi-building"></i>
-            </span>
+            <app-avatar [name]="head.name" [email]="head.email" [image]="head.image" [size]="root ? 40 : 32" />
+          } @else {
+            <app-avatar kind="team" [name]="dept.name" [size]="root ? 40 : 32" />
           }
           <span class="org-node-name">{{ dept.name }}</span>
         </div>
@@ -329,13 +319,10 @@
         <span class="org-node-lead">{{ primaryLeadSummary(dept) }}</span>
 
         <div class="org-node-foot">
-          <div class="flex items-center gap-1.5 min-w-0">
-            @if (nodeAvatars(dept).length > 1) {
-              <span class="org-node-stack" aria-hidden="true">
-                @for (p of nodeAvatars(dept).slice(1); track p.memberId) {
-                  <img [src]="resolvePhoto(p.image)" alt="" class="org-node-mini-img" />
-                }
-              </span>
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            @let others = teammates().get(dept.id);
+            @if (others && others.length > 0) {
+              <app-avatar-stack aria-hidden="true" [items]="others" />
             }
             <span class="ds-num text-xs text-muted">{{ memberCountLabel(dept.memberCount) }}</span>
           </div>

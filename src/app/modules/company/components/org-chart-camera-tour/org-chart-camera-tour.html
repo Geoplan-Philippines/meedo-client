@@ -101,10 +101,11 @@
           }
 
           @for (node of layout().nodes; track node.id) {
+            @let root = node.depth === 0 && (departments().length === 1 || node.department.children.length > 0);
             <button
               type="button"
               class="cam-node cam-node--build"
-              [class.cam-node--root]="node.depth === 0 && (departments().length === 1 || node.department.children.length > 0)"
+              [class.cam-node--root]="root"
               [style.--reveal]="node.revealOrder"
               [style.left.px]="node.x - node.width / 2"
               [style.top.px]="node.y - node.height / 2"
@@ -114,17 +115,14 @@
             >
               <div class="cam-node-avatars">
                 @if (primaryPerson(node.department); as head) {
-                  <img [src]="resolvePhoto(head.image)" [alt]="head.name" class="cam-node-photo" />
+                  <app-avatar [name]="head.name" [email]="head.email" [image]="head.image" [size]="root ? 40 : 32" />
                 } @else {
-                  <span class="cam-node-fallback" aria-hidden="true"><i class="pi pi-users"></i></span>
+                  <app-avatar kind="team" [name]="node.department.name" [size]="root ? 40 : 32" />
                 }
 
-                @if (nodePreviewAvatars(node.department).length > 1) {
-                  <div class="cam-mini-stack" aria-hidden="true">
-                    @for (p of nodePreviewAvatars(node.department).slice(1); track p.memberId) {
-                      <img [src]="resolvePhoto(p.image)" alt="" class="cam-mini-photo" />
-                    }
-                  </div>
+                @let others = teammates().get(node.id);
+                @if (others && others.length > 0) {
+                  <app-avatar-stack aria-hidden="true" [items]="others" />
                 }
               </div>
 
@@ -191,11 +189,12 @@
           }
 
           @for (node of layout().nodes; track node.id) {
+            @let root = node.depth === 0 && (departments().length === 1 || node.department.children.length > 0);
             <button
               type="button"
               class="cam-node"
               [class.cam-node--build]="isOverview()"
-              [class.cam-node--root]="node.depth === 0 && (departments().length === 1 || node.department.children.length > 0)"
+              [class.cam-node--root]="root"
               [class.cam-node--active]="isNodeActive(node.id)"
               [class.cam-node--ancestor]="isNodeAncestor(node.id)"
               [class.cam-node--dim]="!isOverview() && !isNodeActive(node.id) && !isNodeAncestor(node.id)"
@@ -209,17 +208,14 @@
             >
               <div class="cam-node-avatars">
                 @if (primaryPerson(node.department); as head) {
-                  <img [src]="resolvePhoto(head.image)" [alt]="head.name" class="cam-node-photo" />
+                  <app-avatar [name]="head.name" [email]="head.email" [image]="head.image" [size]="root ? 40 : 32" />
                 } @else {
-                  <span class="cam-node-fallback" aria-hidden="true"><i class="pi pi-users"></i></span>
+                  <app-avatar kind="team" [name]="node.department.name" [size]="root ? 40 : 32" />
                 }
 
-                @if (nodePreviewAvatars(node.department).length > 1) {
-                  <div class="cam-mini-stack" aria-hidden="true">
-                    @for (p of nodePreviewAvatars(node.department).slice(1); track p.memberId) {
-                      <img [src]="resolvePhoto(p.image)" alt="" class="cam-mini-photo" />
-                    }
-                  </div>
+                @let others = teammates().get(node.id);
+                @if (others && others.length > 0) {
+                  <app-avatar-stack aria-hidden="true" [items]="others" />
                 }
               </div>
 
@@ -365,7 +361,7 @@
                   [attr.aria-current]="activeStop().index === item.stopIndex ? 'step' : null"
                   (click)="jumpToStop(item.stopIndex)"
                 >
-                  <img [src]="resolvePhoto(item.person.image)" [alt]="item.person.name" class="cam-chip-photo" />
+                  <app-avatar [name]="item.person.name" [email]="item.person.email" [image]="item.person.image" [size]="24" />
                   <span>{{ shortFirstName(item.person.name) }}</span>
                 </button>
               }

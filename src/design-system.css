@@ -134,19 +134,43 @@
   border-bottom: 1px solid var(--divider);
 }
 
-/* Initials avatar. Colour comes from the .avatar-* identity classes in styles.css. */
+/* Avatars. Use <app-avatar> and <app-avatar-stack>, which put these classes on.
+   Four sizes; initials are 40% of the diameter. Colours are the --avatar-* tokens in styles.css. */
 .avatar {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
   border-radius: var(--pill-radius);
-  font-size: 0.625rem;
+  color: var(--avatar-foreground);
+  font-family: var(--font-body);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  line-height: 1;
+  letter-spacing: normal;
+  white-space: nowrap;
+  user-select: none;
 }
+.avatar-24 { --avatar-size: 24px; --avatar-radius: var(--radius); font-size: 10px; }
+.avatar-32 { --avatar-size: 32px; --avatar-radius: var(--radius); font-size: 13px; }
+.avatar-40 { --avatar-size: 40px; --avatar-radius: var(--card-radius); font-size: 16px; }
+.avatar-64 { --avatar-size: 64px; --avatar-radius: var(--card-radius); font-size: 26px; }
+.avatar-team { border-radius: var(--avatar-radius); }
+
+/* +N. Past two digits it grows sideways instead of spilling out. */
+.avatar-more {
+  width: auto;
+  min-width: var(--avatar-size);
+  padding-inline: 2px;
+  background: var(--avatar-more);
+  color: var(--avatar-more-foreground);
+}
+
+/* Hovered rows change colour, so the ring between stacked avatars follows. */
+.ds-table .p-datatable-tbody > tr:hover,
+.ds-rows > li:hover { --avatar-ring: var(--hover); }
 
 /* Placeholder actions ("Coming soon") stay focusable but read as unavailable. */
 .coming-soon[aria-disabled="true"] {

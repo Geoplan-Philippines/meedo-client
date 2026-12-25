@@ -139,16 +139,6 @@
   background: color-mix(in srgb, var(--text-heading) 6%, transparent);
 }
 
-.sidebar-avatar {
-  flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--pill-radius);
-  object-fit: cover;
-  object-position: top;
-}
-
 .sidebar-user-text {
   display: flex;
   flex-direction: column;

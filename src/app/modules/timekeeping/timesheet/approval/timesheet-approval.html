@@ -145,7 +145,7 @@
                   [attr.aria-label]="'View details for ' + employee.employeeName"
                   (click)="selectEmployee(employee); $event.stopPropagation()"
                 >
-                  <span class="employee-avatar" aria-hidden="true">{{ getInitials(employee.employeeName) }}</span>
+                  <app-avatar [name]="employee.employeeName" [email]="employee.employeeEmail" />
                   <span class="employee-info">
                     <strong>{{ employee.employeeName }}</strong>
                     <small>{{ employee.employeeEmail }}</small>
@@ -210,7 +210,7 @@
               [attr.aria-label]="'View details for ' + employee.employeeName"
               (click)="selectEmployee(employee); $event.stopPropagation()"
             >
-              <span class="employee-avatar" aria-hidden="true">{{ getInitials(employee.employeeName) }}</span>
+              <app-avatar [name]="employee.employeeName" [email]="employee.employeeEmail" />
               <span class="employee-info">
                 <strong>{{ employee.employeeName }}</strong>
                 <small>{{ employee.department || employee.employeeEmail }}</small>
@@ -272,7 +272,7 @@
         <div class="detail-scroll">
 
           <div class="detail-employee">
-            <div class="detail-avatar" aria-hidden="true">{{ getInitials(emp.employeeName) }}</div>
+            <app-avatar [name]="emp.employeeName" [email]="emp.employeeEmail" [size]="40" />
             <div class="detail-meta">
               <span class="detail-name-row">
                 <strong class="detail-name">{{ emp.employeeName }}</strong>

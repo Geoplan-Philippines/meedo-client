@@ -46,7 +46,7 @@
       <div class="ds-table-skeleton" role="status" aria-label="Loading leads">
         @for (row of skeletonRows; track row) {
           <div class="skeleton-row">
-            <p-skeleton shape="circle" size="1.75rem" />
+            <p-skeleton shape="circle" size="1.5rem" />
             <p-skeleton width="8rem" height="0.75rem" />
             <p-skeleton width="11rem" height="0.75rem" />
             <p-skeleton width="7rem" height="0.75rem" />
@@ -86,7 +86,7 @@
               @if (show('name')) {
                 <td>
                   <div class="lead-identity">
-                    <span [class]="getAvatarClass(lead)" aria-hidden="true">{{ getInitials(lead) }}</span>
+                    <app-avatar [name]="(lead.firstName ?? '') + ' ' + (lead.lastName ?? '')" [email]="lead.email" [size]="24" />
                     <span class="lead-name">{{ lead.firstName }} {{ lead.lastName }}</span>
                     @if (lead.isArchived) { <app-archived-tag /> }
                   </div>

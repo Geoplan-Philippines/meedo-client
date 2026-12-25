@@ -79,27 +79,32 @@ describe('ProfileSettings', () => {
     fixture.detectChanges();
   });
 
-  it('loads the employee profile, shows default placeholder avatar, and renders workplace details', () => {
-    expect(component.avatarUrl()).toBe('/avatars/default-avatar.svg');
+  const avatar = () => fixture.nativeElement.querySelector('app-avatar');
+
+  it('loads the employee profile, shows initials without a photo, and renders workplace details', () => {
+    expect(avatar().textContent.trim()).toBe('MS');
+    expect(avatar().querySelector('img')).toBeNull();
     expect(component.profileForm.controls.name.value).toBe('Miguel Santos');
     expect(fixture.nativeElement.textContent).toContain('Backend Developer');
     expect(fixture.nativeElement.textContent).toContain('System Developers');
   });
 
-  it('uploads a photo via Cloudinary, updates session avatar, and clears back to default', () => {
+  it('uploads a photo via Cloudinary, updates session avatar, and clears back to initials', () => {
     const file = new File(['img'], 'miguel.jpg', { type: 'image/jpeg' });
     const fakeInput = { files: [file], value: 'miguel.jpg' } as unknown as HTMLInputElement;
 
     component.onPhotoSelect({ target: fakeInput } as unknown as Event);
     expect(service.uploadPhoto).toHaveBeenCalledWith(file);
-    expect(component.avatarUrl()).toBe('https://res.cloudinary.com/demo/miguel.jpg');
+    fixture.detectChanges();
+    expect(avatar().querySelector('img').getAttribute('src')).toBe('https://res.cloudinary.com/demo/miguel.jpg');
     expect(authService.patchCurrentUser).toHaveBeenCalledWith({
       image: 'https://res.cloudinary.com/demo/miguel.jpg',
     });
 
     component.clearPhoto();
     expect(service.clearPhoto).toHaveBeenCalledTimes(1);
-    expect(component.avatarUrl()).toBe('/avatars/default-avatar.svg');
+    fixture.detectChanges();
+    expect(avatar().querySelector('img')).toBeNull();
     expect(authService.patchCurrentUser).toHaveBeenLastCalledWith({ image: null });
   });
 

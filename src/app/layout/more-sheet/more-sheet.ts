@@ -7,8 +7,8 @@ import { filter } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { Avatar } from '../../shared/ui/avatar/avatar';
 import { PrefetchLink } from '../../shared/ui/prefetch/prefetch-link';
-import { resolveAvatarUrl } from '../../shared/utils/avatar.utils';
 import { injectCurrentUrl } from '../current-url';
 import { LayoutService } from '../layout.service';
 import { NavLink, buildNavSections, isNavGroup, resolveActiveLink } from '../nav-items';
@@ -16,7 +16,7 @@ import { NavLink, buildNavSections, isNavGroup, resolveActiveLink } from '../nav
 /** The "More" bottom sheet: profile, quick actions and the full navigation on phones and tablets. */
 @Component({
   selector: 'app-more-sheet',
-  imports: [CdkTrapFocus, NgTemplateOutlet, RouterLink, PrefetchLink],
+  imports: [CdkTrapFocus, NgTemplateOutlet, RouterLink, Avatar, PrefetchLink],
   templateUrl: './more-sheet.html',
   styleUrl: './more-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +31,6 @@ export class MoreSheet {
   private readonly currentUrl = injectCurrentUrl();
 
   readonly currentUser = this.authService.currentUser;
-  readonly userAvatarUrl = computed(() => resolveAvatarUrl(this.currentUser()?.image));
   readonly roleLabel = computed(() => (this.authService.isAdmin() ? 'Org Admin' : 'Member'));
 
   readonly sections = computed(() => buildNavSections(this.authService.isAdmin()));

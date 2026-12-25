@@ -22,7 +22,7 @@
   } @else if (isLoading()) {
     <div class="profile-skeleton" role="status" aria-label="Loading your profile">
       <div class="flex items-center gap-4">
-        <p-skeleton shape="circle" size="5rem" />
+        <p-skeleton shape="circle" size="4rem" />
         <div class="flex flex-col gap-2">
           <p-skeleton width="9rem" height="2rem" />
           <p-skeleton width="14rem" height="1rem" />
@@ -39,12 +39,12 @@
         <div class="profile-section-head">
           <h2 class="profile-section-title">Profile photo</h2>
           <p class="profile-section-desc">
-            Shown in the header, organization chart, and team directory. Optional — uses the default portrait when unset.
+            Shown in the header, organization chart, and team directory. Optional. Your initials show without one.
           </p>
         </div>
 
         <div class="profile-photo-row">
-          <img [src]="avatarUrl()" [alt]="p.name" class="profile-photo-img" />
+          <app-avatar [name]="p.name" [email]="p.email" [image]="p.image" [size]="64" />
           <div class="flex flex-col gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <input
@@ -66,7 +66,7 @@
               />
               @if (hasCustomPhoto()) {
                 <p-button
-                  label="Use default"
+                  label="Remove photo"
                   severity="secondary"
                   [text]="true"
                   size="small"

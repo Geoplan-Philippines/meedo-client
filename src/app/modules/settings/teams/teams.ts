@@ -6,6 +6,7 @@ import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } 
 import { map, of, switchMap } from 'rxjs';
 
 import { TableModule } from 'primeng/table';
+import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../../shared/ui/list-paginator/list-paginator';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -42,6 +43,7 @@ type TeamsView = 'list' | 'chart';
 @Component({
   selector: 'app-teams',
   imports: [
+    Avatar,
     PageLayout,
     ListPaginator,
     EmptyState,

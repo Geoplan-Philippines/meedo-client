@@ -106,17 +106,12 @@
     <!-- Whisper-quiet floating top corner controls (NO footer bar!) -->
     <header class="ed-chrome">
       <div class="ed-brand">
-        @if (g.organization.logo) {
-          <img
-            [src]="g.organization.logo"
-            [alt]="g.organization.name + ' logo'"
-            class="ed-org-logo"
-          />
-        } @else {
-          <span class="ed-org-mark" aria-hidden="true">
-            <i class="pi pi-building"></i>
-          </span>
-        }
+        <app-avatar
+          kind="team"
+          [name]="g.organization.name"
+          [image]="g.organization.logo"
+          [alt]="g.organization.logo ? g.organization.name + ' logo' : ''"
+        />
         <span class="ed-org-name">{{ g.organization.name }}</span>
         <span class="ed-sep" aria-hidden="true">/</span>
         <span class="ed-counter ds-num">{{ slideNumberLabel() }} — {{ totalSlidesLabel() }}</span>
@@ -395,7 +390,7 @@
                     <div class="ed-roster-grid mt-6">
                       @for (lead of team.leads; track lead.memberId; let li = $index) {
                         <div class="ed-person-tile ed-person-tile--lead ed-rise" [style.--d]="li + 2">
-                          <img [src]="resolvePhoto(lead.image)" [alt]="lead.name" class="ed-person-img" />
+                          <app-avatar [name]="lead.name" [email]="lead.email" [image]="lead.image" [size]="40" />
                           <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-1.5">
                               <span class="text-sm font-semibold text-heading">{{ lead.name }}</span>
@@ -410,7 +405,7 @@
 
                       @for (member of nonLeadMembers(team); track member.memberId; let mi = $index) {
                         <div class="ed-person-tile ed-rise" [style.--d]="mi + 3">
-                          <img [src]="resolvePhoto(member.image)" [alt]="member.name" class="ed-person-img" />
+                          <app-avatar [name]="member.name" [email]="member.email" [image]="member.image" [size]="40" />
                           <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-1.5">
                               <span class="text-sm font-medium text-heading">{{ member.name }}</span>
@@ -444,7 +439,7 @@
                   novalidate
                 >
                   <div class="flex items-center gap-3.5">
-                    <img [src]="resolvePhoto(g.me.image)" [alt]="g.me.name" class="ed-bio-photo" />
+                    <app-avatar [name]="g.me.name" [email]="g.me.email" [image]="g.me.image" [size]="64" />
                     <div class="min-w-0">
                       <label for="onboarding-bio" class="block text-base font-semibold text-heading">
                         Introduce Yourself
@@ -766,7 +761,7 @@
                 [class.ed-slide--backward]="slideDirection() === 'backward'"
               >
                 <div class="ed-poster-content">
-                  <img [src]="resolvePhoto(g.me.image)" [alt]="g.me.name" class="ed-signoff-photo ed-rise" [style.--d]="0" />
+                  <app-avatar class="ed-signoff-avatar ed-rise" [style.--d]="0" [name]="g.me.name" [email]="g.me.email" [image]="g.me.image" [size]="64" />
 
                   <div class="ed-mask">
                     <h1 class="ed-poster-title">Welcome Aboard, {{ firstName() }}</h1>
