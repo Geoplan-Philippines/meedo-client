@@ -70,6 +70,8 @@ describe('TicketsBoard', () => {
     fixture.detectChanges(); await fixture.whenStable();
   });
 
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   const drop = (board: TicketsBoard) => board.drop({ isPointerOverContainer: true,
     item: { data: ticket }, container: { data: 'done' } } as CdkDragDrop<string | null, string | null, Ticket>);
 
@@ -114,10 +116,19 @@ describe('TicketsBoard', () => {
     const open = vi.fn(); board.openTicket.subscribe(open);
     card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(open).toHaveBeenCalledWith(ticket);
-    const select = card.querySelector('select')!;
-    expect(select.value).toBe('todo');
-    select.value = 'done'; select.dispatchEvent(new Event('change'));
+    open.mockClear();
+    fixture.detectChanges();
+    // The select's overlay asks for the screen width; the test DOM has no matchMedia.
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const select = card.querySelector('p-select') as HTMLElement;
+    expect(select.textContent).toContain('Todo');
+    (select.querySelector('.p-select-dropdown') as HTMLElement).click();
+    fixture.detectChanges(); await fixture.whenStable();
+    const options = [...document.querySelectorAll('.p-select-overlay [role="option"]')] as HTMLElement[];
+    expect(options.map(option => option.textContent?.trim())).toEqual(['No status', 'Done', 'Todo']);
+    options[1].click();
     expect(service.updateTicket).toHaveBeenCalledWith(ticket.id, { ticketStatusId: 'done' });
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('renders project and client from the ticket without a project lookup or navigation link', async () => {

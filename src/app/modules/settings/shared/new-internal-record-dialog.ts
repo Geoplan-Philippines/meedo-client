@@ -16,6 +16,8 @@ import { trimmedRequired } from '../../tickets/utils/ticket-validation';
 import { ClientOption } from '../customers/models/client.model';
 import { ClientsService } from '../customers/services/clients.service';
 import { ProjectAdminService } from '../projects/services/project-admin.service';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
 
 /** Must match the server's NEW_RECORD_NAME_MAX_LENGTH. */
 export const NEW_RECORD_NAME_MAX_LENGTH = 100;
@@ -33,6 +35,8 @@ let nextDialogId = 0;
 @Component({
   selector: 'app-new-internal-record-dialog',
   imports: [
+    MatchText,
+    PickerMessagePipe,
     ReactiveFormsModule,
     ButtonModule,
     DialogModule,

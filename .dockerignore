@@ -1,0 +1,2 @@
+# A local install would overwrite the locked one from the installer stage.
+node_modules

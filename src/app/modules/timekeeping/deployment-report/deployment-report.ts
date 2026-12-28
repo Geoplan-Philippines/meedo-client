@@ -32,6 +32,7 @@ import {
   MAX_REPORT_DAYS,
 } from './models/deployment-report.model';
 import { DeploymentReportService } from './services/deployment-report.service';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,6 +47,7 @@ const FORMAT_LABELS: Record<DeploymentReportFormat, string> = { pdf: 'PDF', xlsx
 @Component({
   selector: 'app-deployment-report',
   imports: [
+    MatchText,
     PageLayout,
     StatStrip,
     EmptyState,

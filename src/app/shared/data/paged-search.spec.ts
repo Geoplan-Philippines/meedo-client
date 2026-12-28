@@ -31,6 +31,20 @@ describe('PagedSearch', () => {
     expect(fetch).toHaveBeenLastCalledWith({ page: 1, limit: 2, search: 'acme' });
   });
 
+  it('counts the typing pause as loading in its picker state', async () => {
+    const fetch = vi.fn<Fetch>().mockReturnValue(of(response([], 0)));
+    const search = create(fetch);
+    expect(search.state()).toEqual({ query: '', loading: false, failed: false });
+    search.search('zz');
+    expect(search.state()).toEqual({ query: 'zz', loading: true, failed: false });
+    await pause();
+    expect(search.state()).toEqual({ query: 'zz', loading: false, failed: false });
+    fetch.mockReturnValueOnce(throwError(() => new Error('down')));
+    search.refresh();
+    await pause(10);
+    expect(search.state()).toEqual({ query: 'zz', loading: false, failed: true });
+  });
+
   it('appends pages with "Show more" and stops at the total', async () => {
     const fetch = vi.fn<Fetch>()
       .mockReturnValueOnce(of(response(['a', 'b'], 3)))

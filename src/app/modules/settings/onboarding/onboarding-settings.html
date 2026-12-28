@@ -375,6 +375,7 @@
                       <div class="field-group">
                         <label [for]="'value-icon-' + i" class="field-label">Icon</label>
                         <p-select
+                          #valueIconSelect
                           [inputId]="'value-icon-' + i"
                           formControlName="icon"
                           [options]="iconOptions()"
@@ -396,7 +397,7 @@
                           <ng-template #item let-opt>
                             <span class="inline-flex items-center gap-2">
                               <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
-                              <span>{{ opt.label }}</span>
+                              <app-match-text [text]="opt.label" [query]="valueIconSelect.filterValue" />
                             </span>
                           </ng-template>
                         </p-select>
@@ -547,6 +548,7 @@
                       <div class="field-group">
                         <label [for]="'rule-icon-' + i" class="field-label">Icon</label>
                         <p-select
+                          #ruleIconSelect
                           [inputId]="'rule-icon-' + i"
                           formControlName="icon"
                           [options]="iconOptions()"
@@ -568,7 +570,7 @@
                           <ng-template #item let-opt>
                             <span class="inline-flex items-center gap-2">
                               <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
-                              <span>{{ opt.label }}</span>
+                              <app-match-text [text]="opt.label" [query]="ruleIconSelect.filterValue" />
                             </span>
                           </ng-template>
                         </p-select>
@@ -723,6 +725,7 @@
                       <div class="field-group">
                         <label [for]="'benefit-icon-' + i" class="field-label">Icon</label>
                         <p-select
+                          #benefitIconSelect
                           [inputId]="'benefit-icon-' + i"
                           formControlName="icon"
                           [options]="iconOptions()"
@@ -744,7 +747,7 @@
                           <ng-template #item let-opt>
                             <span class="inline-flex items-center gap-2">
                               <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
-                              <span>{{ opt.label }}</span>
+                              <app-match-text [text]="opt.label" [query]="benefitIconSelect.filterValue" />
                             </span>
                           </ng-template>
                         </p-select>
@@ -902,6 +905,7 @@
                       <div class="field-group">
                         <label [for]="'walkthrough-icon-' + i" class="field-label">Icon</label>
                         <p-select
+                          #walkthroughIconSelect
                           [inputId]="'walkthrough-icon-' + i"
                           formControlName="icon"
                           [options]="iconOptions()"
@@ -923,7 +927,7 @@
                           <ng-template #item let-opt>
                             <span class="inline-flex items-center gap-2">
                               <i [class]="'pi ' + opt.value" aria-hidden="true"></i>
-                              <span>{{ opt.label }}</span>
+                              <app-match-text [text]="opt.label" [query]="walkthroughIconSelect.filterValue" />
                             </span>
                           </ng-template>
                         </p-select>

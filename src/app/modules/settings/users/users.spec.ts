@@ -141,6 +141,32 @@ describe('Users', () => {
     expect(component.biometricUsersSyncedLabel()).toContain('Synced from device · ');
   });
 
+  it('shows the invite email error only after the email was edited and left, or on send', async () => {
+    const settle = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    const error = () => !!document.querySelector('#invite-email-error');
+    component.openInviteDialog();
+    await settle();
+    const email = document.querySelector('#invite-email') as HTMLInputElement;
+
+    // The dialog focuses the email, so picking a role or team blurs it untouched.
+    email.dispatchEvent(new Event('blur'));
+    await settle();
+    expect(error()).toBe(false);
+
+    email.value = 'not-an-email';
+    email.dispatchEvent(new Event('input'));
+    email.dispatchEvent(new Event('blur'));
+    await settle();
+    expect(error()).toBe(true);
+
+    component.openInviteDialog();
+    await settle();
+    expect(error()).toBe(false);
+    component.sendInvite();
+    await settle();
+    expect(error()).toBe(true);
+  });
+
   it('does not send an invite without a valid email', () => {
     component.openInviteDialog();
     component.inviteForm.patchValue({ email: 'not-an-email' });

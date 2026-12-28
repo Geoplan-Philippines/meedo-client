@@ -22,6 +22,7 @@ import {
   formatCalendarDate,
   formatDateRange,
 } from '../deployment-dates';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
 
 const MEMBER_SEARCH_LIMIT = 20;
 
@@ -34,6 +35,7 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-deployment-drawer',
   imports: [
+    MatchText,
     ReactiveFormsModule,
     DrawerModule,
     ButtonModule,
@@ -77,6 +79,8 @@ export class DeploymentDrawer {
   readonly editVisible = signal(false);
 
   readonly memberSuggestions = signal<OrgMember[]>([]);
+  /** What the suggestions were searched with, for the bold match. */
+  readonly memberQuery = signal('');
   readonly addForm = new FormGroup({
     member: new FormControl<OrgMember | null>(null, Validators.required),
     startDate: new FormControl('', { nonNullable: true }),
@@ -138,6 +142,7 @@ export class DeploymentDrawer {
   }
 
   searchMembers(event: AutoCompleteCompleteEvent): void {
+    this.memberQuery.set(event.query);
     this.memberDirectory
       .list({ page: 1, limit: MEMBER_SEARCH_LIMIT, search: event.query, sortField: 'name', sortOrder: 'asc' })
       .pipe(takeUntilDestroyed(this.destroyRef))

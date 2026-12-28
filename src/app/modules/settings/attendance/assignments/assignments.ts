@@ -36,6 +36,8 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { MessageModule } from 'primeng/message';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../../shared/pipes/picker-message';
 
 interface ScheduleOption {
   label: string;
@@ -52,6 +54,8 @@ const SOURCE_LABELS: Record<AssignmentSource, string> = {
 @Component({
   selector: 'app-settings-assignments',
   imports: [
+    MatchText,
+    PickerMessagePipe,
     MessageModule,
     PageLayout,
     ListPaginator,

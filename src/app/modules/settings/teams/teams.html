@@ -232,6 +232,7 @@
         <div class="flex flex-col gap-1.5 sm:col-span-2">
           <label for="team-parent" class="text-sm font-medium text-heading">Parent department</label>
           <p-select
+            #parentSelect
             inputId="team-parent"
             formControlName="parentTeamId"
             [options]="parentTeamOptions()"
@@ -245,7 +246,11 @@
             (onFilter)="parentTeamSearch.search($event.filter)"
             appendTo="body"
             class="w-full"
-          />
+            [emptyMessage]="'departments' | pickerMessage: parentTeamSearch.state()"
+            [emptyFilterMessage]="'departments' | pickerMessage: parentTeamSearch.state()"
+          >
+            <ng-template #item let-team><app-match-text [text]="team.name" [query]="parentSelect.filterValue" /></ng-template>
+          </p-select>
         </div>
       }
 
@@ -331,6 +336,7 @@
   <div class="flex flex-col gap-4 pt-1">
     <div class="team-add-row">
       <p-select
+        #memberSelect
         inputId="team-add-member"
         [ngModel]="selectedMemberUserId()"
         (ngModelChange)="selectedMemberUserId.set($event)"
@@ -346,7 +352,11 @@
         appendTo="body"
         ariaLabel="Select organization member to add"
         class="flex-1 min-w-0"
-      />
+        [emptyMessage]="'members' | pickerMessage: orgMemberSearch.state()"
+        [emptyFilterMessage]="'members' | pickerMessage: orgMemberSearch.state()"
+      >
+        <ng-template #item let-member><app-match-text [text]="member.displayName" [query]="memberSelect.filterValue" /></ng-template>
+      </p-select>
       <p-button
         label="Add"
         icon="pi pi-user-plus"

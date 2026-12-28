@@ -60,7 +60,7 @@ describe('TicketCategoryMenu', () => {
     expect(picked).toHaveBeenCalledWith(expect.objectContaining({ id: 'i' }));
 
     search('Security');
-    expect(text()).toContain('No categories match "Security"');
+    expect(text()).toContain('No categories found');
     buttons().at(-1)?.click();
     expect(create).toHaveBeenCalledWith('Security');
   });

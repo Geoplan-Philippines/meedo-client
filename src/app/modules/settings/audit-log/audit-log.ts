@@ -33,6 +33,7 @@ import {
 } from './models/audit-log.model';
 import { AuditLogService } from './services/audit-log.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
 
 const NO_DEPARTMENT = 'NO_DEPARTMENT';
 
@@ -57,6 +58,7 @@ const FILTER_DEFAULTS: AuditLogFilterDefaults = {
 @Component({
   selector: 'app-audit-log',
   imports: [
+    MatchText,
     FormsModule,
     DatePipe,
     PageLayout,

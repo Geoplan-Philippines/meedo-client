@@ -182,7 +182,9 @@
               appendTo="body"
               [fluid]="true"
               [attr.aria-invalid]="addMemberInvalid()"
-            />
+            >
+              <ng-template #item let-member><app-match-text [text]="member.displayName" [query]="memberQuery()" /></ng-template>
+            </p-autocomplete>
             @if (addMemberInvalid()) {
               <small class="field-error">Choose a person.</small>
             }

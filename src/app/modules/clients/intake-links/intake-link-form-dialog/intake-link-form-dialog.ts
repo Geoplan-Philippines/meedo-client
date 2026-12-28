@@ -26,6 +26,8 @@ import {
   parseEmailDomains,
 } from '../models/intake-link.model';
 import { IntakeLinksService } from '../services/intake-links.service';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../../shared/pipes/picker-message';
 
 interface Option {
   id: string;
@@ -39,7 +41,7 @@ interface Option {
  */
 @Component({
   selector: 'app-intake-link-form-dialog',
-  imports: [ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, ToggleSwitchModule],
+  imports: [MatchText, PickerMessagePipe, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, ToggleSwitchModule],
   templateUrl: './intake-link-form-dialog.html',
   styleUrl: './intake-link-form-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,7 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -14,19 +15,15 @@ import {
 } from '@angular/core';
 
 import { Editor, type ChainedCommands } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import TaskList from '@tiptap/extension-task-list';
-import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
-import Image from '@tiptap/extension-image';
-import { NodeSelection } from '@tiptap/pm/state';
+import { closeHistory } from '@tiptap/pm/history';
+import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { Slice } from '@tiptap/pm/model';
-import { EditorView } from '@tiptap/pm/view';
-import { Markdown } from 'tiptap-markdown';
+import { Decoration, DecorationSet, EditorView } from '@tiptap/pm/view';
 
-import { FileAttachment } from './attachment-node';
 import { InputFeedback } from '../input-feedback/input-feedback';
+import { normalizeLinkHref } from './link-href';
+import { markdownExtensions, toggleChecked } from './markdown-extensions';
 import { fitPastedContent, markdownLengthLimit, markdownSource } from './markdown-limit';
 
 /** Result the host's upload handler must resolve with for one uploaded file. */
@@ -95,10 +92,35 @@ interface SlashItem {
 }
 
 /**
+ * Splits the textblock at the soft breaks around `pos`, so that a block command
+ * changes only the visual line the caret is on. Leaves the caret at `pos`.
+ */
+function isolateVisualLine(tr: Transaction, pos: number): void {
+  const $pos = tr.doc.resolve(pos);
+  let before: number | null = null;
+  let after: number | null = null;
+  $pos.parent.forEach((child, offset) => {
+    if (child.type.name !== 'hardBreak') return;
+    if (offset < $pos.parentOffset) before = $pos.start() + offset;
+    else after ??= $pos.start() + offset;
+  });
+  if (after !== null) tr.delete(after, after + 1).split(after);
+  tr.setSelection(TextSelection.create(tr.doc, pos));
+  if (before !== null) tr.delete(before, before + 1).split(before);
+}
+
+/**
  * Linear-style WYSIWYG markdown editor. Always editable — you type markdown and it
- * transforms live (`# ` heading, `- ` bullet, `[ ] ` checklist, `**bold**`, `> ` quote,
- * ``` code, `---` rule). Type `/` at the start of a line to pick a block from a menu
- * instead. Select text to get a floating Bold / Italic / Underline toolbar.
+ * transforms live (`# ` heading, `- ` bullet, `[] ` or `- [ ] ` checklist, `**bold**`,
+ * `> ` quote, ``` code, `---` rule). Type `/` on a new line or after a space to pick a
+ * block from a menu instead. Select text to get a floating toolbar (bold, italic,
+ * underline, inline code, link).
+ *
+ * Keys beyond TipTap's own: Ctrl/Cmd+K adds or edits a link, Ctrl/Cmd+Shift+7 toggles a
+ * checklist, and Ctrl/Cmd+Enter checks the current checklist item. Outside a checklist
+ * Ctrl/Cmd+Enter does nothing here and bubbles, so that the host can submit its form.
+ *
+ * To show saved markdown without editing it, use `app-markdown-view`.
  *
  * When a host `upload` handler is supplied, the editor also accepts **attachments**:
  * paste, drag-and-drop, or the Attach button. Images render inline; other file types
@@ -110,7 +132,7 @@ interface SlashItem {
   selector: 'app-markdown-editor',
   imports: [InputFeedback],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './markdown-editor.css',
+  styleUrls: ['./markdown-prose.css', './markdown-editor.css'],
   host: { class: 'md-editor' },
   template: `
     <div
@@ -208,7 +230,7 @@ interface SlashItem {
           [attr.aria-selected]="i === activeIndex()"
           [class.is-active]="i === activeIndex()"
           (click)="selectItem(item)"
-          (mouseenter)="activeIndex.set(i)"
+          (mousemove)="activeIndex.set(i)"
         >
           <span class="slash-ic" aria-hidden="true">
             @if (item.glyph) {
@@ -247,7 +269,7 @@ interface SlashItem {
         [class.is-active]="isBold()"
         [attr.aria-pressed]="isBold()"
         aria-label="Bold"
-        title="Bold (Ctrl+B)"
+        [title]="'Bold (' + modKey + 'B)'"
         (click)="applyBold()"
       ><strong aria-hidden="true">B</strong></button>
       <span class="fmt-sep" aria-hidden="true"></span>
@@ -257,7 +279,7 @@ interface SlashItem {
         [class.is-active]="isItalic()"
         [attr.aria-pressed]="isItalic()"
         aria-label="Italic"
-        title="Italic (Ctrl+I)"
+        [title]="'Italic (' + modKey + 'I)'"
         (click)="applyItalic()"
       ><em aria-hidden="true">I</em></button>
       <span class="fmt-sep" aria-hidden="true"></span>
@@ -267,9 +289,66 @@ interface SlashItem {
         [class.is-active]="isUnderline()"
         [attr.aria-pressed]="isUnderline()"
         aria-label="Underline"
-        title="Underline (Ctrl+U)"
+        [title]="'Underline (' + modKey + 'U)'"
         (click)="applyUnderline()"
       ><span class="fmt-u-label" aria-hidden="true">U</span></button>
+      <span class="fmt-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="fmt-btn"
+        [class.is-active]="isCode()"
+        [attr.aria-pressed]="isCode()"
+        aria-label="Inline code"
+        [title]="'Inline code (' + modKey + 'E)'"
+        (click)="applyCode()"
+      ><i class="pi pi-code" aria-hidden="true"></i></button>
+      <span class="fmt-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="fmt-btn"
+        [class.is-active]="isLink()"
+        [disabled]="isCode()"
+        aria-haspopup="dialog"
+        [attr.aria-label]="isLink() ? 'Edit link' : 'Add link'"
+        [title]="(isLink() ? 'Edit link (' : 'Add link (') + modKey + 'K)'"
+        (click)="openLinkEditor()"
+      ><i class="pi pi-link" aria-hidden="true"></i></button>
+    </div>
+
+    <!-- Link URL field — portaled to <body>. Opened with Ctrl/Cmd+K or the toolbar's link button. -->
+    <div
+      #linkBar
+      class="link-bar"
+      role="dialog"
+      [attr.aria-label]="linkHref() ? 'Edit link' : 'Add link'"
+      [hidden]="!linkOpen()"
+      [style.left.px]="linkPos().left"
+      [style.top.px]="linkPos().top"
+      (keydown)="onLinkKeyDown($event)"
+      (focusout)="onLinkFocusOut($event)"
+    >
+      <div class="link-row">
+        <input
+          #linkInput
+          type="text"
+          inputmode="url"
+          class="link-input"
+          placeholder="Paste or type a link"
+          aria-label="Link address"
+          autocomplete="off"
+          spellcheck="false"
+          [attr.aria-invalid]="linkInvalid()"
+          [attr.aria-describedby]="linkErrorId"
+          (input)="linkInvalid.set(false)"
+        />
+        <button type="button" class="link-btn link-btn--primary" (click)="applyLink()">Apply</button>
+        @if (linkHref()) {
+          <button type="button" class="link-btn" (click)="removeLink()">Remove</button>
+        }
+      </div>
+      <p [id]="linkErrorId" class="link-error" aria-live="polite">
+        @if (linkInvalid()) { Enter a web or email address, such as example.com. }
+      </p>
     </div>
   `,
 })
@@ -295,8 +374,11 @@ export class MarkdownEditor implements AfterViewInit {
   private readonly hostEl = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly slashMenuEl = viewChild.required<ElementRef<HTMLElement>>('slashMenu');
   private readonly formatBarEl = viewChild.required<ElementRef<HTMLElement>>('formatBar');
+  private readonly linkBarEl = viewChild.required<ElementRef<HTMLElement>>('linkBar');
+  private readonly linkInputEl = viewChild.required<ElementRef<HTMLInputElement>>('linkInput');
   private readonly fileInputEl = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   // ─── Attachments ────────────────────────────────────────
   protected readonly canAttach = computed(() => !!this.upload());
@@ -314,6 +396,8 @@ export class MarkdownEditor implements AfterViewInit {
   /** Cmd on macOS, Ctrl elsewhere — the modifier that opens a link on click. */
   private readonly isMac =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+  /** Shortcut prefix for button titles. */
+  protected readonly modKey = this.isMac ? '⌘' : 'Ctrl+';
   /** Hover title on links, teaching the modifier-click affordance. */
   private readonly openLinkHint = `${this.isMac ? '⌘' : 'Ctrl'} + click to open link`;
 
@@ -323,6 +407,7 @@ export class MarkdownEditor implements AfterViewInit {
   protected readonly menuId = `md-slash-${MarkdownEditor.nextId++}`;
   protected readonly feedbackId = `${this.menuId}-feedback`;
   protected readonly noticeId = `${this.menuId}-limit-notice`;
+  protected readonly linkErrorId = `${this.menuId}-link-error`;
 
   protected readonly slashOpen = signal(false);
   protected readonly slashQuery = signal('');
@@ -331,6 +416,8 @@ export class MarkdownEditor implements AfterViewInit {
 
   /** Doc range covering the `/` and its query text, replaced when an item is chosen. */
   private slashRange: { from: number; to: number } | null = null;
+  /** Position of a `/` whose menu was closed with Esc; typing on after it must not reopen the menu. */
+  private dismissedSlash: number | null = null;
 
   // ─── Floating format bar ─────────────────────────────────
   protected readonly formatBarOpen = signal(false);
@@ -338,6 +425,15 @@ export class MarkdownEditor implements AfterViewInit {
   protected readonly isBold = signal(false);
   protected readonly isItalic = signal(false);
   protected readonly isUnderline = signal(false);
+  protected readonly isCode = signal(false);
+  protected readonly isLink = signal(false);
+
+  // ─── Link field ──────────────────────────────────────────
+  protected readonly linkOpen = signal(false);
+  protected readonly linkPos = signal<{ left: number; top: number }>({ left: 0, top: 0 });
+  /** Address of the link being edited; empty while adding a new one. */
+  protected readonly linkHref = signal('');
+  protected readonly linkInvalid = signal(false);
 
   protected readonly slashItems: SlashItem[] = [
     { id: 'text', label: 'Text', hint: 'Plain paragraph', icon: 'pi pi-align-left',
@@ -374,9 +470,11 @@ export class MarkdownEditor implements AfterViewInit {
   protected readonly filteredItems = computed(() => {
     const q = this.slashQuery().trim().toLowerCase();
     if (!q) return this.slashItems;
-    return this.slashItems.filter(
-      (item) => item.label.toLowerCase().includes(q) || item.keywords.some((k) => k.includes(q)),
-    );
+    const terms = (item: SlashItem) => [item.label.toLowerCase(), ...item.keywords];
+    const matches = this.slashItems.filter((item) => terms(item).some((term) => term.includes(q)));
+    // What starts with the query comes first: "/ta" means "task", not "italic".
+    const starts = (item: SlashItem) => Number(terms(item).some((term) => term.startsWith(q)));
+    return matches.sort((a, b) => starts(b) - starts(a));
   });
 
   protected optionId(itemId: string): string {
@@ -414,13 +512,17 @@ export class MarkdownEditor implements AfterViewInit {
       this.detachFormatListeners();
       this.slashMenuEl().nativeElement.remove();
       this.formatBarEl().nativeElement.remove();
+      this.linkBarEl().nativeElement.remove();
       this.editor?.destroy();
+      // Positioning runs a frame late; without an editor it stops instead of reading a dead view.
+      this.editor = null;
     });
   }
 
   ngAfterViewInit(): void {
     document.body.appendChild(this.slashMenuEl().nativeElement);
     document.body.appendChild(this.formatBarEl().nativeElement);
+    document.body.appendChild(this.linkBarEl().nativeElement);
 
     this.editor = new Editor({
       element: this.hostEl().nativeElement,
@@ -439,51 +541,21 @@ export class MarkdownEditor implements AfterViewInit {
         handlePaste: (view, event, slice) => this.onEditorPaste(view, event, slice),
         handleDrop: (view, event) => this.onEditorDrop(view, event as DragEvent),
         handleClick: (_view, _pos, event) => this.onEditorClickOpenLink(event),
+        decorations: ({ doc, selection }) =>
+          this.linkOpen() && !selection.empty
+            ? DecorationSet.create(doc, [Decoration.inline(selection.from, selection.to, { class: 'md-link-target' })])
+            : null,
       },
       extensions: [
         markdownLengthLimit(() => this.maxLength(), () => this.limitNotice.set('Limit reached. Content cannot exceed the character limit.')),
-        StarterKit.configure({
-          heading: { levels: [1, 2, 3] },
-          // Pasted/typed URLs autolink. openOnClick stays false because this editor is
-          // ALWAYS editable — a plain click must place the caret to edit, not navigate.
-          // Opening is a deliberate Ctrl/Cmd+click, handled in onEditorClickOpenLink.
-          // rel/target harden the eventual external nav (no window.opener, no referrer/SEO leak).
-          link: {
-            openOnClick: false,
-            autolink: true,
-            defaultProtocol: 'https',
-            HTMLAttributes: {
-              target: '_blank',
-              rel: 'noopener noreferrer nofollow',
-              title: this.openLinkHint,
-            },
-          },
-        }),
-        Underline,
-        TaskList,
-        TaskItem.configure({ nested: true }),
-        Image.configure({ inline: false, allowBase64: false }),
-        FileAttachment,
-        Placeholder.configure({ placeholder: () => this.placeholder() }),
-        Markdown.configure({
-          // html: true lets raw HTML (e.g. <u>) survive the markdown round-trip — required
-          // for underline. It also preserves ANY HTML pasted into the description, so this is
-          // only XSS-safe while the SOLE render path is back through this TipTap schema
-          // (ProseMirror drops nodes/marks not in the schema — <script>, onerror, etc.).
-          // If description is ever rendered via a different markdown→HTML path (email digest,
-          // PDF export, an [innerHTML] binding), sanitize (e.g. DOMPurify) at that boundary.
-          html: true,
-          tightLists: true,
-          transformPastedText: true,
-          transformCopiedText: true,
-          // Re-link bare URLs stored in the saved markdown so they stay clickable
-          // after a reload (autolinked URLs serialize back to plain text).
-          linkify: true,
-        }),
+        ...markdownExtensions({ editable: true, linkTitle: this.openLinkHint }),
+        Placeholder.configure({ placeholder: () => `${this.placeholder()} Type / for commands` }),
       ],
       onUpdate: () => {
         const markdown = this.readMarkdown();
         this.markdownValue.set(markdown);
+        // The host may hand this same value straight back through `value`.
+        this.lastKnownValue = markdown;
         this.contentChange.emit(markdown);
         this.scheduleSave();
         this.updateSlashState();
@@ -501,6 +573,11 @@ export class MarkdownEditor implements AfterViewInit {
     });
     this.lastKnownValue = this.value();
     this.markdownValue.set(this.readMarkdown());
+  }
+
+  /** Moves keyboard focus into the text at once, so the next key typed already lands there. */
+  focus(): void {
+    this.editor?.view.focus();
   }
 
   /**
@@ -706,6 +783,7 @@ export class MarkdownEditor implements AfterViewInit {
   protected applyBold(): void { this.editor?.chain().focus().toggleBold().run(); }
   protected applyItalic(): void { this.editor?.chain().focus().toggleItalic().run(); }
   protected applyUnderline(): void { this.editor?.chain().focus().toggleUnderline().run(); }
+  protected applyCode(): void { this.editor?.chain().focus().toggleCode().run(); }
 
   private updateFormatBar(): void {
     const editor = this.editor;
@@ -714,7 +792,7 @@ export class MarkdownEditor implements AfterViewInit {
 
     if (selection.empty) { this.closeFormatBar(); return; }
     // A NodeSelection (selected image / file chip) is non-empty but holds no
-    // formattable text — never show the Bold/Italic/Underline bar over it.
+    // formattable text — never show the formatting bar over it.
     if (selection instanceof NodeSelection) { this.closeFormatBar(); return; }
     // Don't show inside code blocks — formatting doesn't apply there.
     if (selection.$from.parent.type.name === 'codeBlock') { this.closeFormatBar(); return; }
@@ -724,6 +802,8 @@ export class MarkdownEditor implements AfterViewInit {
     this.isBold.set(editor.isActive('bold'));
     this.isItalic.set(editor.isActive('italic'));
     this.isUnderline.set(editor.isActive('underline'));
+    this.isCode.set(editor.isActive('code'));
+    this.isLink.set(editor.isActive('link'));
 
     if (!this.formatBarOpen()) {
       this.formatBarOpen.set(true);
@@ -743,7 +823,7 @@ export class MarkdownEditor implements AfterViewInit {
     if (!sel || !sel.rangeCount) return;
     const rect = sel.getRangeAt(0).getBoundingClientRect();
     if (!rect.width && !rect.height) return;
-    this.applyFormatBarPos(rect, 116, 36);
+    this.applyFormatBarPos(rect, 188, 36);
 
     // Refine with real element dimensions once rendered.
     requestAnimationFrame(() => {
@@ -752,7 +832,7 @@ export class MarkdownEditor implements AfterViewInit {
       if (!sel2 || !sel2.rangeCount) return;
       const rect2 = sel2.getRangeAt(0).getBoundingClientRect();
       const el = this.formatBarEl().nativeElement;
-      this.applyFormatBarPos(rect2, el.offsetWidth || 116, el.offsetHeight || 36);
+      this.applyFormatBarPos(rect2, el.offsetWidth || 188, el.offsetHeight || 36);
     });
   }
 
@@ -768,6 +848,7 @@ export class MarkdownEditor implements AfterViewInit {
 
   private readonly onFormatViewportChange = (): void => {
     if (this.formatBarOpen()) requestAnimationFrame(() => this.positionFormatBar());
+    if (this.linkOpen()) requestAnimationFrame(() => this.positionLinkBar());
   };
 
   private attachFormatListeners(): void {
@@ -780,10 +861,120 @@ export class MarkdownEditor implements AfterViewInit {
     window.removeEventListener('resize', this.onFormatViewportChange);
   }
 
+  // ─── Link field ─────────────────────────────────────────
+  /** Opens the URL field for the selected text, or for the whole link the caret is in. */
+  protected openLinkEditor(): void {
+    const editor = this.editor;
+    // Code takes no other formatting, so a link there would be dropped without a word.
+    if (!editor || editor.isActive('code') || editor.isActive('codeBlock')) return;
+    if (editor.isActive('link')) editor.commands.extendMarkRange('link');
+    const href: unknown = editor.getAttributes('link')['href'];
+    this.linkHref.set(typeof href === 'string' ? href : '');
+    this.linkInvalid.set(false);
+    this.closeSlash();
+    this.closeFormatBar();
+    this.linkOpen.set(true);
+    this.attachFormatListeners();
+    this.refreshLinkTarget();
+    // Shown and focused at once: a key typed a frame later would otherwise replace the selected text.
+    this.changeDetector.detectChanges();
+    this.positionLinkBar();
+    const field = this.linkInputEl().nativeElement;
+    field.value = this.linkHref();
+    field.focus({ preventScroll: true });
+    field.select();
+  }
+
+  protected applyLink(): void {
+    const editor = this.editor;
+    if (!editor) return;
+    const typed = this.linkInputEl().nativeElement.value.trim();
+    if (!typed) {
+      if (this.linkHref()) this.removeLink();
+      else this.closeLinkEditor();
+      return;
+    }
+    const href = normalizeLinkHref(typed);
+    if (!href) {
+      this.linkInvalid.set(true);
+      this.linkInputEl().nativeElement.focus();
+      return;
+    }
+    this.closeLinkEditor();
+    const { empty, to } = editor.state.selection;
+    const chain = editor.chain().focus();
+    if (empty) chain.insertContent({ type: 'text', text: typed, marks: [{ type: 'link', attrs: { href } }] });
+    else chain.setLink({ href }).setTextSelection(to);
+    // What is typed next is not part of the link.
+    chain.command(({ tr, state }) => !!tr.removeStoredMark(state.schema.marks['link'])).run();
+  }
+
+  protected removeLink(): void {
+    this.closeLinkEditor();
+    this.editor?.chain().focus().unsetLink().run();
+  }
+
+  protected onLinkKeyDown(event: KeyboardEvent): void {
+    // Keys typed here must not reach a dialog around the editor: Esc would close it too.
+    event.stopPropagation();
+    if (event.isComposing) return;
+    if (event.key === 'Escape' || (event.key === 'Enter' && event.target === this.linkInputEl().nativeElement)) {
+      event.preventDefault();
+      if (event.key === 'Enter') this.applyLink();
+      else this.closeLinkEditor();
+    }
+  }
+
+  protected onLinkFocusOut(event: FocusEvent): void {
+    // Switching to another tab to copy an address also takes the focus away; keep the field for that.
+    if (!document.hasFocus() || this.linkBarEl().nativeElement.contains(event.relatedTarget as Element | null)) return;
+    this.closeLinkEditor(false);
+  }
+
+  private closeLinkEditor(refocus = true): void {
+    if (!this.linkOpen()) return;
+    this.linkOpen.set(false);
+    this.detachFormatListeners();
+    this.refreshLinkTarget();
+    if (refocus) this.focus();
+  }
+
+  /** Redraws the text so the mark on the link target follows `linkOpen`. */
+  private refreshLinkTarget(): void {
+    const view = this.editor?.view;
+    view?.dispatch(view.state.tr);
+  }
+
+  private positionLinkBar(): void {
+    const editor = this.editor;
+    if (!editor || !this.linkOpen()) return;
+    this.linkPos.set(this.placeBelow(editor.state.selection.from, this.linkBarEl().nativeElement));
+  }
+
+  // ─── Keyboard ───────────────────────────────────────────
+  /** Returns true when the key was consumed here instead of by TipTap's own shortcuts. */
+  private onEditorKeyDown(event: KeyboardEvent): boolean {
+    if (this.slashOpen() && this.onSlashKeyDown(event)) return true;
+    if (event.altKey || event.shiftKey || !this.editor) return false;
+
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      // Outside a checklist the key is the host's to submit with, so it keeps bubbling.
+      if (toggleChecked(this.editor)) event.stopPropagation();
+      return true;
+    }
+    if (event.key.toLowerCase() === 'k' && (this.isMac ? event.metaKey : event.ctrlKey)) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openLinkEditor();
+      return true;
+    }
+    return false;
+  }
+
   // ─── Slash menu behaviour ───────────────────────────────
   /** Returns true when the key was consumed by the open menu. */
-  private onEditorKeyDown(event: KeyboardEvent): boolean {
-    if (!this.slashOpen()) return false;
+  private onSlashKeyDown(event: KeyboardEvent): boolean {
     const items = this.filteredItems();
     if (!items.length) return false;
 
@@ -809,6 +1000,7 @@ export class MarkdownEditor implements AfterViewInit {
       case 'Escape':
         event.preventDefault();
         event.stopPropagation();
+        this.dismissedSlash = this.slashRange?.from ?? null;
         this.closeSlash();
         return true;
       default:
@@ -828,16 +1020,24 @@ export class MarkdownEditor implements AfterViewInit {
 
     const cursor = $from.pos;
     const blockStart = $from.start();
-    const textBefore = doc.textBetween(blockStart, cursor, '\n', '￼');
+    // A soft break (Shift+Enter) starts a new line. Other inline nodes, such as file chips,
+    // count as one character of text. Every node is one character long, so offsets match positions.
+    const textBefore = doc.textBetween(blockStart, cursor, '\n', (leaf) => (leaf.type.name === 'hardBreak' ? '\n' : '\ufffc'));
+    // `\s` includes the no-break space.
     const match = /(?:^|\s)\/([^\s/]*)$/.exec(textBefore);
-    if (!match) return this.closeSlash();
+    if (!match) {
+      this.dismissedSlash = null;
+      return this.closeSlash();
+    }
 
     const from = blockStart + match.index + match[0].indexOf('/');
+    if (from === this.dismissedSlash) return this.closeSlash();
+    // The list changed, so an earlier arrow key or hover no longer points at the same item.
+    if (match[1] !== this.slashQuery()) this.activeIndex.set(0);
     this.slashRange = { from, to: cursor };
     this.slashQuery.set(match[1]);
 
     if (!this.filteredItems().length) return this.closeSlash();
-    if (this.activeIndex() >= this.filteredItems().length) this.activeIndex.set(0);
 
     if (!this.slashOpen()) {
       this.slashOpen.set(true);
@@ -851,7 +1051,12 @@ export class MarkdownEditor implements AfterViewInit {
     const range = this.slashRange;
     if (!editor || !range) return;
     this.closeSlash();
-    const base = editor.chain().focus().deleteRange(range);
+    const tr = editor.state.tr.delete(range.from, range.to);
+    if (!item.inline) isolateVisualLine(tr, range.from);
+    // Its own undo step, so one undo gives back the typed "/todo" and not less.
+    closeHistory(tr);
+    editor.view.dispatch(tr);
+    const base = editor.chain().focus();
     // Block items need clearNodes() to lift the cursor out of any wrapper (quote/list).
     // Inline marks must NOT call clearNodes() or they'd collapse the block structure.
     const chain = item.inline ? base : base.clearNodes();
@@ -877,10 +1082,14 @@ export class MarkdownEditor implements AfterViewInit {
   }
 
   private clampMenu(pos: number): void {
-    const editor = this.editor;
-    if (!editor || !this.slashOpen()) return;
-    const rect = this.slashMenuEl().nativeElement.getBoundingClientRect();
-    const coords = editor.view.coordsAtPos(pos);
+    if (!this.editor || !this.slashOpen()) return;
+    this.menuPos.set(this.placeBelow(pos, this.slashMenuEl().nativeElement));
+  }
+
+  /** Where a floating element goes under the text at `pos`: above it when there is no room, always on screen. */
+  private placeBelow(pos: number, element: HTMLElement): { left: number; top: number } {
+    const rect = element.getBoundingClientRect();
+    const coords = this.editor!.view.coordsAtPos(pos);
     const gap = 6;
     const margin = 8;
 
@@ -893,7 +1102,7 @@ export class MarkdownEditor implements AfterViewInit {
     if (left + rect.width > window.innerWidth - margin) {
       left = Math.max(margin, window.innerWidth - rect.width - margin);
     }
-    this.menuPos.set({ left: Math.round(left), top: Math.round(top) });
+    return { left: Math.round(left), top: Math.round(top) };
   }
 
   private scrollActiveIntoView(): void {

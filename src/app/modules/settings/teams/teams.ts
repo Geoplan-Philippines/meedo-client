@@ -37,12 +37,16 @@ import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 import { Team, TeamMember, UpdateTeamDetailsPayload } from './models/teams.model';
 import { TeamChart } from './team-chart/team-chart';
 import { TeamChartStore } from './team-chart/team-chart-store';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
 
 type TeamsView = 'list' | 'chart';
 
 @Component({
   selector: 'app-teams',
   imports: [
+    MatchText,
+    PickerMessagePipe,
     Avatar,
     PageLayout,
     ListPaginator,

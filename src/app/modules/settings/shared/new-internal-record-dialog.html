@@ -49,6 +49,7 @@
           <small [id]="ids.client + '-hint'" class="text-muted">Projects added here belong to this client.</small>
         } @else {
           <p-select
+            #clientSelect
             [inputId]="ids.client"
             formControlName="clientId"
             [options]="clientSearch.items()"
@@ -59,11 +60,13 @@
             filterBy="name,customerName"
             [loading]="clientSearch.loading()"
             (onFilter)="clientSearch.search($event.filter)"
-            [emptyFilterMessage]="clientSearch.loading() ? 'Searching clients…' : 'No matching clients'"
             appendTo="body"
             class="w-full"
             [invalid]="clientInvalid()"
+            [emptyMessage]="'clients' | pickerMessage: clientSearch.state()"
+            [emptyFilterMessage]="'clients' | pickerMessage: clientSearch.state()"
           >
+            <ng-template #item let-client><app-match-text [text]="client.name" [query]="clientSelect.filterValue" /></ng-template>
             <ng-template #footer>
               @if (clientSearch.hasMore()) {
                 <div class="flex items-center justify-between gap-2 border-t border-divider px-3 py-2 text-xs text-muted">

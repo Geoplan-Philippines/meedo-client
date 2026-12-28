@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT, TitleCasePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { MessageService } from 'primeng/api';
+import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ButtonModule } from 'primeng/button';
 import { Status } from '../models/status.model';
@@ -25,6 +27,8 @@ export interface BoardColumn {
 }
 interface ColumnPage { tickets: Ticket[]; page: number; more: boolean; loading: boolean; error: boolean }
 const SYSTEM_ORDER = ['Backlog', 'Todo', 'In Progress', 'In Review', 'Done', 'Canceled'];
+/** Option value for "No status": p-select shows its placeholder for null. */
+const NO_STATUS = '';
 const EMPTY_PAGE: ColumnPage = { tickets: [], page: 0, more: false, loading: false, error: false };
 export const columnKey = (id: string | null) => id ?? 'no-status';
 const PHONE_QUERY = '(max-width: 767.98px), (hover: none)';
@@ -51,7 +55,7 @@ export function columnRequest(filters: TicketListParams, id: string | null, page
 
 @Component({
   selector: 'app-tickets-board',
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, TitleCasePipe, SkeletonModule, ButtonModule, AssigneeAvatarsPipe, AvatarStack, SlaBadge, TicketSourceBadge, EmptyState, ListPaginator],
+  imports: [CdkDrag, CdkDropList, CdkDropListGroup, FormsModule, TitleCasePipe, SelectModule, SkeletonModule, ButtonModule, AssigneeAvatarsPipe, AvatarStack, SlaBadge, TicketSourceBadge, EmptyState, ListPaginator],
   templateUrl: './tickets-board.html',
   styleUrl: './tickets-board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +75,11 @@ export class TicketsBoard {
   readonly loading = signal(true);
   readonly failed = signal(false);
   readonly columns = computed(() => buildColumns(this.statuses(), this.facets(), this.filters().ticketStatusId));
-  readonly moveStatuses = computed(() => this.statuses().filter(status => !status.isArchived));
+  readonly noStatus = NO_STATUS;
+  readonly moveOptions = computed(() => [
+    { id: NO_STATUS, name: 'No status' },
+    ...this.statuses().filter(status => !status.isArchived).map(({ id, name }) => ({ id, name })),
+  ]);
   /** Phones show one column at a time, picked from the status pills; null until a pill is tapped. */
   readonly selectedColumnKey = signal<string | null>(null);
   /** The picked column, or the first one when nothing is picked or the picked column is gone. */
@@ -161,6 +169,12 @@ export class TicketsBoard {
           if (generation === this.generation) this.setPage(id, { ...current, loading: false, error: true });
         },
       });
+  }
+
+  /** Opens the ticket, unless the click was on its status select. The path also covers an option that is already gone from the page. */
+  onCardClick(event: Event, ticket: Ticket): void {
+    const onMove = event.composedPath().some(node => node instanceof Element && node.classList.contains('move'));
+    if (!onMove) this.openTicket.emit(ticket);
   }
 
   drop(event: CdkDragDrop<string | null, string | null, Ticket>): void {

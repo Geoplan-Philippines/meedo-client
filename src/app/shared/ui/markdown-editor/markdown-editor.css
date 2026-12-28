@@ -1,8 +1,4 @@
 /* Seamless, always-on editor: looks like rendered markdown, edits in place. */
-:host {
-  display: block;
-}
-
 .md-shell {
   position: relative;
   display: block;
@@ -14,129 +10,6 @@
 
 .md-file-input {
   display: none;
-}
-
-/* ─── Inline images (pasted / dropped / attached) ────────── */
-:host ::ng-deep .md-prose img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 0.25rem 0 0.875rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-}
-
-:host ::ng-deep .md-prose img.ProseMirror-selectednode {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-  border-color: var(--color-primary);
-}
-
-/* ─── File attachment chip (non-image) ─────────────────────
-   Uniform + compact: file icon · filename · download glyph, plus remove (edit).
-   The whole chip is one download link. */
-:host ::ng-deep .md-prose .md-file {
-  display: inline-flex;
-  align-items: stretch;
-  max-width: 100%;
-  margin: 0 1px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  background: var(--color-surface);
-  vertical-align: baseline;
-  line-height: 1.3;
-  overflow: hidden;
-  transition: border-color 120ms ease;
-}
-
-:host ::ng-deep .md-prose .md-file:hover {
-  border-color: var(--color-border-strong);
-}
-
-:host ::ng-deep .md-prose .md-file.ProseMirror-selectednode {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-  border-color: var(--color-primary);
-}
-
-/* Whole chip = the download affordance. */
-:host ::ng-deep .md-prose .md-file__download {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-  padding: 0.1875rem 0.4375rem;
-  color: var(--color-body);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 120ms ease;
-}
-
-:host ::ng-deep .md-prose .md-file__download:hover {
-  background: color-mix(in srgb, var(--color-heading) 5%, transparent);
-}
-
-:host ::ng-deep .md-prose .md-file__icon {
-  flex-shrink: 0;
-  font-size: 0.8125rem;
-  color: var(--color-muted);
-}
-
-:host ::ng-deep .md-prose .md-file__name {
-  overflow: hidden;
-  max-width: 16rem;
-  color: var(--color-heading);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-/* Trailing download glyph — signals the click action. */
-:host ::ng-deep .md-prose .md-file__dl {
-  flex-shrink: 0;
-  font-size: 0.6875rem;
-  color: var(--color-muted);
-  transition: color 120ms ease;
-}
-
-:host ::ng-deep .md-prose .md-file__download:hover .md-file__dl {
-  color: var(--color-primary);
-}
-
-:host ::ng-deep .md-prose .md-file__remove {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 1.5rem;
-  padding: 0;
-  border: none;
-  border-left: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-muted);
-  font-size: 0.625rem;
-  cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
-}
-
-:host ::ng-deep .md-prose .md-file__remove:hover {
-  background: var(--color-muted-destructive, color-mix(in srgb, var(--color-destructive) 14%, transparent));
-  color: var(--color-destructive);
-}
-
-:host ::ng-deep .md-prose .md-file__download:focus-visible,
-:host ::ng-deep .md-prose .md-file__remove:focus-visible {
-  outline: 2px solid var(--color-ring, var(--color-primary));
-  outline-offset: 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host ::ng-deep .md-prose .md-file,
-  :host ::ng-deep .md-prose .md-file__download,
-  :host ::ng-deep .md-prose .md-file__dl,
-  :host ::ng-deep .md-prose .md-file__remove {
-    transition: none;
-  }
 }
 
 /* ─── Drop overlay ───────────────────────────────────────── */
@@ -304,18 +177,6 @@
   }
 }
 
-:host ::ng-deep .md-prose {
-  outline: none;
-  min-height: 4.5rem; /* shared empty-field height — keeps the compose + detail editors consistent */
-  max-width: 46rem;
-  font-family: var(--font-body);
-  font-size: 0.9375rem;
-  line-height: 1.65;
-  color: var(--color-body);
-  caret-color: var(--color-primary);
-  overflow-wrap: anywhere;
-}
-
 :host ::ng-deep .md-prose p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
@@ -324,119 +185,9 @@
   pointer-events: none;
 }
 
-:host ::ng-deep .md-prose > :first-child { margin-top: 0; }
-:host ::ng-deep .md-prose > :last-child { margin-bottom: 0; }
-
-:host ::ng-deep .md-prose h1,
-:host ::ng-deep .md-prose h2,
-:host ::ng-deep .md-prose h3 {
-  font-family: var(--font-heading);
-  color: var(--color-heading);
-  font-weight: 600;
-  line-height: 1.3;
-  margin: 1.75rem 0 0.6rem;
-}
-
-:host ::ng-deep .md-prose h1 { font-size: 1.375rem; }
-:host ::ng-deep .md-prose h2 { font-size: 1.125rem; }
-:host ::ng-deep .md-prose h3 { font-size: 1rem; }
-
-:host ::ng-deep .md-prose p { margin: 0 0 0.875rem; }
-
-:host ::ng-deep .md-prose ul,
-:host ::ng-deep .md-prose ol {
-  margin: 0 0 0.875rem;
-  padding-left: 1.375rem;
-}
-
-/* Tailwind preflight resets list markers to none — restore them for real lists. */
-:host ::ng-deep .md-prose ul { list-style-type: disc; }
-:host ::ng-deep .md-prose ol { list-style-type: decimal; }
-
-:host ::ng-deep .md-prose li { margin: 0.25rem 0; }
-:host ::ng-deep .md-prose li::marker { color: var(--color-muted); }
-:host ::ng-deep .md-prose li > p { margin: 0; }
-
-/* Checklists */
-:host ::ng-deep .md-prose ul[data-type='taskList'] {
-  list-style: none;
-  padding-left: 0.125rem;
-}
-
-:host ::ng-deep .md-prose ul[data-type='taskList'] li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-:host ::ng-deep .md-prose ul[data-type='taskList'] li > label {
-  margin-top: 0.22rem;
-  flex-shrink: 0;
-  user-select: none;
-}
-
-:host ::ng-deep .md-prose ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
-
-:host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox'] {
-  width: 0.9375rem;
-  height: 0.9375rem;
-  accent-color: var(--color-primary);
-  cursor: pointer;
-}
-
-:host ::ng-deep .md-prose ul[data-type='taskList'] li[data-checked='true'] > div {
-  color: var(--color-muted);
-  text-decoration: line-through;
-}
-
-/* Always-editable: a plain click edits (text caret); Ctrl/Cmd+click opens. */
-:host ::ng-deep .md-prose a { color: var(--color-primary); text-decoration: underline; }
-:host ::ng-deep .md-prose strong { color: var(--color-heading); font-weight: 600; }
-
-:host ::ng-deep .md-prose code {
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
-  font-size: 0.8125rem;
-  background: color-mix(in srgb, var(--color-heading) 5%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: 3px;
-  padding: 0.0625rem 0.3125rem;
-}
-
-:host ::ng-deep .md-prose pre {
-  margin: 0 0 0.875rem;
-  padding: 0.875rem 1rem;
-  background: color-mix(in srgb, var(--color-heading) 5%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  overflow-x: auto;
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--color-heading);
-}
-
-:host ::ng-deep .md-prose pre code { background: none; border: none; padding: 0; font-size: inherit; }
-
-:host ::ng-deep .md-prose blockquote {
-  margin: 0 0 0.875rem;
-  padding: 0.5rem 0.875rem;
-  /* Ink-overlay fill + border so a quote reads on ANY surface (page canvas or
-     popover, light or dark) — a flat --color-background fill vanishes on the
-     ticket-detail canvas, which is the same colour. */
-  background: color-mix(in srgb, var(--color-heading) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-heading) 14%, transparent);
-  border-radius: var(--radius-base);
-  color: var(--color-body);
-  font-style: italic;
-}
-
-:host ::ng-deep .md-prose blockquote > :first-child { margin-top: 0; }
-:host ::ng-deep .md-prose blockquote > :last-child { margin-bottom: 0; }
-
-:host ::ng-deep .md-prose hr {
-  border: none;
-  border-top: 1px solid var(--color-border);
-  margin: 1.5rem 0;
+/* The text a link is being added to stays marked while the URL field has focus. */
+:host ::ng-deep .md-prose .md-link-target {
+  background: color-mix(in srgb, var(--color-primary) 20%, transparent);
 }
 
 /* ─── Slash (/) block menu ───────────────────────────────
@@ -595,6 +346,14 @@
   color: var(--color-primary);
 }
 
+.fmt-btn:disabled {
+  color: var(--color-faint);
+  background: transparent;
+  cursor: default;
+}
+
+.fmt-btn .pi { font-size: 0.8125rem; }
+
 .fmt-btn--italic em {
   font-style: italic;
   font-family: Georgia, 'Times New Roman', serif;
@@ -620,5 +379,82 @@
     transition: none;
   }
 }
+
+/* ─── Link URL field ─────────────────────────────────────
+   Portaled to <body>, on the same layer as the slash menu. */
+.link-bar {
+  position: fixed;
+  z-index: 1360;
+  width: min(24rem, calc(100vw - 1rem));
+  padding: 0.375rem;
+  background: var(--color-popover);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-frame);
+  font-family: var(--font-body);
+}
+
+.link-bar[hidden] { display: none; }
+
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.link-input {
+  flex: 1;
+  min-width: 0;
+  height: 1.875rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-input);
+  border-radius: calc(var(--radius-base) - 1px);
+  outline: none;
+  background: transparent;
+  color: var(--color-heading);
+  font-size: 0.8125rem;
+}
+
+.link-input::placeholder { color: var(--color-muted); }
+.link-input:focus { border-color: var(--color-ring); }
+.link-input[aria-invalid='true'] { border-color: var(--color-destructive); }
+
+.link-btn {
+  height: 1.875rem;
+  padding: 0 0.625rem;
+  border: none;
+  border-radius: calc(var(--radius-base) - 1px);
+  background: transparent;
+  color: var(--color-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.link-btn:hover { background: var(--color-secondary); color: var(--color-heading); }
+
+.link-btn--primary { background: var(--color-primary); color: var(--color-primary-foreground); }
+.link-btn--primary:hover { background: var(--color-primary-hover); color: var(--color-primary-foreground); }
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 1px;
+}
+
+.link-error {
+  margin: 0.375rem 0.125rem 0;
+  color: var(--color-muted-destructive-foreground);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.link-error:empty { display: none; }
+
+/* 16px keeps iOS from zooming into the field; the taller row is a touch target. */
+@media (max-width: 1023px) {
+  .link-input { height: 2.75rem; font-size: 1rem; }
+  .link-btn { height: 2.75rem; }
+}
+
 :host .md-limit-notice { margin: .375rem 0 0; color: var(--destructive); font-size: .75rem; line-height: 1.5; }
 :host .md-limit-notice:empty { display: none; }

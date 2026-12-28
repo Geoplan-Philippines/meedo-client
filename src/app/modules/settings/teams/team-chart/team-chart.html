@@ -172,6 +172,7 @@
       <div class="team-panel-field">
         <label for="chart-reports-to">Reports to</label>
         <p-select
+          #parentSelect
           inputId="chart-reports-to"
           [ngModel]="box.parentId"
           (ngModelChange)="move(box.team.id, $event ?? null)"
@@ -185,7 +186,9 @@
           [disabled]="saving()"
           appendTo="body"
           class="w-full"
-        />
+        >
+          <ng-template #item let-team><app-match-text [text]="team.name" [query]="parentSelect.filterValue" /></ng-template>
+        </p-select>
       </div>
 
       <dl class="team-panel-facts">

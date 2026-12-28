@@ -4,11 +4,13 @@ import { map } from 'rxjs';
 import { ProjectAdminService } from '../services/project-admin.service';
 import { ProjectRecord } from '../models/project-admin.model';
 import { pagedSearch } from '../../../../shared/data/paged-search';
+import { PickerMessagePipe } from '../../../../shared/pipes/picker-message';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
 
 type MemberUser = { id: string; name: string | null; email: string };
 
 @Component({
-  selector: 'app-project-access-panel', changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-project-access-panel', imports: [MatchText, PickerMessagePipe], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-label="Project state and members">
       @if (project().isClosed) { <span class="tag">Closed</span> }
@@ -25,12 +27,12 @@ type MemberUser = { id: string; name: string | null; email: string };
       @if (isAdmin()) {
         <label for="project-member-search">Add organization member</label>
         <input id="project-member-search" type="search" autocomplete="off" maxlength="100" placeholder="Search by name or email" [value]="candidates.term()" (focus)="candidates.open()" (input)="candidates.search($any($event.target).value)" />
-        @if (candidates.loading()) { <p role="status">Searching members…</p> }
-        @else if (candidates.failed()) { <p role="alert">Could not search members. <button type="button" (click)="candidates.refresh()">Retry</button></p> }
+        @if (candidates.loading()) { <p role="status">{{ 'members' | pickerMessage: { loading: true } }}</p> }
+        @else if (candidates.failed()) { <p role="alert">{{ 'members' | pickerMessage: { failed: true } }} <button type="button" (click)="candidates.refresh()">Retry</button></p> }
         <ul aria-label="Members you can add">
           @for (user of candidates.items(); track user.id) {
-            <li><span>{{ user.name || user.email }}</span><button type="button" [disabled]="busy() || loading()" (click)="add(user.id)" [attr.aria-label]="'Add '+(user.name || user.email)">Add</button></li>
-          } @empty { @if (!candidates.loading() && candidates.term()) { <li>No matching members.</li> } }
+            <li><app-match-text [text]="user.name || user.email" [query]="candidates.term()" /><button type="button" [disabled]="busy() || loading()" (click)="add(user.id)" [attr.aria-label]="'Add '+(user.name || user.email)">Add</button></li>
+          } @empty { @if (!candidates.loading() && candidates.term()) { <li>{{ 'members' | pickerMessage: candidates.state() }}</li> } }
         </ul>
         @if (candidates.hasMore()) { <button type="button" [disabled]="candidates.loading()" (click)="candidates.loadMore()">Show more</button> }
       }

@@ -26,6 +26,7 @@ import { apiErrorMessage } from '../../../../shared/utils/api-error.utils';
 import { Team } from '../models/teams.model';
 import { layoutTeams, teamsUnder } from '../utils/team-hierarchy.util';
 import { TeamChartStore } from './team-chart-store';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
 
 /** The dot on top of a box goes to the team it reports to; the dot below goes to a team under it. */
 type DotSide = 'up' | 'down';
@@ -56,6 +57,7 @@ function readDot(id: string): Dot {
 @Component({
   selector: 'app-team-chart',
   imports: [
+    MatchText,
     FFlowModule,
     FormsModule,
     ButtonModule,

@@ -25,7 +25,14 @@ export const appConfig: ApplicationConfig = {
       },
       multi: true,
     },
-    providePrimeNG(),
+    // Same wording as the pickerMessage pipe, for selects that do not name their items.
+    providePrimeNG({
+      translation: {
+        emptyMessage: 'No options yet',
+        emptyFilterMessage: 'No results found',
+        emptySearchMessage: 'No results found',
+      },
+    }),
     // The theme preset (Aura plus Meedo tokens, about 110 kB) is its own chunk. It loads
     // during startup, in parallel with the session check above, and is applied before
     // the first screen renders; every PrimeNG component sits behind a lazy route.

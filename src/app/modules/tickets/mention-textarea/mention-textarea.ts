@@ -32,6 +32,8 @@ import {
   removeMention,
   toMentionMarkup,
 } from '../utils/mention-editing';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
 
 const SEARCH_DEBOUNCE_MS = 150;
 /** Room the list needs below the box before it opens above instead. */
@@ -47,7 +49,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-mention-textarea',
-  imports: [TextareaModule, Avatar],
+  imports: [MatchText, PickerMessagePipe, TextareaModule, Avatar],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MentionTextarea), multi: true }],
   templateUrl: './mention-textarea.html',
   styleUrl: './mention-textarea.css',

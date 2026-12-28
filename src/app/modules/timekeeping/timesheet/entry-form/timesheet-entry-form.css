@@ -34,7 +34,8 @@ legend {
   font-size: 0.875rem;
 }
 
-label {
+label,
+.field-label {
   display: block;
   margin: 0.75rem 0 0.25rem;
   font-size: 0.875rem;
@@ -42,7 +43,6 @@ label {
 }
 
 input:not([type='checkbox']),
-select,
 textarea {
   width: 100%;
   padding: 0.5rem 0.75rem;
@@ -80,7 +80,7 @@ button[type='submit'] {
 button:disabled,
 fieldset:disabled { opacity: 0.7; }
 
-:is(input, select, textarea, button):focus-visible {
+:is(input, textarea, button):focus-visible {
   outline: var(--focus-ring-width) solid var(--ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -118,8 +118,6 @@ fieldset:disabled { opacity: 0.7; }
 }
 
 .mode-buttons,
-.pages,
-.search,
 .actions,
 .flags {
   display: flex;
@@ -142,12 +140,17 @@ fieldset:disabled { opacity: 0.7; }
   margin-top: 1rem;
 }
 
-.search input {
-  flex: 1;
-  min-width: 8rem;
+/* Under the options of the ticket picker. */
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--divider);
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
-
-.pages { margin: 0.5rem 0; }
 
 .quick-create {
   margin: 0.75rem 0;
@@ -181,11 +184,9 @@ fieldset:disabled { opacity: 0.7; }
 
   /* 16px keeps iOS from zooming into the field. */
   input:not([type='checkbox']),
-  select,
   textarea { font-size: 1rem; }
 
   input:not([type='checkbox']),
-  select,
   button,
   .flags label { min-height: 2.75rem; }
 

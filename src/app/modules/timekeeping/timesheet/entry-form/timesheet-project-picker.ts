@@ -6,6 +6,8 @@ import { TimesheetService } from '../services/timesheet.service';
 import { TimesheetProject } from '../models/timesheet.model';
 import { timesheetProjectLabel } from '../shared/timesheet-project.util';
 import { pagedSearch } from '../../../../shared/data/paged-search';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../../shared/pipes/picker-message';
 
 /** A dropdown of 50 matches is plenty; typing narrows it further. */
 const PROJECT_PICKER_PAGE_SIZE = 50;
@@ -18,10 +20,11 @@ const PROJECT_PICKER_PAGE_SIZE = 50;
  */
 @Component({
   selector: 'app-timesheet-project-picker',
-  imports: [FormsModule, SelectModule],
+  imports: [MatchText, PickerMessagePipe, FormsModule, SelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-select
+      #projectSelect
       [inputId]="inputId()"
       [ngModel]="value()"
       (ngModelChange)="pick($event)"
@@ -38,12 +41,15 @@ const PROJECT_PICKER_PAGE_SIZE = 50;
       [disabled]="disabled()"
       [placeholder]="placeholder()"
       [ariaLabel]="ariaLabel()"
-      [emptyFilterMessage]="results.loading() ? 'Searching…' : 'No matching projects'"
       scrollHeight="min(18rem, 45dvh)"
       panelStyleClass="timesheet-project-panel"
       appendTo="body"
       [styleClass]="styleClass()"
-    />
+      [emptyMessage]="'projects' | pickerMessage: results.state()"
+      [emptyFilterMessage]="'projects' | pickerMessage: results.state()"
+    >
+      <ng-template #item let-project><app-match-text class="p-select-option-label" [text]="project.label" [query]="projectSelect.filterValue" /></ng-template>
+    </p-select>
   `,
 })
 export class TimesheetProjectPicker {

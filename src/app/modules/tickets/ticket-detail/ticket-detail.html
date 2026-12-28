@@ -61,7 +61,7 @@
             (contentSave)="onDescriptionSave($event)"
           />
         } @else {
-          <p class="detail-desc-text">{{ t.description }}</p>
+          <app-markdown-view class="detail-desc" [value]="t.description ?? ''" ariaLabel="Ticket description" />
         }
 
         <app-ticket-thread
@@ -73,7 +73,7 @@
         />
       </div>
 
-      <aside id="ticket-properties" class="detail-aside" aria-label="Ticket properties">
+      <aside #properties id="ticket-properties" class="detail-aside" aria-label="Ticket properties">
         <section class="aside-group">
           <h2 class="aside-label">Properties</h2>
 
@@ -258,97 +258,101 @@
 
   <!-- ─── Inline editors (popovers) ─────────────────────── -->
   <p-popover #statusPop styleClass="detail-pop ds-pop-sheet">
-    <ul class="pick-list" role="menu">
-      @for (s of activeStatuses(); track s.id) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.ticketStatusId === s.id" (click)="setStatus(s); statusPop.hide()">
-            <span class="ds-dot" [style.background-color]="safeStatusColor(s.color)" aria-hidden="true"></span>
-            <span class="pick-label">{{ s.name }}</span>
-            @if (ticket()?.ticketStatusId === s.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
-          </button>
-        </li>
-      } @empty {
-        <li class="pick-empty">No statuses</li>
-      }
-    </ul>
+    <div appPickerNav>
+      <ul class="pick-list" role="menu">
+        @for (s of activeStatuses(); track s.id) {
+          <li>
+            <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.ticketStatusId === s.id" (click)="setStatus(s); statusPop.hide()">
+              <span class="ds-dot" [style.background-color]="safeStatusColor(s.color)" aria-hidden="true"></span>
+              <span class="pick-label">{{ s.name }}</span>
+              @if (ticket()?.ticketStatusId === s.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
+            </button>
+          </li>
+        } @empty {
+          <li class="pick-empty">{{ 'statuses' | pickerMessage }}</li>
+        }
+      </ul>
+    </div>
   </p-popover>
 
   <p-popover #priorityPop styleClass="detail-pop ds-pop-sheet">
-    <ul class="pick-list" role="menu">
-      @for (p of priorities; track p.value) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.priority === p.value" (click)="setPriority(p.value); priorityPop.hide()">
-            <span [class]="priorityDotClass(p.value)" aria-hidden="true"></span>
-            <span class="pick-label">{{ p.label }}</span>
-            @if (ticket()?.priority === p.value) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
-          </button>
-        </li>
-      }
-    </ul>
+    <div appPickerNav>
+      <ul class="pick-list" role="menu">
+        @for (p of priorities; track p.value) {
+          <li>
+            <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.priority === p.value" (click)="setPriority(p.value); priorityPop.hide()">
+              <span [class]="priorityDotClass(p.value)" aria-hidden="true"></span>
+              <span class="pick-label">{{ p.label }}</span>
+              @if (ticket()?.priority === p.value) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
   </p-popover>
 
-  <p-popover #assigneePop styleClass="detail-pop ds-pop-sheet" (onShow)="assignees.open()">
-    <div class="pick-search">
-      <p-iconfield class="pick-field">
-        <p-inputicon class="pi pi-search" />
-        <input pInputText type="search" pSize="small" placeholder="Search members…" aria-label="Search members" [value]="assignees.term()" (input)="assignees.search($any($event.target).value)" />
-      </p-iconfield>
-      @if (filteredMembers().length > 0) {
-        <button
-          type="button"
-          class="pick-selectall"
-          (click)="toggleAllAssignees()"
-          [attr.aria-pressed]="allFilteredAssigneesSelected()"
-          [attr.aria-label]="allFilteredAssigneesSelected() ? 'Deselect all' : 'Select all'"
-          title="Select all"
-        >
-          <span
-            class="selectall-box"
-            [class.selectall-box--checked]="allFilteredAssigneesSelected()"
-            [class.selectall-box--partial]="someFilteredAssigneesSelected()"
-            aria-hidden="true"
+  <p-popover #assigneePop styleClass="detail-pop ds-pop-sheet" (onShow)="assignees.open(); placeBesideProperties(assigneePop)">
+    <div class="assignee-pick-wrap" appPickerNav>
+      <div class="pick-search">
+        <p-iconfield class="pick-field">
+          <p-inputicon class="pi pi-search" />
+          <input pInputText type="search" pSize="small" placeholder="Search members…" aria-label="Search members" [value]="assignees.term()" (input)="assignees.search($any($event.target).value)" />
+        </p-iconfield>
+        @if (filteredMembers().length > 0) {
+          <button
+            type="button"
+            class="pick-selectall"
+            (click)="toggleAllAssignees()"
+            [attr.aria-pressed]="allFilteredAssigneesSelected()"
+            [attr.aria-label]="allFilteredAssigneesSelected() ? 'Deselect all' : 'Select all'"
+            title="Select all"
           >
-            @if (allFilteredAssigneesSelected()) {
-              <svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            } @else if (someFilteredAssigneesSelected()) {
-              <svg viewBox="0 0 16 16" fill="none"><path d="M4 8h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-            }
-          </span>
+            <span
+              class="selectall-box"
+              [class.selectall-box--checked]="allFilteredAssigneesSelected()"
+              [class.selectall-box--partial]="someFilteredAssigneesSelected()"
+              aria-hidden="true"
+            >
+              @if (allFilteredAssigneesSelected()) {
+                <svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              } @else if (someFilteredAssigneesSelected()) {
+                <svg viewBox="0 0 16 16" fill="none"><path d="M4 8h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              }
+            </span>
+          </button>
+        }
+      </div>
+      @if (teamName()) {
+        <div class="pick-team-ctx">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          <span>{{ teamName() }}</span>
+        </div>
+      }
+      <ul class="pick-list pick-list--scroll" role="menu">
+        @for (m of filteredMembers(); track m.id) {
+          <li>
+            <button class="pick-opt" type="button" role="menuitemcheckbox" [attr.aria-checked]="isAssigneeSelected(m.id)" (click)="toggleAssignee(m)">
+              <app-avatar [name]="m.displayName" [email]="m.user.email" [image]="m.user.image" [size]="24" />
+              <app-match-text class="pick-label" [text]="m.displayName" [query]="assignees.term()" />
+              @if (isAssigneeSelected(m.id)) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
+            </button>
+          </li>
+        } @empty {
+          <li class="pick-empty">
+            {{ (teamName() ? 'members in this team' : 'members') | pickerMessage: assignees.state() }}
+          </li>
+        }
+      </ul>
+      @if (assignees.hasMore()) {
+        <button type="button" class="pick-opt pick-more" data-picker-more [disabled]="assignees.loading()" (click)="assignees.loadMore()">
+          Show more ({{ assignees.items().length }} of {{ assignees.total() }})
         </button>
       }
     </div>
-    @if (teamName()) {
-      <div class="pick-team-ctx">
-        <i class="pi pi-users" aria-hidden="true"></i>
-        <span>{{ teamName() }}</span>
-      </div>
-    }
-    <ul class="pick-list pick-list--scroll" role="menu">
-      @for (m of filteredMembers(); track m.id) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitemcheckbox" [attr.aria-checked]="isAssigneeSelected(m.id)" (click)="toggleAssignee(m)">
-            <app-avatar [name]="m.displayName" [email]="m.user.email" [image]="m.user.image" [size]="24" />
-            <span class="pick-label">{{ m.displayName }}</span>
-            @if (isAssigneeSelected(m.id)) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
-          </button>
-        </li>
-      } @empty {
-        <li class="pick-empty">
-          @if (assignees.loading()) { Loading members… }
-          @else if (assignees.failed()) { Could not load members. }
-          @else { {{ teamName() ? 'No members in this team' : 'No members' }} }
-        </li>
-      }
-    </ul>
-    @if (assignees.hasMore()) {
-      <button type="button" class="pick-opt pick-more" [disabled]="assignees.loading()" (click)="assignees.loadMore()">
-        Show more ({{ assignees.items().length }} of {{ assignees.total() }})
-      </button>
-    }
   </p-popover>
 
   <p-popover #projectPop styleClass="detail-pop ds-pop-sheet" (onShow)="projectPicker.open()">
-    <div class="project-pick-wrap">
+    <div class="project-pick-wrap" appPickerNav>
       <div class="pick-search">
         <p-iconfield class="pick-field">
           <p-inputicon class="pi pi-search" />
@@ -358,7 +362,7 @@
       <ul class="pick-list pick-list--scroll" role="menu">
         @if (ticket()?.projectId) {
           <li>
-            <button class="pick-opt pick-clear" type="button" (click)="clearProject(); projectPop.hide()">
+            <button class="pick-opt pick-clear" type="button" role="menuitem" (click)="clearProject(); projectPop.hide()">
               <i class="pi pi-times" aria-hidden="true"></i>
               <span class="pick-label">Clear project</span>
             </button>
@@ -368,8 +372,8 @@
           <li>
             <button class="pick-opt" type="button" role="menuitemradio" [attr.aria-checked]="ticket()?.projectId === p.id" (click)="setProject(p); projectPop.hide()">
               <span class="pick-stack">
-                <span class="pick-label">{{ p.name }}</span>
-                <span class="pick-sub">{{ p.clientName || 'No client' }} · <span class="ds-mono">{{ p.workOrderNumber }}</span></span>
+                <app-match-text class="pick-label" [text]="p.name" [query]="projectPicker.term()" />
+                <span class="pick-sub"><app-match-text [text]="p.clientName || 'No client'" [query]="projectPicker.term()" /> · <app-match-text class="ds-mono" [text]="p.workOrderNumber" [query]="projectPicker.term()" /></span>
               </span>
               @if (p.isArchived) { <app-archived-tag /> }
               @if (ticket()?.projectId === p.id) { <i class="pi pi-check pick-check" aria-hidden="true"></i> }
@@ -377,15 +381,13 @@
           </li>
         } @empty {
           <li class="pick-empty">
-            @if (projectPicker.loading()) { Loading projects… }
-            @else if (projectPicker.failed()) { Could not load projects. }
-            @else { No projects }
+            {{ 'projects' | pickerMessage: projectPicker.state() }}
           </li>
         }
       </ul>
       @if (projectPicker.hasMore()) {
         <div class="pick-more-wrap">
-          <button type="button" class="pick-opt pick-more" [disabled]="projectPicker.loading()" (click)="projectPicker.loadMore()">
+          <button type="button" class="pick-opt pick-more" data-picker-more [disabled]="projectPicker.loading()" (click)="projectPicker.loadMore()">
             Show more ({{ projectPicker.items().length }} of {{ projectPicker.total() }})
           </button>
         </div>
@@ -413,7 +415,7 @@
   />
 
   <p-popover #teamPop styleClass="detail-pop ds-pop-sheet">
-    <div class="team-pick-wrap">
+    <div class="team-pick-wrap" appPickerNav>
       <ul class="pick-list pick-list--scroll" role="menu">
         @for (team of teams(); track team.id) {
           <li>
@@ -423,56 +425,60 @@
             </button>
           </li>
         } @empty {
-          <li class="pick-empty">No teams</li>
+          <li class="pick-empty">{{ 'teams' | pickerMessage }}</li>
         }
       </ul>
     </div>
   </p-popover>
 
   <p-popover #duePop styleClass="detail-pop detail-pop--date ds-pop-sheet">
-    <p-datepicker
-      [ngModel]="dueDateValue()"
-      (onSelect)="setDueDate($event); duePop.hide()"
-      [ngModelOptions]="{ standalone: true }"
-      [inline]="true"
-    />
-    @if (ticket()?.dueDate) {
-      <button class="pick-clear-btn" type="button" (click)="setDueDate(null); duePop.hide()">
-        <i class="pi pi-times" aria-hidden="true"></i> Clear due date
-      </button>
-    }
+    <div appPickerNav>
+      <p-datepicker
+        [ngModel]="dueDateValue()"
+        (onSelect)="setDueDate($event); duePop.hide()"
+        [ngModelOptions]="{ standalone: true }"
+        [inline]="true"
+      />
+      @if (ticket()?.dueDate) {
+        <button class="pick-clear-btn" type="button" (click)="setDueDate(null); duePop.hide()">
+          <i class="pi pi-times" aria-hidden="true"></i> Clear due date
+        </button>
+      }
+    </div>
   </p-popover>
 
   <p-popover #linkPop styleClass="detail-pop ds-pop-sheet" (onHide)="linkSearch.set('')">
-    <div class="pick-search">
-      <p-iconfield class="pick-field">
-        <p-inputicon class="pi pi-search" />
-        <input
-          pInputText
-          type="search"
-          pSize="small"
-          placeholder="Search tickets…"
-          aria-label="Search tickets to relate"
-          [value]="linkSearch()"
-          (input)="linkSearch.set($any($event.target).value)"
-        />
-      </p-iconfield>
+    <div appPickerNav>
+      <div class="pick-search">
+        <p-iconfield class="pick-field">
+          <p-inputicon class="pi pi-search" />
+          <input
+            pInputText
+            type="search"
+            pSize="small"
+            placeholder="Search tickets…"
+            aria-label="Search tickets to relate"
+            [value]="linkSearch()"
+            (input)="linkSearch.set($any($event.target).value)"
+          />
+        </p-iconfield>
+      </div>
+      <ul class="pick-list pick-list--scroll" role="menu">
+        @for (t of linkCandidates(); track t.id) {
+          <li>
+            <button class="pick-opt" type="button" role="menuitem" (click)="link(t); linkPop.hide()">
+              <span class="ds-dot" [style.background-color]="safeStatusColor(t.ticketStatus?.color)" aria-hidden="true"></span>
+              <span class="pick-stack">
+                <app-match-text class="pick-label" [text]="t.title" [query]="linkSearch()" />
+                <span class="pick-sub ds-mono">#{{ t.ticketNumber }}</span>
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="pick-empty">{{ linkSearch().trim() ? ('tickets' | pickerMessage: { query: linkSearch() }) : 'Search to add a relation' }}</li>
+        }
+      </ul>
     </div>
-    <ul class="pick-list pick-list--scroll" role="menu">
-      @for (t of linkCandidates(); track t.id) {
-        <li>
-          <button class="pick-opt" type="button" role="menuitem" (click)="link(t); linkPop.hide()">
-            <span class="ds-dot" [style.background-color]="safeStatusColor(t.ticketStatus?.color)" aria-hidden="true"></span>
-            <span class="pick-stack">
-              <span class="pick-label">{{ t.title }}</span>
-              <span class="pick-sub ds-mono">#{{ t.ticketNumber }}</span>
-            </span>
-          </button>
-        </li>
-      } @empty {
-        <li class="pick-empty">{{ linkSearch().trim() ? 'No tickets found' : 'Search to add a relation' }}</li>
-      }
-    </ul>
   </p-popover>
 } @else {
   <app-page>

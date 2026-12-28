@@ -1,0 +1,295 @@
+/* Rendered markdown, shared by the editor and the read-only view (app-markdown-view). */
+:host {
+  display: block;
+}
+
+:host ::ng-deep .md-prose {
+  outline: none;
+  min-height: 4.5rem; /* shared empty-field height — keeps the compose + detail editors consistent */
+  max-width: 46rem;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-body);
+  caret-color: var(--color-primary);
+  overflow-wrap: anywhere;
+}
+
+:host ::ng-deep .md-prose[contenteditable='false'] {
+  min-height: 0;
+  caret-color: transparent;
+}
+
+:host ::ng-deep .md-prose > :first-child { margin-top: 0; }
+:host ::ng-deep .md-prose > :last-child { margin-bottom: 0; }
+
+:host ::ng-deep .md-prose h1,
+:host ::ng-deep .md-prose h2,
+:host ::ng-deep .md-prose h3 {
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.75rem 0 0.6rem;
+}
+
+:host ::ng-deep .md-prose h1 { font-size: 1.375rem; }
+:host ::ng-deep .md-prose h2 { font-size: 1.125rem; }
+:host ::ng-deep .md-prose h3 { font-size: 1rem; }
+
+:host ::ng-deep .md-prose p { margin: 0 0 0.875rem; }
+
+:host ::ng-deep .md-prose ul,
+:host ::ng-deep .md-prose ol {
+  margin: 0 0 0.875rem;
+  padding-left: 1.375rem;
+}
+
+/* Tailwind preflight resets list markers to none — restore them for real lists. */
+:host ::ng-deep .md-prose ul { list-style-type: disc; }
+:host ::ng-deep .md-prose ol { list-style-type: decimal; }
+
+:host ::ng-deep .md-prose li { margin: 0.25rem 0; }
+:host ::ng-deep .md-prose li::marker { color: var(--color-muted); }
+:host ::ng-deep .md-prose li > p { margin: 0; }
+
+/* Checklists */
+:host ::ng-deep .md-prose ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.125rem;
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] li > label {
+  margin-top: 0.22rem;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
+/* The text sits one level deeper than in other lists, out of reach of the `li > p` rule. */
+:host ::ng-deep .md-prose ul[data-type='taskList'] li > div > p { margin: 0; }
+:host ::ng-deep .md-prose ul[data-type='taskList'] li > div > :is(ul, ol) { margin-bottom: 0; }
+
+/* Drawn here rather than by the browser, which greys out the disabled boxes of the read-only view. */
+:host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox'] {
+  display: grid;
+  place-content: center;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  appearance: none;
+  border: 1.5px solid var(--color-muted);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox']:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox']:checked::before {
+  content: '';
+  width: 0.3125rem;
+  height: 0.5625rem;
+  margin-top: -0.125rem;
+  border: solid var(--color-primary-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox']:disabled { cursor: default; }
+
+@media (forced-colors: active) {
+  :host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox'] { appearance: auto; }
+  :host ::ng-deep .md-prose ul[data-type='taskList'] input[type='checkbox']:checked::before { content: none; }
+}
+
+:host ::ng-deep .md-prose ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+:host ::ng-deep .md-prose a { color: var(--color-primary); text-decoration: underline; }
+:host ::ng-deep .md-prose strong { color: var(--color-heading); font-weight: 600; }
+
+:host ::ng-deep .md-prose code {
+  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  font-size: 0.8125rem;
+  background: color-mix(in srgb, var(--color-heading) 5%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 0.0625rem 0.3125rem;
+}
+
+:host ::ng-deep .md-prose pre {
+  margin: 0 0 0.875rem;
+  padding: 0.875rem 1rem;
+  background: color-mix(in srgb, var(--color-heading) 5%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-heading);
+}
+
+:host ::ng-deep .md-prose pre code { background: none; border: none; padding: 0; font-size: inherit; }
+
+:host ::ng-deep .md-prose blockquote {
+  margin: 0 0 0.875rem;
+  padding: 0.5rem 0.875rem;
+  /* Ink-overlay fill + border so a quote reads on ANY surface (page canvas or
+     popover, light or dark) — a flat --color-background fill vanishes on the
+     ticket-detail canvas, which is the same colour. */
+  background: color-mix(in srgb, var(--color-heading) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-heading) 14%, transparent);
+  border-radius: var(--radius-base);
+  color: var(--color-body);
+  font-style: italic;
+}
+
+:host ::ng-deep .md-prose blockquote > :first-child { margin-top: 0; }
+:host ::ng-deep .md-prose blockquote > :last-child { margin-bottom: 0; }
+
+:host ::ng-deep .md-prose hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 1.5rem 0;
+}
+
+/* ─── Inline images (pasted / dropped / attached) ────────── */
+:host ::ng-deep .md-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.25rem 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+}
+
+:host ::ng-deep .md-prose img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+}
+
+/* ─── File attachment chip (non-image) ─────────────────────
+   Uniform + compact: file icon · filename · download glyph, plus remove (edit).
+   The whole chip is one download link. */
+:host ::ng-deep .md-prose .md-file {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  margin: 0 1px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background: var(--color-surface);
+  vertical-align: baseline;
+  line-height: 1.3;
+  overflow: hidden;
+  transition: border-color 120ms ease;
+}
+
+:host ::ng-deep .md-prose .md-file:hover {
+  border-color: var(--color-border-strong);
+}
+
+:host ::ng-deep .md-prose .md-file.ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+}
+
+/* Whole chip = the download affordance. */
+:host ::ng-deep .md-prose .md-file__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.1875rem 0.4375rem;
+  color: var(--color-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+:host ::ng-deep .md-prose .md-file__download:hover {
+  background: color-mix(in srgb, var(--color-heading) 5%, transparent);
+}
+
+:host ::ng-deep .md-prose .md-file__icon {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+:host ::ng-deep .md-prose .md-file__name {
+  overflow: hidden;
+  max-width: 16rem;
+  color: var(--color-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Trailing download glyph — signals the click action. */
+:host ::ng-deep .md-prose .md-file__dl {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  color: var(--color-muted);
+  transition: color 120ms ease;
+}
+
+:host ::ng-deep .md-prose .md-file__download:hover .md-file__dl {
+  color: var(--color-primary);
+}
+
+:host ::ng-deep .md-prose .md-file__remove {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.625rem;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+:host ::ng-deep .md-prose .md-file__remove:hover {
+  background: var(--color-muted-destructive, color-mix(in srgb, var(--color-destructive) 14%, transparent));
+  color: var(--color-destructive);
+}
+
+:host ::ng-deep .md-prose .md-file__download:focus-visible,
+:host ::ng-deep .md-prose .md-file__remove:focus-visible {
+  outline: 2px solid var(--color-ring, var(--color-primary));
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .md-prose .md-file,
+  :host ::ng-deep .md-prose .md-file__download,
+  :host ::ng-deep .md-prose .md-file__dl,
+  :host ::ng-deep .md-prose .md-file__remove {
+    transition: none;
+  }
+}

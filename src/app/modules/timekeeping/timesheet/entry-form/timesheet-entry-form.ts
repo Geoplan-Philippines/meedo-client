@@ -1,20 +1,29 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { TimesheetEntry, TimesheetProject, TimesheetWorkType } from '../models/timesheet.model';
 import { TimesheetService } from '../services/timesheet.service';
 import { EntryWorkSelection, TimesheetWorkSelector } from './timesheet-work-selector';
 
 export function manilaTodayKey(now = new Date()) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); }
+const WORK_TYPES: { label: string; value: TimesheetWorkType }[] = [
+  { label: 'Regular', value: 'REGULAR' },
+  { label: 'Rest day', value: 'REST_DAY' },
+  { label: 'Leave', value: 'LEAVE' },
+  { label: 'Offset', value: 'OFFSET' },
+];
+
 @Component({
-  selector: 'app-timesheet-entry-form', imports: [FormsModule, TimesheetWorkSelector], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-timesheet-entry-form', imports: [FormsModule, SelectButtonModule, TimesheetWorkSelector], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="backdrop ds-touch"><form class="entry-form" (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="entry-form-title">
       <h2 id="entry-form-title">{{ entry() ? 'Edit timesheet entry' : 'New timesheet entry' }}</h2>
       @if (entry()?.status === 'SUBMITTED') { <p>Admin correction. This entry stays submitted; the before and after values are audited.</p> }
       <p>Weekends are allowed. Dates use Asia/Manila.</p>
       <div class="fields"><div><label for="entry-date">Work date</label><input id="entry-date" type="date" name="workDate" [(ngModel)]="date" [max]="today()" required /></div><div><label for="entry-hours">Hours</label><input id="entry-hours" type="number" name="hours" [(ngModel)]="hours" min="0" max="9" step=".25" required /></div></div>
-      <label for="entry-work-type">Work type</label><select id="entry-work-type" name="workType" [(ngModel)]="workType"><option value="REGULAR">Regular</option><option value="REST_DAY">Rest day</option><option value="LEAVE">Leave</option><option value="OFFSET">Offset</option></select>
+      <span class="field-label" id="entry-work-type-label">Work type</span>
+      <p-selectbutton name="workType" [(ngModel)]="workType" [options]="workTypes" optionLabel="label" optionValue="value" [allowEmpty]="false" ariaLabelledBy="entry-work-type-label" />
       <app-timesheet-work-selector [value]="work()" [projects]="projects()" (changed)="work.set($event)" />
       <div class="flags"><label><input type="checkbox" name="overtime" [(ngModel)]="overtime" /> Overtime</label><label><input type="checkbox" name="night" [(ngModel)]="night" /> Night differential</label></div>
       @if (error()) { <p id="entry-form-error" role="alert">{{ error() }}</p> }
@@ -32,6 +41,7 @@ export class TimesheetEntryForm {
   private readonly api = inject(TimesheetService); private readonly destroy = inject(DestroyRef);
   readonly work = signal<EntryWorkSelection>({ mode: 'description', ticketId: null, projectId: null, description: '' });
   readonly busy = signal(false); readonly error = signal('');
+  readonly workTypes = WORK_TYPES;
   readonly today = manilaTodayKey; date = manilaTodayKey(); hours: number | null = 1; workType: TimesheetWorkType = 'REGULAR'; overtime = false; night = false;
   onEscape() { if (!this.busy()) this.cancelled.emit(); }
   constructor() { effect(() => { const entry = this.entry(); const initialDate = this.initialDate(); if (!entry) { if (initialDate) this.date = initialDate; return; } this.date = entry.workDate.slice(0,10); this.hours = entry.hours; this.workType = entry.workType; this.overtime = entry.isOvertime; this.night = entry.isNightDifferential; this.work.set({ mode: entry.ticketId ? 'ticket' : 'description', ticketId: entry.ticketId ?? null, projectId: entry.projectId, description: entry.description ?? entry.task.replace(/<[^>]*>/g, ''), ticket: entry.ticket }); }); }

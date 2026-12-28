@@ -3,8 +3,10 @@ WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
 FROM base AS installer
-COPY package*.json ./
-RUN npm install
+# The team's package manager, at a fixed version. bun.lock decides every dependency version.
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 FROM installer AS builder
 COPY . .

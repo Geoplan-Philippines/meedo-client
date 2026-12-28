@@ -59,7 +59,9 @@
         </div>
         <div class="flex flex-col gap-1.5 sm:max-w-sm">
           <label for="pol-tz" class="text-sm font-medium text-heading">Timezone</label>
-          <p-select inputId="pol-tz" formControlName="timezone" [options]="timezoneOptions" optionLabel="label" optionValue="value" [editable]="true" [filter]="true" appendTo="body" styleClass="w-full" />
+          <p-select #timezoneSelect inputId="pol-tz" formControlName="timezone" [options]="timezoneOptions" optionLabel="label" optionValue="value" [editable]="true" [filter]="true" appendTo="body" styleClass="w-full">
+            <ng-template #item let-option><app-match-text [text]="option.label" [query]="timezoneSelect.filterValue" /></ng-template>
+          </p-select>
           <small class="text-muted text-xs">IANA name the org operates in.</small>
         </div>
       </section>

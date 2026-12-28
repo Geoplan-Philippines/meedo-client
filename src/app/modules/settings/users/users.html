@@ -18,14 +18,21 @@
       />
     </p-iconfield>
     <p-select
+      #deploymentSelect
       [ngModel]="list.filters()['deployment']"
       (ngModelChange)="setDeploymentFilter($event)"
       [options]="deploymentFilterOptions()"
       optionLabel="label"
       optionValue="value"
       ariaLabel="Filter by deployment"
+      [filter]="true"
+      filterBy="label"
+      filterPlaceholder="Search deployments"
+      [resetFilterOnHide]="true"
       appendTo="body"
-    />
+    >
+      <ng-template #item let-option><app-match-text [text]="option.label" [query]="deploymentSelect.filterValue" /></ng-template>
+    </p-select>
   </div>
 
   @if (users.error()) {
@@ -285,23 +292,25 @@
           type="email"
           autocomplete="email"
           placeholder="invitee@example.com"
-          [invalid]="inviteForm.controls.email.invalid && inviteForm.controls.email.touched"
+          [invalid]="inviteForm.controls.email.invalid && inviteEmailChecked()"
+          [attr.aria-invalid]="inviteForm.controls.email.invalid && inviteEmailChecked()"
+          [attr.aria-describedby]="inviteForm.controls.email.invalid && inviteEmailChecked() ? 'invite-email-error' : null"
+          (blur)="onInviteEmailBlur()"
         />
-        @if (inviteForm.controls.email.invalid && inviteForm.controls.email.touched) {
-          <small class="text-muted-destructive-foreground" role="alert">Enter a valid email address.</small>
+        @if (inviteForm.controls.email.invalid && inviteEmailChecked()) {
+          <small id="invite-email-error" class="text-muted-destructive-foreground" role="alert">Enter a valid email address.</small>
         }
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="invite-role" class="text-sm font-medium text-heading">Role <span aria-hidden="true">*</span></label>
-        <p-select
-          inputId="invite-role"
+        <span id="invite-role-label" class="text-sm font-medium text-heading">Role <span aria-hidden="true">*</span></span>
+        <p-selectbutton
           formControlName="role"
           [options]="inviteRoleOptions"
           optionLabel="label"
           optionValue="value"
-          appendTo="body"
-          class="w-full"
+          [allowEmpty]="false"
+          ariaLabelledBy="invite-role-label"
         />
       </div>
 
@@ -325,6 +334,7 @@
       <div class="flex flex-col gap-1.5">
         <label for="invite-team" class="text-sm font-medium text-heading">Team <span class="text-muted">(optional)</span></label>
         <p-select
+          #inviteTeamSelect
           inputId="invite-team"
           formControlName="teamId"
           [options]="teamOptions()"
@@ -336,9 +346,13 @@
           filterBy="name"
           [loading]="teamSearch.loading()"
           (onFilter)="teamSearch.search($event.filter)"
+          [emptyMessage]="'teams' | pickerMessage: teamSearch.state()"
+          [emptyFilterMessage]="'teams' | pickerMessage: teamSearch.state()"
           appendTo="body"
           class="w-full"
-        />
+        >
+          <ng-template #item let-team><app-match-text [text]="team.name" [query]="inviteTeamSelect.filterValue" /></ng-template>
+        </p-select>
       </div>
     </form>
   }
@@ -494,6 +508,7 @@
         />
       </div>
       <p-select
+        #biometricsSelect
         inputId="edit-biometrics-id"
         formControlName="biometricsId"
         [options]="biometricUsers()"
@@ -508,7 +523,9 @@
         appendTo="body"
         class="w-full"
         [invalid]="showEditError('biometricsId')"
-      />
+      >
+        <ng-template #item let-user><app-match-text [text]="user.displayName" [query]="biometricsSelect.filterValue" /></ng-template>
+      </p-select>
       @if (showEditError('biometricsId')) {
         <small class="text-muted-destructive-foreground">Biometrics ID must be 50 characters or fewer.</small>
       }
@@ -524,6 +541,7 @@
     <div class="flex flex-col gap-1.5">
       <label for="edit-team" class="text-sm font-medium text-heading">Team</label>
       <p-select
+        #editTeamSelect
         inputId="edit-team"
         formControlName="teamId"
         [options]="teamOptions()"
@@ -535,9 +553,13 @@
         filterBy="name"
         [loading]="teamSearch.loading()"
         (onFilter)="teamSearch.search($event.filter)"
+        [emptyMessage]="'teams' | pickerMessage: teamSearch.state()"
+        [emptyFilterMessage]="'teams' | pickerMessage: teamSearch.state()"
         appendTo="body"
         class="w-full"
-      />
+      >
+        <ng-template #item let-team><app-match-text [text]="team.name" [query]="editTeamSelect.filterValue" /></ng-template>
+      </p-select>
       <div class="flex items-center gap-2 pt-1">
         <p-checkbox
           inputId="edit-is-lead"

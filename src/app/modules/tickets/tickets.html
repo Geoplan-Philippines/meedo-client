@@ -346,10 +346,14 @@
   </div>
 </app-page>
 
+<!-- Both ticket dialogs: visibleChange reports Esc, the X and the backdrop. onHide reports that the
+     dialog is gone, which corrects the state if it was reopened before that close was rendered. -->
 <p-dialog
   [modal]="true"
   [visible]="createDialogVisible()"
+  (visibleChange)="$event ? null : closeCreateDialog()"
   (onHide)="closeCreateDialog()"
+  closeAriaLabel="Close"
   [style]="{ width: '640px', maxWidth: '94vw' }"
   [maximizable]="true"
   [draggable]="false"
@@ -363,7 +367,13 @@
     </span>
   </ng-template>
 
-  <form [formGroup]="ticketForm" class="compose-form" (ngSubmit)="saveTicket()">
+  <form
+    [formGroup]="ticketForm"
+    class="compose-form"
+    (ngSubmit)="saveTicket()"
+    (keydown.control.enter)="$event.preventDefault(); saveTicket()"
+    (keydown.meta.enter)="$event.preventDefault(); saveTicket()"
+  >
     @if (draftNotice(); as notice) {
       <p-message severity="info" class="compose-draft" role="status">
         <span class="compose-draft__body">
@@ -384,7 +394,10 @@
       formControlName="title"
       [maxLength]="titleMaxLength"
       aria-describedby="create-title-feedback"
-      [attr.aria-invalid]="ticketForm.controls.title.invalid && (ticketForm.controls.title.dirty || ticketForm.controls.title.touched)"
+      [attr.aria-invalid]="ticketForm.controls.title.invalid && (composeTitleChecked() || !!ticketForm.controls.title.value)"
+      (blur)="onComposeTitleBlur()"
+      (keydown.enter)="onComposeTitleEnter($event, descriptionEditor)"
+      (keydown.shift.enter)="onComposeTitleEnter($event, descriptionEditor)"
       placeholder="Ticket title"
       aria-label="Ticket title"
       aria-required="true"
@@ -393,7 +406,7 @@
     />
 
     <app-input-feedback feedbackId="create-title-feedback" label="Title" [required]="true"
-      [value]="ticketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="ticketForm.controls.title.touched" />
+      [value]="ticketForm.controls.title.value" [maxLength]="titleMaxLength" [showRequired]="composeTitleChecked()" />
     @if (composeTitlePreview(); as preview) {
       <p class="title-preview" [class.title-preview--error]="composeTitleTooLong()" aria-live="polite">
         @if (composeTitleTooLong()) {
@@ -405,6 +418,7 @@
     }
     <!-- Markdown body — WYSIWYG editor; type "/" for a block menu -->
     <app-markdown-editor
+      #descriptionEditor
       class="compose-body"
       [value]="composeDescription()"
       [upload]="uploadAttachment"
@@ -530,7 +544,7 @@
         label="Create ticket"
         (onClick)="saveTicket()"
         [loading]="isSaving()"
-        [disabled]="!canCreate()"
+        [disabled]="!departmentLoaded()"
       />
     </div>
   </ng-template>
@@ -538,7 +552,7 @@
 
 <!-- ─── Compose pill pickers ───────────────────────────── -->
 <p-popover #statusPop styleClass="filter-popover ds-pop-sheet">
-  <div class="filter-menu">
+  <div class="filter-menu" appPickerNav>
     <div class="filter-menu-header"><span class="filter-menu-title">Status</span></div>
     <ul class="filter-list" role="menu">
       @for (status of filterableStatuses(); track status.id) {
@@ -558,14 +572,14 @@
           </button>
         </li>
       } @empty {
-        <li class="filter-empty">No statuses yet</li>
+        <li class="filter-empty">{{ 'statuses' | pickerMessage }}</li>
       }
     </ul>
   </div>
 </p-popover>
 
 <p-popover #priorityPop styleClass="filter-popover ds-pop-sheet">
-  <div class="filter-menu">
+  <div class="filter-menu" appPickerNav>
     <div class="filter-menu-header"><span class="filter-menu-title">Priority</span></div>
     <ul class="filter-list" role="menu">
       @for (priority of priorities; track priority.value) {
@@ -590,7 +604,7 @@
 </p-popover>
 
 <p-popover #assigneePop styleClass="filter-popover ds-pop-sheet" (onShow)="composeAssignees.open()">
-  <div class="filter-menu">
+  <div class="filter-menu" appPickerNav>
     <div class="picker-search">
       <i class="pi pi-search" aria-hidden="true"></i>
       <input
@@ -641,7 +655,7 @@
             (click)="toggleAssigneeValue(member.id)"
           >
             <app-avatar [name]="member.displayName" [email]="member.user.email" [image]="member.user.image" [size]="24" />
-            <span class="option-label">{{ member.displayName }}</span>
+            <app-match-text class="option-label" [text]="member.displayName" [query]="composeAssignees.term()" />
             @if (isAssigneeChosen(member.id)) {
               <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
             }
@@ -649,14 +663,12 @@
         </li>
       } @empty {
         <li class="filter-empty">
-          @if (composeAssignees.loading()) { Loading members… }
-          @else if (composeAssignees.failed()) { Could not load members. }
-          @else { {{ selectedTeam() ? 'No members in this team' : 'No members found' }} }
+          {{ (selectedTeam() ? 'members in this team' : 'members') | pickerMessage: composeAssignees.state() }}
         </li>
       }
     </ul>
     @if (composeAssignees.hasMore()) {
-      <button type="button" class="filter-option filter-more" [disabled]="composeAssignees.loading()" (click)="composeAssignees.loadMore()">
+      <button type="button" class="filter-option filter-more" data-picker-more [disabled]="composeAssignees.loading()" (click)="composeAssignees.loadMore()">
         Show more ({{ composeAssignees.items().length }} of {{ composeAssignees.total() }})
       </button>
     }
@@ -664,7 +676,7 @@
 </p-popover>
 
 <p-popover #projectPop styleClass="filter-popover ds-pop-sheet" (onShow)="composeProjects.open()">
-  <div class="filter-menu">
+  <div class="filter-menu" appPickerNav>
     <div class="picker-search">
       <i class="pi pi-search" aria-hidden="true"></i>
       <input
@@ -686,8 +698,8 @@
             (click)="setProjectValue(project); projectPop.hide()"
           >
             <span class="option-stack">
-              <span class="option-label">{{ project.name }}</span>
-              <span class="option-sub">{{ project.clientName || 'No client' }} · {{ project.workOrderNumber }}</span>
+              <app-match-text class="option-label" [text]="project.name" [query]="composeProjects.term()" />
+              <app-match-text class="option-sub" [text]="(project.clientName || 'No client') + ' · ' + project.workOrderNumber" [query]="composeProjects.term()" />
             </span>
             @if (selectedProject()?.id === project.id) {
               <i class="pi pi-check opt-check-trail" aria-hidden="true"></i>
@@ -696,14 +708,12 @@
         </li>
       } @empty {
         <li class="filter-empty">
-          @if (composeProjects.loading()) { Loading projects… }
-          @else if (composeProjects.failed()) { Could not load projects. }
-          @else { No projects found }
+          {{ 'projects' | pickerMessage: composeProjects.state() }}
         </li>
       }
     </ul>
     @if (composeProjects.hasMore()) {
-      <button type="button" class="filter-option filter-more" [disabled]="composeProjects.loading()" (click)="composeProjects.loadMore()">
+      <button type="button" class="filter-option filter-more" data-picker-more [disabled]="composeProjects.loading()" (click)="composeProjects.loadMore()">
         Show more ({{ composeProjects.items().length }} of {{ composeProjects.total() }})
       </button>
     }
@@ -723,7 +733,7 @@
 </p-popover>
 
 <p-popover #teamPop styleClass="filter-popover ds-pop-sheet">
-  <div class="filter-menu">
+  <div class="filter-menu" appPickerNav>
     <div class="filter-menu-header"><span class="filter-menu-title">Team</span></div>
     <ul class="filter-list filter-list--scroll" role="menu">
       @for (team of teams(); track team.id) {
@@ -742,14 +752,14 @@
           </button>
         </li>
       } @empty {
-        <li class="filter-empty">No teams yet</li>
+        <li class="filter-empty">{{ 'teams' | pickerMessage }}</li>
       }
     </ul>
   </div>
 </p-popover>
 
 <p-popover #dueDatePop styleClass="filter-popover ds-pop-sheet">
-  <div class="filter-menu filter-menu--date">
+  <div class="filter-menu filter-menu--date" appPickerNav>
     <p-datepicker
       [ngModel]="composeDueDate()"
       (ngModelChange)="ticketForm.controls.dueDate.setValue($event)"
@@ -770,12 +780,22 @@
   header="Edit Ticket"
   [modal]="true"
   [visible]="editDialogVisible()"
+  (visibleChange)="$event ? null : closeEditDialog()"
   (onHide)="closeEditDialog()"
+  closeAriaLabel="Close"
   [style]="{ width: '560px', maxWidth: '94vw' }"
   styleClass="ds-sheet ds-touch"
   [draggable]="false"
 >
-  <form id="edit-ticket-form" [formGroup]="editTicketForm" (ngSubmit)="updateTicket()" class="dialog-form" novalidate>
+  <form
+    id="edit-ticket-form"
+    [formGroup]="editTicketForm"
+    class="dialog-form"
+    novalidate
+    (ngSubmit)="updateTicket()"
+    (keydown.control.enter)="$event.preventDefault(); updateTicket()"
+    (keydown.meta.enter)="$event.preventDefault(); updateTicket()"
+  >
 
     <div class="form-field">
       <label class="form-label" for="edit-ticket-title">Title <span class="required" aria-hidden="true">*</span></label>
@@ -795,11 +815,16 @@
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="edit-ticket-description">Description</label>
-      <textarea id="edit-ticket-description" pTextarea formControlName="description" placeholder="Ticket description" rows="3" class="w-full"
-        [maxLength]="descriptionMaxLength" aria-describedby="edit-description-feedback"></textarea>
-      <app-input-feedback feedbackId="edit-description-feedback" label="Description"
-        [value]="editTicketForm.controls.description.value" [maxLength]="descriptionMaxLength" />
+      <span class="form-label">Description</span>
+      <app-markdown-editor
+        class="edit-description"
+        [value]="editDescription()"
+        [upload]="uploadAttachment"
+        placeholder="Add description…"
+        ariaLabel="Ticket description"
+        [maxLength]="descriptionMaxLength"
+        (contentChange)="editTicketForm.controls.description.setValue($event)"
+      />
     </div>
 
     <div class="form-row">
@@ -825,14 +850,14 @@
           [showClear]="true" (onFilter)="editCategoryFilter.set($event.filter ?? '')" (onHide)="editCategoryFilter.set('')" appendTo="body">
           <ng-template #item let-category>
             <span class="category-option">
-              <span class="category-option__name">{{ category.name }}</span>
-              @if (category.titlePrefix) { <span class="category-option__prefix">[{{ category.titlePrefix }}]</span> }
+              <app-match-text class="category-option__name" [text]="category.name" [query]="editCategoryFilter()" />
+              @if (category.titlePrefix) { <app-match-text class="category-option__prefix" [text]="'[' + category.titlePrefix + ']'" [query]="editCategoryFilter()" /> }
             </span>
           </ng-template>
           <ng-template #empty>
             @if (canManageCategories()) { No categories yet. Create the first one below. } @else { No categories yet. Ask an organization owner or admin to add one. }
           </ng-template>
-          <ng-template #emptyfilter>No categories match "{{ editCategoryFilter().trim() }}"</ng-template>
+          <ng-template #emptyfilter>{{ 'categories' | pickerMessage: { query: editCategoryFilter() } }}</ng-template>
           <ng-template #footer>
             @if (canManageCategories()) {
               <div class="category-select-footer">
@@ -860,7 +885,7 @@
             </div>
           }
         } @else {
-        <p-select inputId="edit-ticket-project" formControlName="projectId" [options]="editProjectOptions()" optionLabel="label" optionValue="id" placeholder="Select project" class="w-full" [loading]="editProjects.loading()" [filter]="true" filterBy="label" (onFilter)="editProjects.search($event.filter)" (onShow)="editProjects.open()" [showClear]="true" appendTo="body">
+        <p-select #editProjectSelect inputId="edit-ticket-project" [emptyMessage]="'projects' | pickerMessage: editProjects.state()" [emptyFilterMessage]="'projects' | pickerMessage: editProjects.state()" formControlName="projectId" [options]="editProjectOptions()" optionLabel="label" optionValue="id" placeholder="Select project" class="w-full" [loading]="editProjects.loading()" [filter]="true" filterBy="label" (onFilter)="editProjects.search($event.filter)" (onShow)="editProjects.open()" [showClear]="true" appendTo="body">
           <ng-template #selectedItem let-project>
             <span class="project-option">
               <span class="project-option__name">{{ project.name }}</span>
@@ -870,8 +895,8 @@
           <ng-template #item let-project>
             <span class="project-option">
               <span class="project-option__text">
-                <span class="project-option__name">{{ project.name }}</span>
-                <span class="project-option__sub">{{ project.clientName || 'No client' }} · {{ project.workOrderNumber }}</span>
+                <app-match-text class="project-option__name" [text]="project.name" [query]="editProjectSelect.filterValue" />
+                <app-match-text class="project-option__sub" [text]="(project.clientName || 'No client') + ' · ' + project.workOrderNumber" [query]="editProjectSelect.filterValue" />
               </span>
               @if (project.isArchived) { <app-archived-tag /> }
             </span>
@@ -887,7 +912,9 @@
 
     <div class="form-field">
       <label class="form-label" for="edit-ticket-assignee">Assigned to</label>
-      <p-multiSelect inputId="edit-ticket-assignee" formControlName="assigneeIds" [options]="editAssigneeOptions()" optionLabel="displayName" optionValue="id" placeholder="Select members" display="chip" class="w-full" [loading]="editAssignees.loading()" [filter]="true" filterBy="displayName" (onFilter)="editAssignees.search($event.filter)" (onPanelShow)="editAssignees.open()" appendTo="body" />
+      <p-multiSelect #editAssigneeSelect inputId="edit-ticket-assignee" [emptyMessage]="'members' | pickerMessage: editAssignees.state()" [emptyFilterMessage]="'members' | pickerMessage: editAssignees.state()" formControlName="assigneeIds" [options]="editAssigneeOptions()" optionLabel="displayName" optionValue="id" placeholder="Select members" display="chip" class="w-full" [loading]="editAssignees.loading()" [filter]="true" filterBy="displayName" (onFilter)="editAssignees.search($event.filter)" (onPanelShow)="editAssignees.open()" appendTo="body">
+        <ng-template #item let-member><app-match-text [text]="member.displayName" [query]="editAssigneeSelect.filterValue" /></ng-template>
+      </p-multiSelect>
     </div>
 
   </form>
@@ -905,7 +932,7 @@
 </p-dialog>
 
 <p-popover #filterPopover styleClass="filter-popover ds-pop-sheet" (onHide)="onFilterPopoverHide()">
-  <div class="filter-menu">
+  <div class="filter-menu" appPickerNav [pickerView]="filterPanel()">
     @switch (filterPanel()) {
       @case ('status') {
         <div class="filter-menu-header">
@@ -935,7 +962,7 @@
               </button>
             </li>
           } @empty {
-            <li class="filter-empty">No statuses yet</li>
+            <li class="filter-empty">{{ 'statuses' | pickerMessage }}</li>
           }
         </ul>
       }
@@ -996,7 +1023,7 @@
               </button>
             </li>
           } @empty {
-            <li class="filter-empty">No teams yet</li>
+            <li class="filter-empty">{{ 'teams' | pickerMessage }}</li>
           }
         </ul>
       }

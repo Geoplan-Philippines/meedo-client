@@ -33,6 +33,7 @@
       <div class="field">
         <label class="field-label" for="intake-project">Project <span class="optional">(optional)</span></label>
         <p-select
+          #projectSelect
           inputId="intake-project"
           formControlName="projectId"
           [options]="projectOptions()"
@@ -45,16 +46,20 @@
           [loading]="projects.loading()"
           (onFilter)="projects.search($event.filter)"
           (onChange)="chooseProject($event.value)"
-          [emptyMessage]="projects.failed() ? 'Projects could not be loaded.' : 'No active projects.'"
           appendTo="body"
           [fluid]="true"
-        />
+          [emptyMessage]="'active projects' | pickerMessage: projects.state()"
+          [emptyFilterMessage]="'active projects' | pickerMessage: projects.state()"
+        >
+          <ng-template #item let-project><app-match-text [text]="project.name" [query]="projectSelect.filterValue" /></ng-template>
+        </p-select>
       </div>
     }
 
     <div class="field">
       <label class="field-label" for="intake-team">Default team <span class="optional">(optional)</span></label>
       <p-select
+        #teamSelect
         inputId="intake-team"
         formControlName="defaultTeamId"
         [options]="teamOptions()"
@@ -67,10 +72,13 @@
         [loading]="teams.loading()"
         (onFilter)="teams.search($event.filter)"
         (onChange)="chooseTeam($event.value)"
-        [emptyMessage]="teams.failed() ? 'Teams could not be loaded.' : 'No teams.'"
         appendTo="body"
         [fluid]="true"
-      />
+        [emptyMessage]="'teams' | pickerMessage: teams.state()"
+        [emptyFilterMessage]="'teams' | pickerMessage: teams.state()"
+      >
+        <ng-template #item let-team><app-match-text [text]="team.name" [query]="teamSelect.filterValue" /></ng-template>
+      </p-select>
       <small class="hint">New tickets from this link go to this team.</small>
     </div>
 

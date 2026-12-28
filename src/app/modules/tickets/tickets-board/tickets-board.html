@@ -50,7 +50,7 @@
           @for (ticket of state.tickets; track ticket.id) {
             <article class="ticket-card" cdkDrag [cdkDragData]="ticket" [cdkDragDisabled]="!!pending() || isPhone()"
               tabindex="0" [attr.aria-label]="(ticket.source === 'EXTERNAL' ? 'Open client ticket #' : 'Open ticket #') + ticket.ticketNumber + ': ' + ticket.title"
-              (click)="openTicket.emit(ticket)" (keydown.enter)="openTicket.emit(ticket)">
+              (click)="onCardClick($event, ticket)" (keydown.enter)="openTicket.emit(ticket)">
               <div class="card-top">
                 <span class="card-id">
                   <span class="ticket-number ds-mono">#{{ ticket.ticketNumber }}</span>
@@ -77,15 +77,12 @@
                 @if (ticket.sla; as sla) { <app-sla-badge [sla]="sla" /> }
                 <span class="team" [title]="ticket.team?.name ?? 'No team'">{{ ticket.team?.name ?? 'No team' }}</span>
               </div>
-              <label class="move" (click)="$event.stopPropagation()">
-                <span class="ds-sr-only">Move to status</span>
-                <select title="Move to status" [disabled]="!!pending()"
-                  (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"
-                  (change)="move(ticket, $any($event.target).value || null)">
-                  <option value="" [selected]="!ticket.ticketStatusId">No status</option>
-                  @for (status of moveStatuses(); track status.id) { <option [value]="status.id" [selected]="status.id === ticket.ticketStatusId">{{ status.name }}</option> }
-                </select>
-              </label>
+              <!-- Clicks still bubble: an open select closes on the document's click. Only the card and the drag ignore them. -->
+              <div class="move" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                <p-select size="small" [options]="moveOptions()" optionLabel="name" optionValue="id"
+                  [ngModel]="ticket.ticketStatusId ?? noStatus" (ngModelChange)="move(ticket, $event || null)"
+                  [disabled]="!!pending()" ariaLabel="Move to status" appendTo="body" />
+              </div>
             </article>
           }
           @if (state.loading) {

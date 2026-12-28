@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, debounce, map, of, switchMap, timer } from 'rxjs';
 
 import { PaginatedApiResponse } from '../interface/paginated-response.interface';
+import { PickerState } from '../pipes/picker-message';
 
 export const PICKER_PAGE_SIZE = 20;
 export const PICKER_SEARCH_DEBOUNCE_MS = 250;
@@ -39,6 +40,8 @@ export class PagedSearch<T> {
   private readonly loadingSignal = signal(false);
   private readonly failedSignal = signal(false);
   private readonly termSignal = signal('');
+  /** True from the moment something is asked for, so it also covers the typing pause before a request. */
+  private readonly waitingSignal = signal(false);
   private page = 0;
   private started = false;
 
@@ -48,6 +51,8 @@ export class PagedSearch<T> {
   readonly failed: Signal<boolean> = this.failedSignal.asReadonly();
   readonly term: Signal<string> = this.termSignal.asReadonly();
   readonly hasMore = computed(() => this.itemsSignal().length < this.totalSignal());
+  /** For the `pickerMessage` pipe: what to say while there are no options. */
+  readonly state = computed<PickerState>(() => ({ query: this.termSignal(), loading: this.waitingSignal(), failed: this.failedSignal() }));
 
   constructor(private readonly options: PagedSearchOptions<T>) {
     const pageSize = options.pageSize ?? PICKER_PAGE_SIZE;
@@ -68,6 +73,7 @@ export class PagedSearch<T> {
       )
       .subscribe(({ request, response }) => {
         this.loadingSignal.set(false);
+        this.waitingSignal.set(false);
         if (!response) {
           this.failedSignal.set(true);
           return;
@@ -83,25 +89,25 @@ export class PagedSearch<T> {
   open(): void {
     if (this.started) return;
     this.started = true;
-    this.requests.next({ term: this.termSignal(), page: 1, immediate: true });
+    this.request({ term: this.termSignal(), page: 1, immediate: true });
   }
 
   /** New search text: debounced, back to page 1. */
   search(term: string): void {
     this.started = true;
     this.termSignal.set(term);
-    this.requests.next({ term, page: 1, immediate: false });
+    this.request({ term, page: 1, immediate: false });
   }
 
   loadMore(): void {
     if (!this.hasMore() || this.loadingSignal()) return;
-    this.requests.next({ term: this.termSignal(), page: this.page + 1, immediate: true });
+    this.request({ term: this.termSignal(), page: this.page + 1, immediate: true });
   }
 
   /** Reloads the current search, e.g. after a new record was created. */
   refresh(): void {
     this.started = true;
-    this.requests.next({ term: this.termSignal(), page: 1, immediate: true });
+    this.request({ term: this.termSignal(), page: 1, immediate: true });
   }
 
   /** Clears the text and results so the next open starts fresh. */
@@ -111,6 +117,12 @@ export class PagedSearch<T> {
     this.page = 0;
     this.itemsSignal.set([]);
     this.totalSignal.set(0);
+    this.waitingSignal.set(false);
+  }
+
+  private request(request: SearchRequest): void {
+    this.waitingSignal.set(true);
+    this.requests.next(request);
   }
 }
 

@@ -62,6 +62,7 @@
       <div class="field">
         <label class="field-label" for="ticket-client">Client</label>
         <p-select
+          #clientSelect
           inputId="ticket-client"
           [ngModel]="pickedClient()?.id ?? null"
           [ngModelOptions]="{ standalone: true }"
@@ -76,11 +77,14 @@
           (onShow)="clients.open()"
           (onFilter)="clients.search($event.filter)"
           (onChange)="chooseClient($event.value)"
-          [emptyMessage]="clients.failed() ? 'Clients could not be loaded.' : 'No matching clients.'"
           appendTo="body"
           [fluid]="true"
           [attr.aria-invalid]="showErrors() && !clientId()"
-        />
+          [emptyMessage]="'clients' | pickerMessage: clients.state()"
+          [emptyFilterMessage]="'clients' | pickerMessage: clients.state()"
+        >
+          <ng-template #item let-client><app-match-text [text]="client.name" [query]="clientSelect.filterValue" /></ng-template>
+        </p-select>
         @if (showErrors() && !clientId()) {
           <small class="field-error" role="alert">Choose the client this ticket is for.</small>
         }

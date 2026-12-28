@@ -33,11 +33,15 @@ import { injectListState } from '../../../../shared/data/url-list-state';
 import { pagedList } from '../../../../shared/data/paged-list';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
 type DialogMode = 'create' | 'edit';
 
 @Component({
   selector: 'app-settings-holidays',
   imports: [
+    SelectButtonModule,
+    MatchText,
     MessageModule,
     PageLayout,
     ListPaginator,

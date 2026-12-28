@@ -194,6 +194,7 @@
         <div class="flex flex-col gap-1.5 flex-1 min-w-0">
           <label for="preview-user" class="text-sm font-medium text-heading">Employee</label>
           <p-select
+            #previewSelect
             inputId="preview-user"
             [ngModel]="previewUserId()" (ngModelChange)="selectPreviewUser($event)"
             [options]="previewOptions()" optionLabel="label" optionValue="value"
@@ -203,7 +204,11 @@
             (onFilter)="previewPeople.search($event.filter)"
             placeholder="Search for an employee"
             appendTo="body" styleClass="w-full"
-          />
+            [emptyMessage]="'employees' | pickerMessage: previewPeople.state()"
+            [emptyFilterMessage]="'employees' | pickerMessage: previewPeople.state()"
+          >
+            <ng-template #item let-option><app-match-text [text]="option.label" [query]="previewSelect.filterValue" /></ng-template>
+          </p-select>
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="preview-date" class="text-sm font-medium text-heading">Date</label>

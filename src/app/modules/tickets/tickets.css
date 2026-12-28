@@ -509,6 +509,17 @@
   overflow-y: auto;
 }
 
+/* The same editor in the edit dialog, boxed like the fields around it. */
+.edit-description {
+  max-height: 38dvh;
+  padding: 0.5rem 0.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-base);
+}
+
+.edit-description:focus-within { border-color: var(--color-ring); }
+
 /* Pill selectors — the dropdowns recast as minimalist chips. */
 .compose-pills {
   display: flex;

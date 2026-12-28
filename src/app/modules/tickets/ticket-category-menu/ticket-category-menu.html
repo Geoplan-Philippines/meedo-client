@@ -23,9 +23,9 @@
             [attr.aria-checked]="category.id === selectedId()"
             (click)="picked.emit(category)"
           >
-            <span class="cat-name">{{ category.name }}</span>
+            <app-match-text class="cat-name" [text]="category.name" [query]="term()" />
             @if (category.titlePrefix) {
-              <span class="cat-prefix">[{{ category.titlePrefix }}]</span>
+              <app-match-text class="cat-prefix" [text]="'[' + category.titlePrefix + ']'" [query]="term()" />
             }
             @if (category.id === selectedId()) {
               <i class="pi pi-check cat-check" aria-hidden="true"></i>
@@ -35,10 +35,10 @@
       }
     </ul>
   } @else {
-    <p class="cat-note" role="status">No categories match "{{ term() }}"</p>
+    <p class="cat-note" role="status">{{ 'categories' | pickerMessage: { query: term() } }}</p>
   }
   @if (canCreate()) {
-    <button type="button" class="cat-create" (click)="requestCreate()">
+    <button type="button" class="cat-create" data-picker-option (click)="requestCreate()">
       <i class="pi pi-plus" aria-hidden="true"></i>
       <span class="cat-name">
         @if (noMatch()) {
@@ -50,7 +50,7 @@
     </button>
   }
 } @else if (loading()) {
-  <p class="cat-note" role="status">Loading categories…</p>
+  <p class="cat-note" role="status">{{ 'categories' | pickerMessage: { loading: true } }}</p>
 } @else {
   <div class="cat-empty">
     <span class="cat-empty-icon" aria-hidden="true"><i class="pi pi-tags"></i></span>

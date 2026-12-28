@@ -1,0 +1,73 @@
+<div class="client-picker">
+  <label [for]="inputId()">{{ label() }}</label>
+  @if (selected(); as client) {
+    <div class="selection">
+      <span>{{ client.name }}</span>
+      <button type="button" class="text-action" (click)="clear()" [attr.aria-label]="'Clear ' + label()">Clear</button>
+    </div>
+  }
+  <input
+    #field
+    #origin="cdkOverlayOrigin"
+    cdkOverlayOrigin
+    [id]="inputId()"
+    type="search"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="open() && results.items().length ? inputId() + '-results' : null"
+    [attr.aria-activedescendant]="open() && active() ? optionId(active()!) : null"
+    [attr.placeholder]="placeholder()"
+    [value]="results.term()"
+    (input)="search($event)"
+    (focus)="show()"
+    (click)="show()"
+    (keydown)="onKeydown($event)"
+    autocomplete="off"
+  />
+</div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayWidth]="panelWidth()"
+  [cdkConnectedOverlayViewportMargin]="8"
+  (overlayOutsideClick)="onOutsideClick($event)"
+  (detach)="close()"
+>
+  <!-- A press in the panel must not take focus from the field. -->
+  <div class="results" (mousedown)="$event.preventDefault()">
+    @if (results.failed()) {
+      <p class="note" role="alert">
+        {{ 'clients' | pickerMessage: results.state() }}
+        <button type="button" class="text-action" tabindex="-1" (click)="results.refresh()">Retry</button>
+      </p>
+    } @else if (!results.items().length) {
+      <p class="note" role="status">{{ 'clients' | pickerMessage: results.state() }}</p>
+    } @else {
+      <ul class="options" [id]="inputId() + '-results'" role="listbox" [attr.aria-label]="label() + ' results'">
+        @for (client of results.items(); track client.id) {
+          <li
+            class="option"
+            role="option"
+            [id]="optionId(client)"
+            [class.option--active]="active()?.id === client.id"
+            [attr.aria-selected]="selected()?.id === client.id"
+            (click)="choose(client)"
+          >
+            <app-match-text [text]="client.name" [query]="results.term()" />
+          </li>
+        }
+      </ul>
+      @if (results.hasMore()) {
+        <div class="more">
+          <span role="status">{{ results.items().length }} of {{ results.total() }}</span>
+          <button type="button" class="text-action" tabindex="-1" [disabled]="results.loading()" (click)="results.loadMore()">Show more</button>
+        </div>
+      }
+    }
+  </div>
+</ng-template>

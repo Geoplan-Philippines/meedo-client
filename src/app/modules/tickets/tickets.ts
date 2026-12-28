@@ -20,7 +20,6 @@ import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -43,6 +42,9 @@ import { PageLayout } from '../../shared/ui/page-layout/page-layout';
 import { ListPaginator } from '../../shared/ui/list-paginator/list-paginator';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { PrefetchLink } from '../../shared/ui/prefetch/prefetch-link';
+import { MatchText } from '../../shared/ui/match-text/match-text';
+import { PickerNav } from '../../shared/ui/picker-nav/picker-nav';
+import { PickerMessagePipe } from '../../shared/pipes/picker-message';
 import { clientDisplayName, projectDisplayName } from '../../shared/utils/display-name.utils';
 import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH, MY_TICKETS_QUERY_PARAMS } from './tickets.constants';
 import { trimmedRequired } from './utils/ticket-validation';
@@ -114,7 +116,6 @@ import { TooltipModule } from 'primeng/tooltip';
     ButtonModule,
     DialogModule,
     InputTextModule,
-    TextareaModule,
     SelectModule,
     MultiSelectModule,
     DatePickerModule,
@@ -137,6 +138,9 @@ import { TooltipModule } from 'primeng/tooltip';
     ListPaginator,
     EmptyState,
     PrefetchLink,
+    MatchText,
+    PickerNav,
+    PickerMessagePipe,
     TicketCategoryDialog,
     TicketCategoryMenu,
     TicketClientFields,
@@ -375,6 +379,12 @@ export class Tickets implements OnInit {
     const title = (this.composeValue().title ?? '').trim();
     return prefix && title ? applyTitlePrefix(title, prefix, this.categoryStore.prefixes()) : null;
   });
+  /**
+   * Whether a blank title may show as an error. The dialog focuses Title on its
+   * own, so the control's `touched` flips on the first click anywhere else; this
+   * waits until the title was edited and left, or Create was pressed.
+   */
+  readonly composeTitleChecked = signal(false);
   readonly composeTitleTooLong = computed(() => (this.composeTitlePreview()?.length ?? 0) > TICKET_TITLE_MAX_LENGTH);
 
   /** The edited title after a category change swaps or removes the prefix; null when nothing changes. */
@@ -438,6 +448,7 @@ export class Tickets implements OnInit {
 
   /** Markdown mirrored into the compose editor (reset clears it; the editor writes back on save). */
   readonly composeDescription = computed(() => this.composeValue().description ?? '');
+  readonly editDescription = computed(() => this.editValue().description ?? '');
 
   /**
    * Whether a member may see the edited ticket's project. Members only get their
@@ -819,6 +830,18 @@ export class Tickets implements OnInit {
     this.draftNotice.set({ hadAttachments: draft.hadAttachments });
   }
 
+  onComposeTitleBlur(): void {
+    if (this.ticketForm.controls.title.dirty) this.composeTitleChecked.set(true);
+  }
+
+  /** Enter goes on to the description, like in a document. Ctrl/Cmd+Enter submits (see the form). */
+  onComposeTitleEnter(event: Event, description: MarkdownEditor): void {
+    // Enter that confirms an input method's suggestion belongs to the title.
+    if ((event as KeyboardEvent).isComposing) return;
+    event.preventDefault();
+    description.focus();
+  }
+
   /** The markdown editor autosaves its content back into the compose form control. */
   onComposeDescription(markdown: string): void {
     this.ticketForm.controls.description.setValue(markdown);
@@ -841,6 +864,7 @@ export class Tickets implements OnInit {
       teamId: '',
       assigneeIds: [],
     });
+    this.composeTitleChecked.set(false);
     this.clientFields()?.reset();
     this.chosenProject.set(null);
     this.composeProjects.reset();
@@ -1005,6 +1029,7 @@ export class Tickets implements OnInit {
     const clientFields = this.clientFields();
     if (this.ticketForm.invalid || this.composeTitleTooLong() || (clientFields && !clientFields.isValid())) {
       this.ticketForm.markAllAsTouched();
+      this.composeTitleChecked.set(true);
       clientFields?.revealErrors();
       return;
     }

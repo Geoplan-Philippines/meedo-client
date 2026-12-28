@@ -28,7 +28,8 @@
         optionValue="value"
         placeholder="Any module"
         [showClear]="true"
-        aria-label="Filter by module"
+        ariaLabel="Filter by module"
+        appendTo="body"
       />
     </div>
 
@@ -50,6 +51,7 @@
     <div class="flex flex-col gap-1">
       <label class="text-[12.5px] font-medium text-heading" for="audit-person">Person</label>
       <p-select
+        #personSelect
         inputId="audit-person"
         [ngModel]="list.filters().employeeId"
         (ngModelChange)="onPersonChange($event)"
@@ -63,13 +65,17 @@
         [resetFilterOnHide]="true"
         (onFilter)="onPersonFilter($event)"
         (onShow)="onPersonShow()"
-        aria-label="Filter by person"
-      />
+        ariaLabel="Filter by person"
+        appendTo="body"
+      >
+        <ng-template #item let-option><app-match-text [text]="option.label" [query]="personSelect.filterValue" /></ng-template>
+      </p-select>
     </div>
 
     <div class="flex flex-col gap-1">
       <label class="text-[12.5px] font-medium text-heading" for="audit-dept">Department</label>
       <p-select
+        #departmentSelect
         inputId="audit-dept"
         [ngModel]="list.filters().teamId"
         (ngModelChange)="onTeamChange($event)"
@@ -78,8 +84,15 @@
         optionValue="value"
         placeholder="Any department"
         [showClear]="true"
-        aria-label="Filter by department"
-      />
+        [filter]="true"
+        filterBy="label"
+        filterPlaceholder="Search departments"
+        [resetFilterOnHide]="true"
+        ariaLabel="Filter by department"
+        appendTo="body"
+      >
+        <ng-template #item let-option><app-match-text [text]="option.label" [query]="departmentSelect.filterValue" /></ng-template>
+      </p-select>
     </div>
 
     <div class="flex flex-col gap-1">

@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,7 +18,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from '
 
 import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
-import { PopoverModule } from 'primeng/popover';
+import { Popover, PopoverModule } from 'primeng/popover';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ButtonModule } from 'primeng/button';
 import { IconFieldModule } from 'primeng/iconfield';
@@ -39,6 +41,9 @@ import { ArchivedTag } from '../../../shared/ui/archived-tag/archived-tag';
 import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { PageLayout } from '../../../shared/ui/page-layout/page-layout';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
+import { PickerNav } from '../../../shared/ui/picker-nav/picker-nav';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
 import { clientDisplayName, projectDisplayName } from '../../../shared/utils/display-name.utils';
 import { MemberDirectoryService } from '../../../core/members/member-directory.service';
 import { WorkspaceService } from '../../clients/services/workspace.service';
@@ -48,6 +53,7 @@ import { TicketRequesterSection } from '../ticket-requester-section/ticket-reque
 import { TicketSourceBadge } from '../ticket-source-badge/ticket-source-badge';
 import { TicketThread } from '../ticket-thread/ticket-thread';
 import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
+import { MarkdownView } from '../../../shared/ui/markdown-editor/markdown-view';
 import { TicketTitleEditor } from '../ticket-title-editor/ticket-title-editor';
 import { TICKET_TITLE_MAX_LENGTH, TICKET_DESCRIPTION_MAX_LENGTH, MY_TICKETS_QUERY_PARAMS } from '../tickets.constants';
 
@@ -62,6 +68,10 @@ import {
   startOfToday,
   serializeDueDate,
 } from '../utils/ticket.utils';
+
+/** Tallest the assignee picker gets: search, team line, scrolled list and "Show more". */
+const ASSIGNEE_PICKER_MAX_PX = 424;
+const PICKER_GAP_PX = 8;
 
 type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
@@ -83,10 +93,14 @@ type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     Avatar,
     PageLayout,
     EmptyState,
+    MatchText,
+    PickerNav,
+    PickerMessagePipe,
     TicketThread,
     TicketRequesterSection,
     TicketSourceBadge,
     MarkdownEditor,
+    MarkdownView,
     TicketTitleEditor,
     SlaBadge,
     ArchivedTag,
@@ -448,6 +462,31 @@ export class TicketDetail {
       { dueDate: date ? serializeDueDate(date) : null },
       { dueDate: date ? serializeDueDate(date) : undefined },
     );
+  }
+
+  private readonly properties = viewChild<ElementRef<HTMLElement>>('properties');
+
+  /**
+   * People are picked several at a time, so this list stays open. It opens to
+   * the left of the properties column instead of over it, which keeps Team,
+   * Project and Client readable. Where the column is stacked (narrow screens)
+   * there is no room beside it and the popover keeps its usual place.
+   */
+  placeBesideProperties(popover: Popover): void {
+    const panel = popover.container as HTMLElement | null | undefined;
+    const trigger = popover.target as HTMLElement | null | undefined;
+    const column = this.properties()?.nativeElement.getBoundingClientRect();
+    if (!panel || !trigger || !column || column.left < panel.offsetWidth + 2 * PICKER_GAP_PX) return;
+
+    const top = trigger.getBoundingClientRect().top;
+    const fitsBelow = top + ASSIGNEE_PICKER_MAX_PX + PICKER_GAP_PX <= window.innerHeight;
+    panel.classList.add('detail-pop--beside');
+    Object.assign(panel.style, {
+      position: 'fixed',
+      left: `${column.left - panel.offsetWidth - PICKER_GAP_PX}px`,
+      top: fitsBelow ? `${top}px` : 'auto',
+      bottom: fitsBelow ? 'auto' : `${PICKER_GAP_PX}px`,
+    });
   }
 
   toggleAssignee(member: OrgMember): void {

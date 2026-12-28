@@ -13,6 +13,7 @@ import {
 } from '../models/attendance.model';
 import { TIME_PATTERN } from '../shared/attendance-settings.util';
 import { AttendancePolicyService } from '../services/attendance-policy.service';
+import { MatchText } from '../../../../shared/ui/match-text/match-text';
 
 /** A short, editable set of common IANA zones; any value is accepted server-side. */
 const TIMEZONE_OPTIONS = [
@@ -31,6 +32,7 @@ const TIMEZONE_OPTIONS = [
 @Component({
   selector: 'app-settings-policy',
   imports: [
+    MatchText,
     RouterLink,
     ReactiveFormsModule,
     ButtonModule,

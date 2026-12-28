@@ -87,8 +87,7 @@ h2 {
 .ticket-card--skeleton { cursor: default; }
 
 .ticket-card:focus-visible,
-button:focus-visible,
-select:focus-visible {
+button:focus-visible {
   outline: var(--focus-ring-width) solid var(--ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -192,21 +191,7 @@ h3 {
   justify-content: flex-end;
 }
 
-select {
-  max-width: 9rem;
-  height: 1.5rem;
-  padding: 0 0.375rem;
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text-body);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-select:hover { border-color: var(--border-strong); color: var(--text-heading); }
-select:disabled { opacity: 0.6; cursor: wait; }
+.move p-select { max-width: 9rem; }
 
 @media (hover: hover) and (min-width: 768px) {
   .move {
@@ -216,6 +201,14 @@ select:disabled { opacity: 0.6; cursor: wait; }
     opacity: 0;
     transition: opacity var(--transition-fast);
   }
+
+  /* As low as the line of metadata it covers. */
+  .move ::ng-deep .p-select-label {
+    padding: 0.1875rem 0 0.1875rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .move ::ng-deep .p-select-dropdown { width: 1.5rem; }
 
   .ticket-card:hover .move,
   .ticket-card:focus-within .move {
@@ -300,12 +293,9 @@ select:disabled { opacity: 0.6; cursor: wait; }
 
   .move { margin-top: 0.25rem; }
 
-  .move select {
+  .move p-select {
     flex: 1;
     max-width: none;
-    min-height: 2.75rem;
-    padding-inline: 0.625rem;
-    font-size: 1rem;
   }
 }
 

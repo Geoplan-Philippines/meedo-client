@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 
 import { By } from '@angular/platform-browser';
 import { AuthService } from '../../core/auth/auth.service';
+import { MarkdownEditor } from '../../shared/ui/markdown-editor/markdown-editor';
 import { DRAFT_SAVE_DELAY_MS } from '../../core/drafts/draft-storage';
 import { NotificationsSocketService } from '../../core/notifications/notifications-socket.service';
 import { TicketCategory, TicketCategoryEvent } from './models/ticket-categories.model';
@@ -261,7 +262,90 @@ describe('Tickets', { timeout: 15_000 }, () => {
     component.closeCreateDialog(); component.openEditDialog(ticket);
     await settle();
     expect((fixture.nativeElement.querySelector('#edit-ticket-title') as HTMLInputElement).maxLength).toBe(TICKET_TITLE_MAX_LENGTH);
-    expect((fixture.nativeElement.querySelector('#edit-ticket-description') as HTMLTextAreaElement).maxLength).toBe(TICKET_DESCRIPTION_MAX_LENGTH);
+    const description = fixture.debugElement.query(By.css('#edit-ticket-form app-markdown-editor')).componentInstance as MarkdownEditor;
+    expect(description.maxLength()).toBe(TICKET_DESCRIPTION_MAX_LENGTH);
+  });
+
+  it('edits the description as formatted markdown and saves what the editor emits', async () => {
+    component.openEditDialog({ ...ticket, description: '## Scope\n\n- [x] Done' });
+    await settle();
+    const form = fixture.nativeElement.querySelector('#edit-ticket-form') as HTMLElement;
+    expect(form.querySelector('textarea')).toBeNull();
+    expect(form.querySelector('h2')?.textContent).toBe('Scope');
+    expect(form.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true);
+
+    fixture.debugElement.query(By.css('#edit-ticket-form app-markdown-editor')).triggerEventHandler('contentChange', '## New scope');
+    form.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(service.updateTicket).toHaveBeenCalledExactlyOnceWith(ticket.id, expect.objectContaining({ description: '## New scope' }));
+  });
+
+  it.each([
+    ['Create', () => component.openCreateDialog(), () => component.createDialogVisible(), '.ticket-compose'],
+    ['Edit', () => component.openEditDialog(ticket), () => component.editDialogVisible(), '.p-dialog:has(#edit-ticket-form)'],
+  ] as const)('closes the %s dialog on Esc, opens it again, and names its close button', async (_, open, isOpen, selector) => {
+    for (let round = 0; round < 2; round++) {
+      open();
+      await settle();
+      expect(document.querySelector(`${selector} .p-dialog-close-button`)?.getAttribute('aria-label')).toBe('Close');
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      expect(isOpen()).toBe(false);
+      await vi.waitFor(() => expect(document.querySelector(selector)).toBeNull());
+    }
+  });
+
+  it('moves from Title to Description on Enter and creates the ticket on Ctrl or Cmd+Enter only', async () => {
+    component.openCreateDialog();
+    component.ticketForm.controls.title.setValue('Broken login');
+    await settle();
+    const title = fixture.nativeElement.querySelector('.compose-title') as HTMLInputElement;
+    const press = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
+      title.dispatchEvent(event);
+      return event;
+    };
+
+    for (const init of [{}, { shiftKey: true }]) {
+      title.focus();
+      // Cancelling the key is what keeps the browser from submitting a form with one text field.
+      expect(press(init).defaultPrevented).toBe(true);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Ticket description');
+    }
+    title.focus();
+    expect(press({ isComposing: true }).defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(title);
+    expect(service.createTicket).not.toHaveBeenCalled();
+
+    press({ metaKey: true });
+    expect(service.createTicket).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for a title only after it was edited and left, or on submit', async () => {
+    component.openCreateDialog();
+    await settle();
+    const title = fixture.nativeElement.querySelector('.compose-title') as HTMLInputElement;
+    const error = () => fixture.nativeElement.querySelector('#create-title-feedback').textContent.includes('cannot be blank');
+
+    // The dialog focuses the title, so opening a property chip blurs it untouched.
+    title.dispatchEvent(new Event('blur'));
+    await settle();
+    expect(error()).toBe(false);
+    expect(title.getAttribute('aria-invalid')).toBe('false');
+
+    for (const value of ['Draft', '']) { title.value = value; title.dispatchEvent(new Event('input')); }
+    await settle();
+    expect(error()).toBe(false);
+    title.dispatchEvent(new Event('blur'));
+    await settle();
+    expect(error()).toBe(true);
+
+    component.discardDraft();
+    await settle();
+    expect(error()).toBe(false);
+    component.saveTicket();
+    await settle();
+    expect(error()).toBe(true);
+    expect(service.createTicket).not.toHaveBeenCalled();
   });
 
   it('switches List / Board in the URL, preserves other params, and follows navigation', async () => {

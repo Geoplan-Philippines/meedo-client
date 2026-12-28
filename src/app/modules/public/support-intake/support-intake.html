@@ -99,6 +99,7 @@
               <div class="field">
                 <span class="label" id="project-label">Project <span class="optional">(optional)</span></span>
                 <p-select
+                  #projectSelect
                   inputId="project"
                   ariaLabelledBy="project-label"
                   formControlName="projectId"
@@ -110,12 +111,13 @@
                   [filter]="projectOptions().length > projectFilterThreshold"
                   filterBy="label"
                   [fluid]="true"
+                  appendTo="body"
                 >
                   <ng-template #selectedItem let-project>
                     <ng-container [ngTemplateOutlet]="projectOption" [ngTemplateOutletContext]="{ $implicit: project }" />
                   </ng-template>
                   <ng-template #item let-project>
-                    <ng-container [ngTemplateOutlet]="projectOption" [ngTemplateOutletContext]="{ $implicit: project }" />
+                    <ng-container [ngTemplateOutlet]="projectOption" [ngTemplateOutletContext]="{ $implicit: project, query: projectSelect.filterValue }" />
                   </ng-template>
                 </p-select>
               </div>
@@ -134,6 +136,7 @@
                   placeholder="Choose a category"
                   [showClear]="true"
                   [fluid]="true"
+                  appendTo="body"
                 />
                 @if (categoryHint(); as hint) {
                   <p class="hint">{{ hint }}</p>
@@ -253,12 +256,12 @@
   }
 </main>
 
-<ng-template #projectOption let-project>
+<ng-template #projectOption let-project let-query="query">
   @if (project) {
     <span class="project-option">
-      <span class="project-name">{{ project.name }}</span>
+      <app-match-text class="project-name" [text]="project.name" [query]="query" />
       @if (project.workOrderNumber && project.workOrderNumber !== project.name) {
-        &ngsp;<span class="project-number ds-mono">{{ project.workOrderNumber }}</span>
+        &ngsp;<app-match-text class="project-number ds-mono" [text]="project.workOrderNumber" [query]="query" />
       }
     </span>
   }

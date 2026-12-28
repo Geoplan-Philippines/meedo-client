@@ -164,8 +164,8 @@
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <label for="holiday-type" class="text-sm font-medium text-heading">Type</label>
-      <p-select inputId="holiday-type" formControlName="type" [options]="typeOptions" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+      <span id="holiday-type-label" class="text-sm font-medium text-heading">Type</span>
+      <p-selectbutton formControlName="type" [options]="typeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" ariaLabelledBy="holiday-type-label" />
     </div>
 
     <label for="holiday-recurring" class="flex items-center justify-between gap-3 cursor-pointer">
@@ -204,7 +204,9 @@
       </div>
       <div class="flex flex-col gap-1.5">
         <label for="import-country" class="text-sm font-medium text-heading">Country</label>
-        <p-select inputId="import-country" formControlName="countryCode" [options]="countryOptions" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" />
+        <p-select #countrySelect inputId="import-country" formControlName="countryCode" [options]="countryOptions" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" appendTo="body" styleClass="w-full">
+          <ng-template #item let-option><app-match-text [text]="option.label" [query]="countrySelect.filterValue" /></ng-template>
+        </p-select>
       </div>
     </div>
     @if (importResult(); as result) {

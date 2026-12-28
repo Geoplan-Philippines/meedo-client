@@ -374,6 +374,15 @@
   .ds-touch :is(.p-select-label, .p-multiselect-label-container) { align-self: center; }
   .ds-touch :is(input:not([type='checkbox'], [type='radio']), select, textarea, .p-select:not(.p-paginator-rpp-dropdown) .p-select-label) { font-size: 1rem; }
 
+  /* A segmented control in a form fills the row, and its labels wrap instead of being cut off. */
+  form .p-selectbutton { display: flex; }
+  form .p-selectbutton .p-togglebutton {
+    flex: 1 1 auto;
+    min-width: min-content;
+    padding-inline: 0;
+    font-size: 0.875rem;
+  }
+
   /* styleClass="ds-pop-sheet" docks a p-popover to the bottom edge. !important beats the
      inline position PrimeNG sets. The scrim is the second shadow: it takes no taps itself,
      so the rest of the page is made inert and a tap there only dismisses the sheet. */

@@ -20,20 +20,20 @@ html.app-dark { color-scheme: dark; }
   color: var(--text-heading);
   border-color: var(--border-strong);
 }
-.app-dark :is(.p-select-overlay, .p-multiselect-overlay, .p-datepicker-panel, .p-popover, .p-menu, .p-dialog) {
+.app-dark :is(.p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-datepicker-panel, .p-popover, .p-menu, .p-dialog) {
   background: var(--popover);
   color: var(--text-body);
   border-color: var(--border-strong);
 }
-.app-dark :is(.p-select-option, .p-multiselect-option, .p-menu-item-link, .p-datepicker-day) {
+.app-dark :is(.p-select-option, .p-multiselect-option, .p-autocomplete-option, .p-menu-item-link, .p-datepicker-day) {
   color: var(--text-body);
 }
-.app-dark :is(.p-select-option, .p-multiselect-option, .p-menu-item-link, .p-datepicker-day):hover {
+.app-dark :is(.p-select-option, .p-multiselect-option, .p-autocomplete-option, .p-menu-item-link, .p-datepicker-day):hover {
   background: var(--hover);
   color: var(--text-heading);
 }
-.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-datepicker-day-selected),
-.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-datepicker-day-selected):hover {
+.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-autocomplete-option-selected, .p-datepicker-day-selected),
+.app-dark :is(.p-select-option-selected, .p-multiselect-option-selected, .p-autocomplete-option-selected, .p-datepicker-day-selected):hover {
   background: var(--selected);
   color: var(--secondary-foreground);
 }

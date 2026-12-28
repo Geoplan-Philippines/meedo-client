@@ -38,18 +38,18 @@
           >
             <app-avatar [name]="person.name" [email]="person.email" [image]="person.image" [size]="24" />
             <span class="mention-option__text">
-              <span class="mention-option__name">{{ displayName(person) }}</span>
+              <app-match-text class="mention-option__name" [text]="displayName(person)" [query]="query()" />
               @if (person.name?.trim()) {
-                <span class="mention-option__email">{{ person.email }}</span>
+                <app-match-text class="mention-option__email" [text]="person.email" [query]="query()" />
               }
             </span>
           </li>
         }
       </ul>
     } @else if (searching()) {
-      <p class="mention-note">Searching…</p>
+      <p class="mention-note">{{ 'people' | pickerMessage: { loading: true } }}</p>
     } @else if (failed()) {
-      <p class="mention-note">Couldn't load people. Keep typing to try again.</p>
+      <p class="mention-note">{{ 'people' | pickerMessage: { failed: true } }} Keep typing to try again.</p>
     } @else {
       <p class="mention-note">No one who can open this ticket matches "{{ query() }}".</p>
     }

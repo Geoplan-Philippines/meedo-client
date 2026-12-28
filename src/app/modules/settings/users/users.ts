@@ -9,6 +9,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -47,6 +48,8 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { injectListState } from '../../../shared/data/url-list-state';
 import { pagedList } from '../../../shared/data/paged-list';
 import { pagedSearch } from '../../../shared/data/paged-search';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
 
 /** Must match the server's MEMBER_CODE_MAX_LENGTH. */
@@ -73,6 +76,9 @@ const trimmed = (value: string | null | undefined): string => (value ?? '').trim
     InputTextModule,
     PasswordModule,
     SelectModule,
+    SelectButtonModule,
+    MatchText,
+    PickerMessagePipe,
     ToastModule,
     ToggleSwitchModule,
     IconFieldModule,
@@ -174,6 +180,13 @@ export class Users {
     { label: 'Member', value: 'member' },
     { label: 'Admin', value: 'admin' },
   ];
+
+  /**
+   * Whether an invalid email may show as an error. The dialog focuses Email on
+   * its own, so `touched` flips on the first click anywhere else; this waits
+   * until the email was edited and left, or Send was pressed.
+   */
+  readonly inviteEmailChecked = signal(false);
 
   readonly inviteForm = new FormGroup({
     email: new FormControl('', {
@@ -312,6 +325,7 @@ export class Users {
 
   openInviteDialog(): void {
     this.inviteForm.reset({ email: '', role: 'member', name: '', jobTitle: '', teamId: null });
+    this.inviteEmailChecked.set(false);
     this.inviteError.set(null);
     this.inviteLink.set(null);
     this.inviteLinkCopied.set(false);
@@ -328,9 +342,14 @@ export class Users {
     this.inviteDialogVisible.set(false);
   }
 
+  onInviteEmailBlur(): void {
+    if (this.inviteForm.controls.email.dirty) this.inviteEmailChecked.set(true);
+  }
+
   sendInvite(): void {
     if (this.isSendingInvite()) return;
     this.inviteForm.markAllAsTouched();
+    this.inviteEmailChecked.set(true);
     if (this.inviteForm.invalid) return;
 
     const { email, role, name, jobTitle, teamId } = this.inviteForm.getRawValue();

@@ -42,6 +42,7 @@ import {
   OnboardingWalkthroughStep,
 } from '../../company/models/onboarding.model';
 import { OnboardingService } from '../../company/services/onboarding.service';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
 
 export type OnboardingEditorTab = 'general' | 'values' | 'rules' | 'benefits' | 'walkthrough';
 
@@ -131,6 +132,7 @@ function arrayToLines(items: readonly string[]): string {
 @Component({
   selector: 'app-onboarding-settings',
   imports: [
+    MatchText,
     RouterLink,
     ReactiveFormsModule,
     PageLayout,

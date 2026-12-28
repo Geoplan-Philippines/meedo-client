@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { ButtonModule } from 'primeng/button';
 
 import { TicketCategory } from '../models/ticket-categories.model';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
+import { PickerNav } from '../../../shared/ui/picker-nav/picker-nav';
 
 const SEARCH_MAX_LENGTH = 100;
 
@@ -12,7 +15,8 @@ const SEARCH_MAX_LENGTH = 100;
  */
 @Component({
   selector: 'app-ticket-category-menu',
-  imports: [ButtonModule],
+  imports: [ButtonModule, MatchText, PickerMessagePipe],
+  hostDirectives: [PickerNav],
   templateUrl: './ticket-category-menu.html',
   styleUrl: './ticket-category-menu.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

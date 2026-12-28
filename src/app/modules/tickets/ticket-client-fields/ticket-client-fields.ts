@@ -14,6 +14,8 @@ import { Project } from '../models/projects.model';
 import { ClientTicketPayload } from '../models/ticket.model';
 import { REQUESTER_EMAIL_MAX_LENGTH, REQUESTER_NAME_MAX_LENGTH } from '../tickets.constants';
 import { trimmedRequired } from '../utils/ticket-validation';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
+import { PickerMessagePipe } from '../../../shared/pipes/picker-message';
 
 /** Validators.email accepts "name@host"; the server also needs a domain ending. */
 const EMAIL_DOMAIN_ENDING = /@[^@\s]+\.[^@\s.]+\s*$/;
@@ -25,7 +27,7 @@ const EMAIL_DOMAIN_ENDING = /@[^@\s]+\.[^@\s.]+\s*$/;
  */
 @Component({
   selector: 'app-ticket-client-fields',
-  imports: [FormsModule, ReactiveFormsModule, ToggleSwitchModule, InputTextModule, CheckboxModule, SelectModule],
+  imports: [MatchText, PickerMessagePipe, FormsModule, ReactiveFormsModule, ToggleSwitchModule, InputTextModule, CheckboxModule, SelectModule],
   templateUrl: './ticket-client-fields.html',
   styleUrl: './ticket-client-fields.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

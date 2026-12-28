@@ -25,6 +25,7 @@ import {
 import { isNotFound, publicErrorMessage } from '../shared/public-error';
 import { PublicFileUploader } from '../shared/public-file-uploader';
 import { PublicPortalHeader } from '../shared/public-portal-header';
+import { MatchText } from '../../../shared/ui/match-text/match-text';
 
 type PageState =
   | { status: 'loading' }
@@ -48,7 +49,7 @@ const requiredText = (maxLength: number): ValidatorFn[] => [
   selector: 'app-support-intake',
   imports: [
     NgTemplateOutlet, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, SkeletonModule, TextareaModule,
-    PublicFileUploader, PublicPortalHeader,
+    MatchText, PublicFileUploader, PublicPortalHeader,
   ],
   templateUrl: './support-intake.html',
   styleUrls: ['../shared/public-page.css', './support-intake.css'],

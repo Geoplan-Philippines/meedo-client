@@ -58,14 +58,6 @@
 
 .detail-desc { display: block; }
 
-.detail-desc-text {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--text-body);
-  white-space: pre-wrap;
-}
-
 /* ─── Properties column ────────────────────────────────── */
 .detail-aside {
   position: sticky;
@@ -323,6 +315,14 @@
    to the bottom edge. */
 ::ng-deep .detail-pop .p-popover-content { padding: 0; }
 
+/* The assignee list opens beside the properties column (placeBesideProperties),
+   so it has no trigger above it for the arrow and gap to point at. */
+::ng-deep .detail-pop--beside { margin: 0; }
+::ng-deep .detail-pop--beside::before,
+::ng-deep .detail-pop--beside::after { display: none; }
+
+.assignee-pick-wrap { width: 18rem; }
+
 .project-pick-wrap,
 .team-pick-wrap { width: 16rem; }
 .project-pick-wrap .pick-list--scroll { max-height: 13rem; }
@@ -523,6 +523,7 @@
 
   .pick-list { min-width: 100%; }
   .pick-list--scroll { max-height: 45dvh; }
+  .assignee-pick-wrap,
   .project-pick-wrap,
   .team-pick-wrap { width: 100%; }
   .project-pick-wrap .pick-list--scroll { max-height: 45dvh; }
