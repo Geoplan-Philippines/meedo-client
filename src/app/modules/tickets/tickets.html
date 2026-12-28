@@ -486,7 +486,7 @@
         [attr.aria-label]="'Project: ' + (selectedProject()?.displayName ?? 'not set')"
       >
         <i class="pi pi-box pill-icon" aria-hidden="true"></i>
-        <span class="pill-label">{{ selectedProject()?.customerName ?? 'Project' }}</span>
+        <span class="pill-label">{{ selectedProject()?.name ?? 'Project' }}</span>
       </button>
 
       <button

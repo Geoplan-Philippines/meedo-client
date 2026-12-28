@@ -3,7 +3,7 @@
 <app-page
   class="ds-touch"
   heading="Audit log"
-  subtitle="A timestamped record of attendance and timesheet activity."
+  subtitle="A timestamped record of activity across all modules. Entries cannot be edited or deleted."
 >
   <p-button
     pageActions
@@ -16,89 +16,117 @@
   />
 
   <!-- Filters -->
-  <div class="audit-filter-bar" role="search" aria-label="Filter audit log">
-    <!-- Module -->
-    <p-select
-      [ngModel]="list.filters().module"
-      (ngModelChange)="onModuleChange($event)"
-      [options]="MODULE_OPTIONS"
-      optionLabel="label"
-      optionValue="value"
-      placeholder="All"
-      [showClear]="true"
-      class="audit-filter-select"
-      aria-label="Filter by module"
-    />
-
-    <!-- Department (always required, no showClear) -->
-    <p-select
-      [ngModel]="list.filters().teamId"
-      (ngModelChange)="onTeamChange($event)"
-      [options]="availableTeamOptions()"
-      optionLabel="label"
-      optionValue="value"
-      class="audit-filter-select"
-      aria-label="Filter by department"
-    />
-
-    <!-- Person -->
-    <p-select
-      [ngModel]="list.filters().employeeId"
-      (ngModelChange)="onPersonChange($event)"
-      [options]="personOptions()"
-      optionLabel="label"
-      optionValue="value"
-      placeholder="All people"
-      [showClear]="true"
-      [filter]="true"
-      filterBy="label"
-      [resetFilterOnHide]="true"
-      (onFilter)="onPersonFilter($event)"
-      (onShow)="onPersonShow()"
-      class="audit-filter-select"
-      aria-label="Filter by person"
-    />
-
-    <!-- From -->
-    <p-datepicker
-      [ngModel]="fromDate()"
-      (ngModelChange)="onFromChange($event)"
-      placeholder="From"
-      [showClear]="true"
-      [maxDate]="toDate() ?? undefined"
-      dateFormat="M d, yy"
-      class="audit-filter-date"
-      aria-label="Filter from date"
-    />
-
-    <!-- To -->
-    <p-datepicker
-      [ngModel]="toDate()"
-      (ngModelChange)="onToChange($event)"
-      placeholder="To"
-      [showClear]="true"
-      [minDate]="fromDate() ?? undefined"
-      dateFormat="M d, yy"
-      class="audit-filter-date"
-      aria-label="Filter to date"
-    />
-
-    @if (hasActiveFilters()) {
-      <p-button
-        label="Clear filters"
-        icon="pi pi-times"
-        severity="secondary"
-        [text]="true"
-        (onClick)="clearFilters()"
-        aria-label="Clear all filters"
+  <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="search" aria-label="Filter audit log">
+    <div class="flex flex-col gap-1">
+      <label class="text-[12.5px] font-medium text-heading" for="audit-module">Module</label>
+      <p-select
+        inputId="audit-module"
+        [ngModel]="list.filters().module"
+        (ngModelChange)="onModuleChange($event)"
+        [options]="MODULE_OPTIONS"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Any module"
+        [showClear]="true"
+        aria-label="Filter by module"
       />
-    }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-[12.5px] font-medium text-heading" for="audit-action">Action</label>
+      <p-select
+        inputId="audit-action"
+        [ngModel]="list.filters().action"
+        (ngModelChange)="onActionChange($event)"
+        [options]="actionOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Any action"
+        [showClear]="true"
+        aria-label="Filter by action"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-[12.5px] font-medium text-heading" for="audit-person">Person</label>
+      <p-select
+        inputId="audit-person"
+        [ngModel]="list.filters().employeeId"
+        (ngModelChange)="onPersonChange($event)"
+        [options]="personOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Anyone"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="label"
+        [resetFilterOnHide]="true"
+        (onFilter)="onPersonFilter($event)"
+        (onShow)="onPersonShow()"
+        aria-label="Filter by person"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-[12.5px] font-medium text-heading" for="audit-dept">Department</label>
+      <p-select
+        inputId="audit-dept"
+        [ngModel]="list.filters().teamId"
+        (ngModelChange)="onTeamChange($event)"
+        [options]="availableTeamOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Any department"
+        [showClear]="true"
+        aria-label="Filter by department"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-[12.5px] font-medium text-heading" for="audit-from">From</label>
+      <p-datepicker
+        inputId="audit-from"
+        [ngModel]="fromDate()"
+        (ngModelChange)="onFromChange($event)"
+        placeholder="Any day"
+        [showClear]="true"
+        [maxDate]="toDate() ?? undefined"
+        dateFormat="M d, yy"
+        aria-label="Filter from date"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="text-[12.5px] font-medium text-heading" for="audit-to">To</label>
+      <p-datepicker
+        inputId="audit-to"
+        [ngModel]="toDate()"
+        (ngModelChange)="onToChange($event)"
+        placeholder="Any day"
+        [showClear]="true"
+        [minDate]="fromDate() ?? undefined"
+        dateFormat="M d, yy"
+        aria-label="Filter to date"
+      />
+    </div>
   </div>
+
+  @if (hasActiveFilters()) {
+    <div class="-mt-1 flex justify-end">
+      <button
+        type="button"
+        class="rounded-sm text-[12.5px] font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        (click)="clearFilters()"
+      >
+        Clear filters
+      </button>
+    </div>
+  }
 
   <!-- Error -->
   @if (entries.error()) {
-    <div class="audit-error" role="alert">
-      <span>Failed to load audit log. Please try again.</span>
+    <div class="flex items-center gap-2 rounded-base bg-muted-destructive px-4 py-3 text-sm text-destructive" role="alert">
+      <span class="flex-1">Failed to load audit log. Please try again.</span>
       <p-button
         label="Retry"
         icon="pi pi-refresh"
@@ -115,11 +143,10 @@
   @if (!entries.loaded() && !entries.error()) {
     <div class="ds-table-skeleton" role="status" aria-label="Loading audit log">
       @for (row of [1, 2, 3, 4, 5, 6, 7, 8]; track row) {
-        <div class="audit-skeleton-row">
+        <div class="skeleton-row">
           <p-skeleton width="8rem" height="0.75rem" />
+          <p-skeleton width="10rem" height="0.75rem" />
           <p-skeleton width="7rem" height="0.75rem" />
-          <p-skeleton width="7rem" height="0.75rem" />
-          <p-skeleton width="5rem" height="1.25rem" borderRadius="999px" />
           <p-skeleton width="14rem" height="0.75rem" />
           <p-skeleton width="6rem" height="0.75rem" />
         </div>
@@ -127,16 +154,15 @@
     </div>
   }
 
-  <!-- Empty state (no entries, no active filters) -->
+  <!-- Empty state -->
   @else if (entries.loaded() && entries.total() === 0 && !hasActiveFilters()) {
     <app-empty-state
       icon="pi pi-history"
       heading="No activity yet"
-      description="Attendance and timesheet entries will appear here."
+      description="Activity across all modules will appear here."
     />
   }
 
-  <!-- Empty search result -->
   @else if (entries.loaded() && entries.total() === 0 && hasActiveFilters()) {
     <app-empty-state
       icon="pi pi-filter-slash"
@@ -161,69 +187,53 @@
         [loading]="entries.loading()"
         [rowHover]="true"
         dataKey="id"
-        [tableStyle]="{ 'min-width': '56rem' }"
+        [tableStyle]="{ 'min-width': '52rem' }"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th scope="col" style="width: 11rem">When</th>
-            <th scope="col" style="width: 10rem">Person</th>
-            <th scope="col" style="width: 10rem">Changed by</th>
+            <th scope="col" style="width: 10rem">When</th>
+            <th scope="col" style="width: 13rem">Who</th>
+            <th scope="col" style="width: 11rem">Action</th>
+            <th scope="col">Description</th>
             <th scope="col" style="width: 9rem">Module</th>
-            <th scope="col">Action</th>
-            <th scope="col" style="width: 10rem">Department</th>
           </tr>
         </ng-template>
 
         <ng-template pTemplate="body" let-entry>
           <tr
             class="audit-row"
-            [attr.aria-label]="entry.description"
             tabindex="0"
+            style="cursor: pointer"
+            [attr.aria-label]="entry.description"
             (click)="openPanel(entry)"
             (keydown.enter)="openPanel(entry)"
             (keydown.space)="$event.preventDefault(); openPanel(entry)"
-            style="cursor: pointer"
           >
-            <td class="ds-mono text-sm text-muted whitespace-nowrap">
-              {{ entry.createdAt | date:'MMM d, y, h:mm a' : '+0800' }}
-            </td>
-
-            <td class="text-sm">
-              @if (entry.employee) {
-                {{ entry.employee.name ?? entry.employee.email }}
-              } @else {
-                <span class="text-muted">—</span>
-              }
-            </td>
-
-            <td class="text-sm">
-              @if (entry.actor) {
-                {{ entry.actor.user.name ?? entry.actor.user.email }}
-              } @else {
-                <span class="text-muted italic">System</span>
-              }
+            <td>
+              <span class="flex flex-col">
+                <span class="ds-mono text-[13px] font-medium text-heading">{{ entry.createdAt | date:'MMM d, y' : '+0800' }}</span>
+                <span class="ds-mono text-[12px] text-muted">{{ entry.createdAt | date:'h:mm a' : '+0800' }}</span>
+              </span>
             </td>
 
             <td>
-              <p-tag
-                [value]="getModuleLabel(entry.module)"
-                [severity]="moduleSeverity(entry.module)"
-                [rounded]="true"
-              />
-            </td>
-
-            <td class="text-sm">{{ entry.description }}</td>
-
-            <td class="text-sm">
-              @if (entry.departments.length) {
-                <span>{{ entry.departments[0].name }}</span>
-                @if (entry.departments.length > 1) {
-                  <span class="text-muted"> +{{ entry.departments.length - 1 }}</span>
-                }
+              @if (entry.actor) {
+                <span class="flex flex-col">
+                  <span class="text-[13px] font-medium text-heading">{{ entry.actor.user.name ?? entry.actor.user.email }}</span>
+                  @if (entry.actor.user.name) {
+                    <span class="text-[12px] text-muted">{{ entry.actor.user.email }}</span>
+                  }
+                </span>
               } @else {
-                <span class="text-muted">—</span>
+                <span class="text-[13px] italic text-muted">System</span>
               }
             </td>
+
+            <td class="text-[13px]">{{ getActionLabel(entry.action) }}</td>
+
+            <td class="text-[13px] text-muted">{{ entry.description }}</td>
+
+            <td class="text-[13px] text-muted">{{ getModuleLabel(entry.module) }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -243,41 +253,24 @@
   [visible]="panelVisible()"
   (visibleChange)="panelVisible.set($event)"
   position="right"
+  [header]="selectedEntry() ? getActionLabel(selectedEntry()!.action) : ''"
   styleClass="audit-drawer ds-touch"
 >
-  <ng-template pTemplate="header">
-    @if (selectedEntry()) {
-      <div class="audit-panel-header">
-        <p-tag
-          [value]="getModuleLabel(selectedEntry()!.module)"
-          [severity]="moduleSeverity(selectedEntry()!.module)"
-          [rounded]="true"
-        />
-        <span class="font-medium text-heading">{{ getActionLabel(selectedEntry()!.action) }}</span>
-      </div>
-    }
-  </ng-template>
-
   @if (selectedEntry(); as entry) {
-    <div class="audit-panel-body">
-      <p class="audit-panel-desc">{{ entry.description }}</p>
+    <div class="flex flex-col gap-5" style="padding-bottom: env(safe-area-inset-bottom)">
+      <p class="m-0 text-[13px] leading-relaxed text-body">{{ entry.description }}</p>
 
-      <dl class="audit-panel-meta">
-        <div class="audit-panel-meta-row">
-          <dt>When</dt>
-          <dd class="ds-mono">{{ entry.createdAt | date:'MMMM d, y, h:mm:ss a' : '+0800' }} (PHT)</dd>
+      <dl class="m-0 flex flex-col gap-3 rounded-base border border-border bg-raised p-4">
+        <div class="flex gap-4">
+          <dt class="w-24 shrink-0 text-[12.5px] font-medium text-muted">When</dt>
+          <dd class="m-0 ds-mono text-[13px] text-body">
+            {{ entry.createdAt | date:'MMMM d, y, h:mm:ss a' : '+0800' }} (PHT)
+          </dd>
         </div>
 
-        @if (entry.employee) {
-          <div class="audit-panel-meta-row">
-            <dt>Person</dt>
-            <dd>{{ entry.employee.name ?? entry.employee.email }}</dd>
-          </div>
-        }
-
-        <div class="audit-panel-meta-row">
-          <dt>Changed by</dt>
-          <dd>
+        <div class="flex gap-4">
+          <dt class="w-24 shrink-0 text-[12.5px] font-medium text-muted">Changed by</dt>
+          <dd class="m-0 text-[13px] text-body">
             @if (entry.actor) {
               {{ entry.actor.user.name ?? entry.actor.user.email }}
             } @else {
@@ -286,30 +279,42 @@
           </dd>
         </div>
 
-        @if (entry.departments.length) {
-          <div class="audit-panel-meta-row">
-            <dt>Department</dt>
-            <dd>{{ deptNames(entry) }}</dd>
+        @if (entry.employee) {
+          <div class="flex gap-4">
+            <dt class="w-24 shrink-0 text-[12.5px] font-medium text-muted">Person</dt>
+            <dd class="m-0 text-[13px] text-body">{{ entry.employee.name ?? entry.employee.email }}</dd>
           </div>
         }
+
+        @if (entry.departments.length) {
+          <div class="flex gap-4">
+            <dt class="w-24 shrink-0 text-[12.5px] font-medium text-muted">Department</dt>
+            <dd class="m-0 text-[13px] text-body">{{ deptNames(entry) }}</dd>
+          </div>
+        }
+
+        <div class="flex gap-4">
+          <dt class="w-24 shrink-0 text-[12.5px] font-medium text-muted">Module</dt>
+          <dd class="m-0 text-[13px] text-body">{{ getModuleLabel(entry.module) }}</dd>
+        </div>
       </dl>
 
       @if (selectedEntryChanges().length > 0) {
-        <section aria-label="Changes">
-          <h3 class="audit-panel-section-title">Changes</h3>
-          <div class="audit-changes">
-            @for (change of selectedEntryChanges(); track change.field) {
-              <div class="audit-change-row">
-                <span class="audit-change-field">{{ change.field }}</span>
-                <div class="audit-change-values">
-                  <span class="audit-change-from">{{ change.from }}</span>
-                  <span class="pi pi-arrow-right audit-change-arrow" aria-hidden="true"></span>
-                  <span class="audit-change-to">{{ change.to }}</span>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
+        <ul class="m-0 flex list-none flex-col gap-3 p-0" aria-label="Changes">
+          @for (change of selectedEntryChanges(); track change.field) {
+            <li class="flex flex-col gap-0.5 rounded-base border border-border bg-raised p-3">
+              <span class="text-[12px] font-medium capitalize text-heading">{{ change.field }}</span>
+              @if (change.kind === 'added') {
+                <span class="text-[13px] text-body">Added {{ change.to }}</span>
+              } @else if (change.kind === 'removed') {
+                <span class="text-[13px] text-body">Removed {{ change.from }}</span>
+              } @else {
+                <span class="text-[13px] text-muted">{{ change.from }}</span>
+                <span class="text-[13px] text-body">{{ change.to }}</span>
+              }
+            </li>
+          }
+        </ul>
       }
     </div>
   }

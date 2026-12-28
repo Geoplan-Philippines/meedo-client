@@ -9,7 +9,6 @@ import { DrawerModule } from 'primeng/drawer';
 import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 
@@ -28,8 +27,9 @@ import {
   MODULE_LABELS,
   MODULE_OPTIONS,
   ACTION_LABELS,
+  ACTIONS_BY_MODULE,
+  ALL_ACTIONS,
   AuditLogListQuery,
-  moduleSeverity,
 } from './models/audit-log.model';
 import { AuditLogService } from './services/audit-log.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error.utils';
@@ -38,6 +38,7 @@ const NO_DEPARTMENT = 'NO_DEPARTMENT';
 
 type AuditLogFilterDefaults = {
   module: string | null;
+  action: string | null;
   teamId: string | null;
   employeeId: string | null;
   from: string | null;
@@ -46,6 +47,7 @@ type AuditLogFilterDefaults = {
 
 const FILTER_DEFAULTS: AuditLogFilterDefaults = {
   module: null,
+  action: null,
   teamId: null,
   employeeId: null,
   from: null,
@@ -64,7 +66,6 @@ const FILTER_DEFAULTS: AuditLogFilterDefaults = {
     SkeletonModule,
     ButtonModule,
     SelectModule,
-    TagModule,
     DrawerModule,
     DatePickerModule,
     ToastModule,
@@ -87,11 +88,7 @@ export class AuditLog implements OnInit {
   });
 
   readonly entries = pagedList({
-    params: () => {
-      const q = this.list.query() as AuditLogListQuery;
-      if (!q.teamId) return undefined; // wait for dept init
-      return q;
-    },
+    params: () => this.list.query() as AuditLogListQuery,
     load: (q) => this.service.list(q),
     refreshOn: ['audit-log'],
   });
@@ -99,14 +96,18 @@ export class AuditLog implements OnInit {
   readonly personMembers = signal<OrgMember[]>([]);
   readonly teams = signal<Team[]>([]);
   readonly selectedPerson = signal<OrgMember | null>(null);
-  readonly defaultTeamId = signal<string | null>(null);
   private readonly personSearch$ = new Subject<string>();
   readonly isExporting = signal(false);
   readonly panelVisible = signal(false);
   readonly selectedEntry = signal<AuditLogEntry | null>(null);
 
   readonly MODULE_OPTIONS = MODULE_OPTIONS;
-  readonly moduleSeverity = moduleSeverity;
+
+  readonly actionOptions = computed(() => {
+    const mod = this.list.filters().module as AuditModule | null;
+    const actions = mod ? (ACTIONS_BY_MODULE[mod] ?? ALL_ACTIONS) : ALL_ACTIONS;
+    return actions.map((a) => ({ label: ACTION_LABELS[a as AuditAction], value: a }));
+  });
 
   getModuleLabel(module: AuditModule): string {
     return MODULE_LABELS[module];
@@ -147,7 +148,7 @@ export class AuditLog implements OnInit {
   /** True when any filter deviates from the page's default state. */
   readonly hasActiveFilters = computed(() => {
     const f = this.list.filters();
-    return !!(f.module || f.employeeId || f.from || f.to || (f.teamId && f.teamId !== this.defaultTeamId()));
+    return !!(f.module || f.action || f.teamId || f.employeeId || f.from || f.to);
   });
 
   readonly selectedEntryChanges = computed(() => {
@@ -155,11 +156,10 @@ export class AuditLog implements OnInit {
     if (!changes) return [];
     return Object.entries(changes).map(([field, diff]) => {
       const d = diff as { from: unknown; to: unknown };
-      return {
-        field: field.replace(/_/g, ' '),
-        from: d.from != null && d.from !== '' ? String(d.from) : '—',
-        to: d.to != null && d.to !== '' ? String(d.to) : '—',
-      };
+      const from = d.from != null && d.from !== '' ? String(d.from) : null;
+      const to = d.to != null && d.to !== '' ? String(d.to) : null;
+      const kind = from == null ? 'added' as const : to == null ? 'removed' as const : 'changed' as const;
+      return { field: field.replace(/_/g, ' '), from: from ?? '—', to: to ?? '—', kind };
     });
   });
 
@@ -176,30 +176,25 @@ export class AuditLog implements OnInit {
     this.teamsService
       .list(TEAM_OPTIONS_QUERY)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (res) => {
-        this.teams.set(res.data);
-        const firstId = res.data[0]?.id ?? NO_DEPARTMENT;
-        this.defaultTeamId.set(firstId);
-        if (!this.list.filters().teamId) {
-          this.list.setFilter('teamId', firstId);
-        }
-      }});
+      .subscribe({ next: (res) => this.teams.set(res.data) });
   }
 
   onModuleChange(value: string | null): void {
-    this.list.setFilter('module', value);
+    this.list.setFilters({ module: value, action: null } as Partial<AuditLogFilterDefaults>);
+  }
+
+  onActionChange(value: string | null): void {
+    this.list.setFilter('action', value);
   }
 
   onTeamChange(teamId: string | null): void {
-    if (!teamId) return; // dept is always required
     const person = this.selectedPerson();
-    if (person) {
+    if (person && teamId) {
       const personTeams = person.teams ?? [];
       const inDept = teamId === NO_DEPARTMENT
         ? personTeams.length === 0
         : personTeams.some((t) => t.id === teamId);
       if (!inDept) {
-        // Clear person — they're not in this dept
         this.selectedPerson.set(null);
         this.list.setFilters({ teamId, employeeId: null } as Partial<AuditLogFilterDefaults>);
         return;
@@ -237,7 +232,8 @@ export class AuditLog implements OnInit {
     this.selectedPerson.set(null);
     this.list.setFilters({
       module: null,
-      teamId: this.defaultTeamId(),
+      action: null,
+      teamId: null,
       employeeId: null,
       from: null,
       to: null,
