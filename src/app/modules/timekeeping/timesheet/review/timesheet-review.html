@@ -210,6 +210,18 @@
                               }
                             </td>
                             <td class="col-actions td-actions">
+                              <button
+                                pButton
+                                type="button"
+                                [text]="true"
+                                severity="secondary"
+                                size="small"
+                                icon="pi pi-history"
+                                (click)="openEntryActivity(entry)"
+                                [attr.aria-label]="'Activity for ' + projectLabel(entry)"
+                                pTooltip="Activity"
+                                tooltipPosition="top"
+                              ></button>
                               @if (isEntryActionable(entry)) {
                                 <button
                                   pButton
@@ -238,8 +250,6 @@
                                   pTooltip="Approve"
                                   tooltipPosition="top"
                                 ></button>
-                              } @else {
-                                <span class="no-value">—</span>
                               }
                             </td>
                           </tr>
@@ -271,8 +281,18 @@
                         @if (entry.rejectionReason) {
                           <small class="rejection-note">{{ entry.rejectionReason }}</small>
                         }
-                        @if (isEntryActionable(entry)) {
-                          <div class="entry-card-actions">
+                        <div class="entry-card-actions">
+                          <button
+                            pButton
+                            type="button"
+                            severity="secondary"
+                            [outlined]="true"
+                            icon="pi pi-history"
+                            label="Activity"
+                            (click)="openEntryActivity(entry)"
+                            [attr.aria-label]="'Activity for ' + projectLabel(entry)"
+                          ></button>
+                          @if (isEntryActionable(entry)) {
                             <button
                               pButton
                               type="button"
@@ -295,8 +315,8 @@
                               [disabled]="isRejecting()"
                               [attr.aria-label]="'Approve entry: ' + projectLabel(entry) + ', ' + formatDayHeader(group.date)"
                             ></button>
-                          </div>
-                        }
+                          }
+                        </div>
                       </li>
                     }
                   </ul>
@@ -361,6 +381,41 @@
             [loading]="isRejecting()"
           ></button>
         </div>
+      </div>
+    </div>
+  }
+
+  <!-- ─── Entry Activity Dialog ───────────────────────────────────────────── -->
+  @if (showEntryActivityDialog()) {
+    <div class="dialog-backdrop" role="presentation" (click)="showEntryActivityDialog.set(false)">
+      <div class="app-dialog history-dialog" role="dialog" aria-modal="true" aria-labelledby="entry-activity-dialog-title" (click)="$event.stopPropagation()">
+        <div class="dialog-header">
+          <h3 id="entry-activity-dialog-title" class="dialog-title">Entry activity</h3>
+          <button type="button" class="dialog-close-btn" (click)="showEntryActivityDialog.set(false)" aria-label="Close entry activity">
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </div>
+        <p class="activity-subtitle">{{ entryActivityTitle() }}</p>
+        @if (entryActivityLoading()) {
+          <p class="activity-empty">Loading activity…</p>
+        } @else {
+          <ul class="activity-list">
+            @for (log of entryActivityLogs(); track log.id) {
+              <li class="activity-item">
+                <div class="activity-dot" aria-hidden="true"></div>
+                <div class="activity-body">
+                  <span class="activity-action">{{ auditLabel(log) }}</span>
+                  <span class="activity-by">by {{ actorName(log) }}</span>
+                  <time class="activity-time ds-mono" [attr.datetime]="log.createdAt">
+                    {{ log.createdAt | date: 'MMM d, y · h:mm a' : '+0800' }}
+                  </time>
+                </div>
+              </li>
+            } @empty {
+              <li class="activity-empty">No activity recorded yet.</li>
+            }
+          </ul>
+        }
       </div>
     </div>
   }

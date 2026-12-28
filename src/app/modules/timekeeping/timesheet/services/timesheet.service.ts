@@ -169,10 +169,13 @@ export class TimesheetService {
       .pipe(map((response) => response.data));
   }
 
-  getAuditLogs(page = 1, limit = 10, periodStart?: string, periodEnd?: string) {
+  getAuditLogs(page = 1, limit = 10, periodStart?: string, periodEnd?: string, entryId?: string) {
     let params = new HttpParams().set('page', page).set('limit', limit);
     if (periodStart && periodEnd) {
       params = params.set('periodStart', periodStart).set('periodEnd', periodEnd);
+    }
+    if (entryId) {
+      params = params.set('entryId', entryId);
     }
 
     return this.http.get<PaginatedApiResponse<TimesheetAuditLog>>(`${this.baseUrl}/audit-logs`, {

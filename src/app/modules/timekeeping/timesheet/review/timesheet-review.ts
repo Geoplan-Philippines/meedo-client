@@ -42,6 +42,10 @@ export class TimesheetReview implements OnInit {
   readonly isRejecting = signal(false);
   readonly showRejectDialog = signal(false);
   readonly showHistoryDialog = signal(false);
+  readonly showEntryActivityDialog = signal(false);
+  readonly entryActivityLogs = signal<TimesheetAuditLog[]>([]);
+  readonly entryActivityLoading = signal(false);
+  readonly entryActivityTitle = signal('');
   readonly rejectMode = signal<'reject' | 'changes'>('reject');
   readonly rejectReason = signal('');
   readonly rejectTargetIds = signal<string[]>([]);
@@ -61,6 +65,8 @@ export class TimesheetReview implements OnInit {
   onEscape(): void {
     if (this.taskPreviewContent()) {
       this.taskPreviewContent.set(null);
+    } else if (this.showEntryActivityDialog()) {
+      this.showEntryActivityDialog.set(false);
     } else if (this.showRejectDialog()) {
       if (!this.isRejecting()) this.showRejectDialog.set(false);
     } else if (this.showHistoryDialog()) {
@@ -326,6 +332,23 @@ export class TimesheetReview implements OnInit {
 
   workOrderLabel(entry: TimesheetEntry): string {
     return entry.project?.workOrderNumber ?? '—';
+  }
+
+  openEntryActivity(entry: TimesheetEntry): void {
+    const date = entry.workDate.slice(0, 10);
+    this.entryActivityTitle.set(`${this.projectLabel(entry)} · ${this.formatDayHeader(date)}`);
+    this.entryActivityLogs.set([]);
+    this.entryActivityLoading.set(true);
+    this.showEntryActivityDialog.set(true);
+    this.timesheetService.getAuditLogs(1, 50, undefined, undefined, entry.id)
+      .pipe(finalize(() => this.entryActivityLoading.set(false)))
+      .subscribe({
+        next: (res) => this.entryActivityLogs.set(res.data),
+        error: (err: unknown) => {
+          this.showEntryActivityDialog.set(false);
+          this.messageService.add({ severity: 'error', summary: 'Activity not loaded', detail: apiErrorMessage(err, 'Try again.') });
+        },
+      });
   }
 
   auditLabel(log: TimesheetAuditLog): string {
