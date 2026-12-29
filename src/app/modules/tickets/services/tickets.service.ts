@@ -28,6 +28,7 @@ export type TicketListFilters = {
   priority: readonly string[];
   team: readonly string[];
   source: string;
+  assignee: readonly string[];
 };
 
 /** Ticket list: newest first; tab, facets, search, sort and page live in the URL. */
@@ -36,7 +37,7 @@ export const TICKETS_LIST: ListStateConfig<TicketListFilters> = {
   sortField: 'createdAt',
   sortOrder: 'desc',
   sortFields: ['title', 'priority', 'dueDate', 'createdAt', 'ticketNumber'],
-  filters: { tab: 'open', status: [], priority: [], team: [], source: 'all' },
+  filters: { tab: 'open', status: [], priority: [], team: [], source: 'all', assignee: [] },
 };
 
 const TICKET_VIEW_VALUES: readonly TicketView[] = ['all', 'open', 'closed'];
@@ -55,7 +56,7 @@ export function ticketSource(source: string): TicketSource | undefined {
 /** The API query for a ticket list state, plus the page's scope (my tickets, one project). */
 export function ticketListParams(
   query: ListQuery<TicketListFilters>,
-  scope: { assigneeId?: string; projectId?: string },
+  scope: { assigneeId?: string[]; projectId?: string },
 ): TicketListParams {
   const source = ticketSource(query.source);
   return {
@@ -105,7 +106,7 @@ export class TicketsService {
     for (const id of params.teamId ?? []) httpParams = httpParams.append('teamId', id);
     if (params.categoryId) httpParams = httpParams.set('categoryId', params.categoryId);
     if (params.projectId) httpParams = httpParams.set('projectId', params.projectId);
-    if (params.assigneeId) httpParams = httpParams.set('assigneeId', params.assigneeId);
+    for (const id of params.assigneeId ?? []) httpParams = httpParams.append('assigneeId', id);
     if (params.source) httpParams = httpParams.set('source', params.source);
     if (params.includeArchived !== undefined) httpParams = httpParams.set('includeArchived', params.includeArchived);
     if (params.sortField) httpParams = httpParams.set('sortField', params.sortField);
@@ -127,7 +128,7 @@ export class TicketsService {
     for (const id of params.teamId ?? []) httpParams = httpParams.append('teamId', id);
     if (params.categoryId) httpParams = httpParams.set('categoryId', params.categoryId);
     if (params.projectId) httpParams = httpParams.set('projectId', params.projectId);
-    if (params.assigneeId) httpParams = httpParams.set('assigneeId', params.assigneeId);
+    for (const id of params.assigneeId ?? []) httpParams = httpParams.append('assigneeId', id);
     if (params.source) httpParams = httpParams.set('source', params.source);
     if (params.includeArchived !== undefined) httpParams = httpParams.set('includeArchived', params.includeArchived);
 

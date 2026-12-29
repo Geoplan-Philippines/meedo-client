@@ -122,7 +122,7 @@ export interface TicketListParams {
   categoryId?: string;
   /** Only tickets on this project (set by the /clients/:clientId/projects/:projectId/tickets route). */
   projectId?: string;
-  assigneeId?: string;
+  assigneeId?: string[];
   source?: TicketSource;
   includeArchived?: boolean;
   sortField?: string;
@@ -135,7 +135,7 @@ export interface TicketFacetsParams {
   teamId?: string[];
   categoryId?: string;
   projectId?: string;
-  assigneeId?: string;
+  assigneeId?: string[];
   source?: TicketSource;
   search?: string;
   includeArchived?: boolean;

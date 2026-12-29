@@ -39,6 +39,15 @@ export interface UploadedAttachment {
 /** A file the host uploads on behalf of the editor. */
 export type UploadHandler = (file: File) => Promise<UploadedAttachment>;
 
+/** A member (or any entity) the editor can @mention. */
+export interface MentionOption {
+  id: string;
+  label: string;
+}
+
+/** Async search function the host supplies to power the @ mention picker. */
+export type MentionFetch = (query: string) => Promise<MentionOption[]>;
+
 /** One in-flight (or failed) upload shown in the editor toolbar. */
 interface UploadTask {
   id: number;
@@ -252,6 +261,43 @@ function isolateVisualLine(tr: Transaction, pos: number): void {
       }
     </div>
 
+    <!-- @ Mention picker — portaled to <body>. Opens when typing @ followed by a name. -->
+    <div
+      #mentionMenu
+      [id]="mentionMenuId"
+      class="mention-menu"
+      role="listbox"
+      aria-label="Mention a person"
+      [hidden]="!mentionOpen()"
+      [style.left.px]="mentionPos().left"
+      [style.top.px]="mentionPos().top"
+      (mousedown)="$event.preventDefault()"
+    >
+      @if (mentionLoading()) {
+        <div class="mention-loading" aria-live="polite">
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          <span>Searching…</span>
+        </div>
+      }
+      @for (item of mentionItems(); track item.id; let i = $index) {
+        <button
+          type="button"
+          class="mention-item"
+          role="option"
+          [id]="mentionOptionId(item.id)"
+          [attr.aria-selected]="i === mentionActiveIndex()"
+          [class.is-active]="i === mentionActiveIndex()"
+          (click)="selectMention(item)"
+          (mousemove)="mentionActiveIndex.set(i)"
+        >
+          {{ item.label }}
+        </button>
+      }
+      @if (!mentionLoading() && !mentionItems().length) {
+        <div class="mention-empty">No results</div>
+      }
+    </div>
+
     <!-- Floating format bar — portaled to <body>. Appears on non-empty text selection. -->
     <div
       #formatBar
@@ -368,6 +414,8 @@ export class MarkdownEditor implements AfterViewInit {
    * attach affordances hide and the editor behaves exactly as before.
    */
   readonly upload = input<UploadHandler | null>(null);
+  /** When supplied, typing @ opens a member picker powered by this search function. */
+  readonly mentionFetch = input<MentionFetch | null>(null);
   /** Emits the current markdown a beat after typing stops, and immediately on blur. */
   readonly contentSave = output<string>();
 
@@ -377,6 +425,7 @@ export class MarkdownEditor implements AfterViewInit {
   private readonly linkBarEl = viewChild.required<ElementRef<HTMLElement>>('linkBar');
   private readonly linkInputEl = viewChild.required<ElementRef<HTMLInputElement>>('linkInput');
   private readonly fileInputEl = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly mentionMenuEl = viewChild.required<ElementRef<HTMLElement>>('mentionMenu');
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
@@ -404,7 +453,9 @@ export class MarkdownEditor implements AfterViewInit {
   // ─── Slash command menu ─────────────────────────────────
   private static nextId = 0;
   /** Unique per instance so multiple editors on a page don't share ARIA ids. */
-  protected readonly menuId = `md-slash-${MarkdownEditor.nextId++}`;
+  private readonly instanceId = MarkdownEditor.nextId++;
+  protected readonly menuId = `md-slash-${this.instanceId}`;
+  protected readonly mentionMenuId = `md-mention-${this.instanceId}`;
   protected readonly feedbackId = `${this.menuId}-feedback`;
   protected readonly noticeId = `${this.menuId}-limit-notice`;
   protected readonly linkErrorId = `${this.menuId}-link-error`;
@@ -434,6 +485,17 @@ export class MarkdownEditor implements AfterViewInit {
   /** Address of the link being edited; empty while adding a new one. */
   protected readonly linkHref = signal('');
   protected readonly linkInvalid = signal(false);
+
+  // ─── @ Mention menu ──────────────────────────────────────
+  protected readonly mentionOpen = signal(false);
+  protected readonly mentionItems = signal<MentionOption[]>([]);
+  protected readonly mentionLoading = signal(false);
+  protected readonly mentionActiveIndex = signal(0);
+  protected readonly mentionPos = signal<{ left: number; top: number }>({ left: 0, top: 0 });
+  private mentionRange: { from: number; to: number } | null = null;
+  private dismissedMention: number | null = null;
+  private mentionFetchId = 0;
+  private lastMentionQuery: string | null = null;
 
   protected readonly slashItems: SlashItem[] = [
     { id: 'text', label: 'Text', hint: 'Plain paragraph', icon: 'pi pi-align-left',
@@ -500,10 +562,17 @@ export class MarkdownEditor implements AfterViewInit {
       if (!dom) return;
       // role="textbox" does not allow aria-expanded (axe aria-allowed-attr), so the
       // open menu is announced through aria-activedescendant into the listbox.
-      const open = this.slashOpen();
-      const active = open ? this.filteredItems()[this.activeIndex()] : undefined;
-      if (active) dom.setAttribute('aria-activedescendant', this.optionId(active.id));
-      else dom.removeAttribute('aria-activedescendant');
+      if (this.slashOpen()) {
+        const active = this.filteredItems()[this.activeIndex()];
+        if (active) dom.setAttribute('aria-activedescendant', this.optionId(active.id));
+        else dom.removeAttribute('aria-activedescendant');
+      } else if (this.mentionOpen()) {
+        const active = this.mentionItems()[this.mentionActiveIndex()];
+        if (active) dom.setAttribute('aria-activedescendant', this.mentionOptionId(active.id));
+        else dom.removeAttribute('aria-activedescendant');
+      } else {
+        dom.removeAttribute('aria-activedescendant');
+      }
     });
 
     this.destroyRef.onDestroy(() => {
@@ -513,6 +582,7 @@ export class MarkdownEditor implements AfterViewInit {
       this.slashMenuEl().nativeElement.remove();
       this.formatBarEl().nativeElement.remove();
       this.linkBarEl().nativeElement.remove();
+      this.mentionMenuEl().nativeElement.remove();
       this.editor?.destroy();
       // Positioning runs a frame late; without an editor it stops instead of reading a dead view.
       this.editor = null;
@@ -523,6 +593,7 @@ export class MarkdownEditor implements AfterViewInit {
     document.body.appendChild(this.slashMenuEl().nativeElement);
     document.body.appendChild(this.formatBarEl().nativeElement);
     document.body.appendChild(this.linkBarEl().nativeElement);
+    document.body.appendChild(this.mentionMenuEl().nativeElement);
 
     this.editor = new Editor({
       element: this.hostEl().nativeElement,
@@ -533,7 +604,7 @@ export class MarkdownEditor implements AfterViewInit {
           role: 'textbox',
           'aria-multiline': 'true',
           'aria-haspopup': 'listbox',
-          'aria-controls': this.menuId,
+          'aria-controls': `${this.menuId} ${this.mentionMenuId}`,
           ...(this.ariaLabel() ? { 'aria-label': this.ariaLabel() } : {}),
           ...(this.maxLength() !== null ? { 'aria-describedby': `${this.feedbackId} ${this.noticeId}` } : {}),
         },
@@ -559,15 +630,18 @@ export class MarkdownEditor implements AfterViewInit {
         this.contentChange.emit(markdown);
         this.scheduleSave();
         this.updateSlashState();
+        this.updateMentionState(true);
         this.updateFormatBar();
       },
       onSelectionUpdate: () => {
         this.updateSlashState();
+        this.updateMentionState(false);
         this.updateFormatBar();
       },
       onBlur: () => {
         this.flushSave();
         this.closeSlash();
+        this.closeMention();
         this.closeFormatBar();
       },
     });
@@ -954,6 +1028,7 @@ export class MarkdownEditor implements AfterViewInit {
   // ─── Keyboard ───────────────────────────────────────────
   /** Returns true when the key was consumed here instead of by TipTap's own shortcuts. */
   private onEditorKeyDown(event: KeyboardEvent): boolean {
+    if (this.mentionOpen() && this.onMentionKeyDown(event)) return true;
     if (this.slashOpen() && this.onSlashKeyDown(event)) return true;
     if (event.altKey || event.shiftKey || !this.editor) return false;
 
@@ -1114,16 +1189,168 @@ export class MarkdownEditor implements AfterViewInit {
 
   private readonly onViewportChange = (): void => {
     if (this.slashOpen() && this.slashRange) this.positionMenu(this.slashRange.from);
+    if (this.mentionOpen() && this.mentionRange) this.positionMentionMenu(this.mentionRange.from);
   };
 
+  private viewportListenerDepth = 0;
+
   private attachViewportListeners(): void {
-    window.addEventListener('scroll', this.onViewportChange, true);
-    window.addEventListener('resize', this.onViewportChange);
+    if (this.viewportListenerDepth++ === 0) {
+      window.addEventListener('scroll', this.onViewportChange, true);
+      window.addEventListener('resize', this.onViewportChange);
+    }
   }
 
   private detachViewportListeners(): void {
-    window.removeEventListener('scroll', this.onViewportChange, true);
-    window.removeEventListener('resize', this.onViewportChange);
+    if (--this.viewportListenerDepth <= 0) {
+      this.viewportListenerDepth = 0;
+      window.removeEventListener('scroll', this.onViewportChange, true);
+      window.removeEventListener('resize', this.onViewportChange);
+    }
+  }
+
+  // ─── @ Mention methods ───────────────────────────────────
+  protected mentionOptionId(itemId: string): string {
+    return `${this.mentionMenuId}-${itemId}`;
+  }
+
+  protected selectMention(item: MentionOption): void {
+    const editor = this.editor;
+    const range = this.mentionRange;
+    if (!editor || !range) return;
+    this.closeMention();
+    const { schema } = editor.state;
+    const mentionType = schema.nodes['mention'];
+    if (!mentionType) return;
+    const node = mentionType.create({ id: item.id, label: item.label });
+    const tr = editor.state.tr.replaceWith(range.from, range.to, [node, schema.text(' ')]);
+    closeHistory(tr);
+    editor.view.dispatch(tr);
+    editor.commands.focus();
+    this.scheduleSave();
+  }
+
+  private updateMentionState(allowOpen: boolean): void {
+    const editor = this.editor;
+    if (!editor || !this.mentionFetch()) return this.closeMention();
+    if (this.slashOpen()) return this.closeMention();
+    const { selection } = editor.state;
+    if (!selection.empty) return this.closeMention();
+    const { $from } = selection;
+    if ($from.parent.type.name === 'codeBlock') return this.closeMention();
+    const cursor = $from.pos;
+    const blockStart = $from.start();
+    const textBefore = editor.state.doc.textBetween(blockStart, cursor, '\n', (leaf) =>
+      leaf.type.name === 'hardBreak' ? '\n' : '￼',
+    );
+    const match = /(?:^|\s)@([^\s@]*)$/.exec(textBefore);
+    if (!match) {
+      this.dismissedMention = null;
+      return this.closeMention();
+    }
+    const from = blockStart + match.index + match[0].indexOf('@');
+    if (from === this.dismissedMention) return this.closeMention();
+    // Only open from actual edits, not from cursor repositioning onto existing @words.
+    if (!this.mentionOpen() && !allowOpen) return;
+    this.mentionRange = { from, to: cursor };
+    const query = match[1];
+    if (!this.mentionOpen()) {
+      this.mentionOpen.set(true);
+      this.attachViewportListeners();
+      this.mentionActiveIndex.set(0);
+    }
+    this.positionMentionMenu(from);
+    if (query !== this.lastMentionQuery) {
+      this.lastMentionQuery = query;
+      this.mentionActiveIndex.set(0);
+      void this.runMentionFetch(query);
+    }
+  }
+
+  private async runMentionFetch(query: string): Promise<void> {
+    const id = ++this.mentionFetchId;
+    const fetch = this.mentionFetch();
+    if (!fetch) return;
+    this.mentionLoading.set(true);
+    try {
+      const items = await fetch(query);
+      if (id !== this.mentionFetchId) return;
+      this.mentionItems.set(items);
+    } catch {
+      if (id === this.mentionFetchId) this.mentionItems.set([]);
+    } finally {
+      if (id === this.mentionFetchId) this.mentionLoading.set(false);
+    }
+  }
+
+  private positionMentionMenu(pos: number): void {
+    if (!this.editor || !this.mentionOpen()) return;
+    const coords = this.editor.view.coordsAtPos(pos);
+    this.mentionPos.set({ left: Math.round(coords.left), top: Math.round(coords.bottom + 6) });
+    requestAnimationFrame(() => this.clampMentionMenu(pos));
+  }
+
+  private clampMentionMenu(pos: number): void {
+    if (!this.editor || !this.mentionOpen()) return;
+    this.mentionPos.set(this.placeBelow(pos, this.mentionMenuEl().nativeElement));
+  }
+
+  private closeMention(): void {
+    if (!this.mentionOpen()) return;
+    ++this.mentionFetchId;
+    this.mentionOpen.set(false);
+    this.mentionItems.set([]);
+    this.mentionLoading.set(false);
+    this.mentionActiveIndex.set(0);
+    this.mentionRange = null;
+    this.lastMentionQuery = null;
+    this.detachViewportListeners();
+  }
+
+  private onMentionKeyDown(event: KeyboardEvent): boolean {
+    const items = this.mentionItems();
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        event.stopPropagation();
+        if (items.length) {
+          this.mentionActiveIndex.set((this.mentionActiveIndex() + 1) % items.length);
+          this.scrollMentionIntoView();
+        }
+        return true;
+      case 'ArrowUp':
+        event.preventDefault();
+        event.stopPropagation();
+        if (items.length) {
+          this.mentionActiveIndex.set((this.mentionActiveIndex() - 1 + items.length) % items.length);
+          this.scrollMentionIntoView();
+        }
+        return true;
+      case 'Enter':
+      case 'Tab': {
+        const item = items[this.mentionActiveIndex()];
+        if (!item) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        this.selectMention(item);
+        return true;
+      }
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        this.dismissedMention = this.mentionRange?.from ?? null;
+        this.closeMention();
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private scrollMentionIntoView(): void {
+    requestAnimationFrame(() => {
+      const active = this.mentionMenuEl().nativeElement.querySelector('.mention-item.is-active');
+      active?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   // ─── Autosave ───────────────────────────────────────────

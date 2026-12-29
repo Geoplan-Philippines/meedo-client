@@ -14,7 +14,7 @@ import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-int
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
-import { filter, forkJoin, map } from 'rxjs';
+import { filter, firstValueFrom, forkJoin, map } from 'rxjs';
 
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -75,6 +75,7 @@ import { injectListState } from '../../shared/data/url-list-state';
 import { apiErrorMessage } from '../../shared/utils/api-error.utils';
 import { pagedList } from '../../shared/data/paged-list';
 import { pagedSearch } from '../../shared/data/paged-search';
+import { MentionFetch, MentionOption } from '../../shared/ui/markdown-editor/markdown-editor';
 
 import { Project } from './models/projects.model';
 import { Status } from './models/status.model';
@@ -186,6 +187,7 @@ export class Tickets implements OnInit {
   readonly selectedStatusIds = computed(() => [...this.list.filters().status]);
   readonly selectedPriorities = computed(() => [...this.list.filters().priority]);
   readonly selectedTeamIds = computed(() => [...this.list.filters().team]);
+  readonly selectedAssigneeFilterIds = computed(() => [...this.list.filters().assignee]);
   /** Undefined shows both internal and client tickets. */
   readonly selectedSource = computed(() => ticketSource(this.list.filters().source));
 
@@ -198,7 +200,14 @@ export class Tickets implements OnInit {
   readonly currentMemberId = computed(() => (this.activeMember.hasValue() ? this.activeMember.value()?.id ?? null : null));
   /** True while ?assignee=me waits for the member ID; loading now would briefly show everyone's tickets. */
   readonly awaitingMember = computed(() => this.myIssues() && this.activeMember.isLoading());
-  readonly assigneeFilter = computed(() => (this.myIssues() ? this.currentMemberId() ?? undefined : undefined));
+  readonly assigneeFilter = computed<string[] | undefined>(() => {
+    if (this.myIssues()) {
+      const memberId = this.currentMemberId();
+      return memberId ? [memberId] : undefined;
+    }
+    const ids = this.selectedAssigneeFilterIds();
+    return ids.length ? ids : undefined;
+  });
 
   /** The list request; undefined holds it back until "My tickets" knows who "me" is. */
   private readonly listParams = computed(() =>
@@ -250,14 +259,33 @@ export class Tickets implements OnInit {
   ];
 
   /** Which page of the filter popover is showing: the facet list or a value list. */
-  readonly filterPanel = signal<'root' | 'status' | 'priority' | 'team' | 'source'>('root');
+  readonly filterPanel = signal<'root' | 'status' | 'priority' | 'team' | 'source' | 'assignee'>('root');
+
+  /** Members found in the filter-popover assignee picker. */
+  readonly filterAssignees = pagedSearch<OrgMember>({
+    fetch: (query) => this.directory.list({ ...query, sortField: 'name', sortOrder: 'asc' }),
+  });
+
+  /** Supplies the description editor's @ mention picker with matching org members. */
+  readonly mentionFetch: MentionFetch = (query) =>
+    firstValueFrom(
+      this.directory
+        .list({ page: 1, limit: 8, search: query, sortField: 'name', sortOrder: 'asc' })
+        .pipe(map((res): MentionOption[] => res.data.map((m) => ({ id: m.id, label: m.displayName })))),
+    );
+  /** Members selected in the assignee filter, resolved to display objects via knownMembers. */
+  readonly selectedAssigneeFilterChips = computed(() => {
+    const known = this.knownMembers();
+    return this.selectedAssigneeFilterIds().flatMap((id) => (known.has(id) ? [known.get(id)!] : []));
+  });
 
   readonly activeFilterCount = computed(
     () =>
       this.selectedStatusIds().length +
       this.selectedPriorities().length +
       this.selectedTeamIds().length +
-      (this.selectedSource() ? 1 : 0),
+      (this.selectedSource() ? 1 : 0) +
+      (!this.myIssues() ? this.selectedAssigneeFilterIds().length : 0),
   );
 
   readonly sourceOptions: { label: string; value: TicketSource | 'all'; icon: string }[] = [
@@ -503,7 +531,7 @@ export class Tickets implements OnInit {
     this.list.clampToTotal(this.ticketPage);
 
     effect(() => {
-      const found = [...this.composeAssignees.items(), ...this.editAssignees.items()];
+      const found = [...this.composeAssignees.items(), ...this.editAssignees.items(), ...this.filterAssignees.items()];
       untracked(() => this.rememberMembers(found));
     });
 
@@ -608,8 +636,9 @@ export class Tickets implements OnInit {
   }
 
   // ─── Filter popover ─────────────────────────────────────
-  openFilterPanel(panel: 'status' | 'priority' | 'team' | 'source'): void {
+  openFilterPanel(panel: 'status' | 'priority' | 'team' | 'source' | 'assignee'): void {
     this.filterPanel.set(panel);
+    if (panel === 'assignee') this.filterAssignees.open();
   }
 
   backToFilterRoot(): void {
@@ -678,8 +707,20 @@ export class Tickets implements OnInit {
     this.list.setFilter('source', value);
   }
 
+  toggleAssigneeFilter(id: string): void {
+    this.list.setFilter('assignee', toggle(this.selectedAssigneeFilterIds(), id));
+  }
+
+  isAssigneeFilterSelected(id: string): boolean {
+    return this.selectedAssigneeFilterIds().includes(id);
+  }
+
+  removeAssigneeFilter(id: string): void {
+    this.list.setFilter('assignee', this.selectedAssigneeFilterIds().filter((existing) => existing !== id));
+  }
+
   clearFilters(): void {
-    this.list.setFilters({ status: [], priority: [], team: [], source: 'all' });
+    this.list.setFilters({ status: [], priority: [], team: [], source: 'all', assignee: [] });
   }
 
   /** After a create or edit: refresh the list, facets and board (a new ticket goes back to page 1). */

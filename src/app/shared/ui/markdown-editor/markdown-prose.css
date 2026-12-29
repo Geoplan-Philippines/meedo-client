@@ -293,3 +293,15 @@
     transition: none;
   }
 }
+
+/* ─── @ Mention chip ──────────────────────────────────────── */
+:host ::ng-deep .md-prose .md-mention {
+  display: inline;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  font-size: 0.875em;
+  font-weight: 500;
+  white-space: nowrap;
+}

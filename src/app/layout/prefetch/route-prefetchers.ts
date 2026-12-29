@@ -33,7 +33,7 @@ const path = (...parts: (string | null)[]) => (segments: readonly string[]) =>
 const canWarmWebhooks = (injector: Injector): boolean => injector.get(AuthService).isAdmin();
 
 /** The ticket list's first requests for a scope: the page, its facet counts and the pickers' lookups. */
-function warmTickets(injector: Injector, scope: { assigneeId?: string; projectId?: string }): void {
+function warmTickets(injector: Injector, scope: { assigneeId?: string[]; projectId?: string }): void {
   const tickets = injector.get(TicketsService);
   const params = ticketListParams(defaultListQuery(TICKETS_LIST), scope);
   warm(tickets.getAll(params));
@@ -58,7 +58,7 @@ export const ROUTE_PREFETCHERS: readonly DataPrefetcher[] = [
       }
       // "My tickets" needs the caller's member id first (cached for the page too).
       injector.get(MemberDirectoryService).activeMember().pipe(take(1)).subscribe((member) => {
-        if (member) warmTickets(injector, { assigneeId: member.id });
+        if (member) warmTickets(injector, { assigneeId: [member.id] });
       });
     },
   },

@@ -116,6 +116,20 @@
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
       }
+      @if (!myIssues()) {
+        @for (member of selectedAssigneeFilterChips(); track member.id) {
+          <button
+            class="filter-chip"
+            type="button"
+            (click)="removeAssigneeFilter(member.id)"
+            [attr.aria-label]="'Remove assignee filter: ' + member.displayName"
+          >
+            <app-avatar aria-hidden="true" [name]="member.displayName" [email]="member.user.email" [image]="member.user.image" [size]="24" />
+            {{ member.displayName }}
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        }
+      }
       <button class="clear-filters" type="button" (click)="clearFilters()">Clear all</button>
     </div>
   }
@@ -422,6 +436,7 @@
       class="compose-body"
       [value]="composeDescription()"
       [upload]="uploadAttachment"
+      [mentionFetch]="mentionFetch"
       placeholder="Add description…"
       ariaLabel="Ticket description"
       [maxLength]="descriptionMaxLength"
@@ -820,6 +835,7 @@
         class="edit-description"
         [value]="editDescription()"
         [upload]="uploadAttachment"
+        [mentionFetch]="mentionFetch"
         placeholder="Add description…"
         ariaLabel="Ticket description"
         [maxLength]="descriptionMaxLength"
@@ -1049,6 +1065,52 @@
           }
         </ul>
       }
+      @case ('assignee') {
+        <div class="filter-menu-header">
+          <button class="filter-back" type="button" (click)="backToFilterRoot()" aria-label="Back to filters">
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <span class="filter-menu-title">Assignee</span>
+        </div>
+        <div class="picker-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            placeholder="Search members…"
+            aria-label="Search members"
+            [value]="filterAssignees.term()"
+            (input)="filterAssignees.search($any($event.target).value)"
+          />
+        </div>
+        <ul class="filter-list filter-list--scroll" role="menu">
+          @for (member of filterAssignees.items(); track member.id) {
+            <li>
+              <button
+                class="filter-option"
+                type="button"
+                role="menuitemcheckbox"
+                [attr.aria-checked]="isAssigneeFilterSelected(member.id)"
+                (click)="toggleAssigneeFilter(member.id)"
+              >
+                <span class="option-check" [class.option-check--on]="isAssigneeFilterSelected(member.id)" aria-hidden="true">
+                  <svg class="option-check-icon" viewBox="0 0 16 16" fill="none">
+                    <path d="M4 8.5 6.8 11.2 12 5.2" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <app-avatar [name]="member.displayName" [email]="member.user.email" [image]="member.user.image" [size]="24" />
+                <app-match-text class="option-label" [text]="member.displayName" [query]="filterAssignees.term()" />
+              </button>
+            </li>
+          } @empty {
+            <li class="filter-empty">{{ 'members' | pickerMessage: filterAssignees.state() }}</li>
+          }
+        </ul>
+        @if (filterAssignees.hasMore()) {
+          <button type="button" class="filter-option filter-more" data-picker-more [disabled]="filterAssignees.loading()" (click)="filterAssignees.loadMore()">
+            Show more ({{ filterAssignees.items().length }} of {{ filterAssignees.total() }})
+          </button>
+        }
+      }
       @default {
         <div class="filter-menu-header">
           <span class="filter-menu-title">Filter</span>
@@ -1090,6 +1152,16 @@
               <span class="facet-label">Source</span>
               @if (selectedSource()) {
                 <span class="facet-count ds-mono">1</span>
+              }
+              <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
+            </button>
+          </li>
+          <li>
+            <button class="filter-facet" type="button" role="menuitem" (click)="openFilterPanel('assignee')">
+              <i class="pi pi-user facet-icon" aria-hidden="true"></i>
+              <span class="facet-label">Assignee</span>
+              @if (!myIssues() && selectedAssigneeFilterIds().length) {
+                <span class="facet-count ds-mono">{{ selectedAssigneeFilterIds().length }}</span>
               }
               <i class="pi pi-angle-right facet-chevron" aria-hidden="true"></i>
             </button>

@@ -10,6 +10,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from 'tiptap-markdown';
 
 import { FileAttachment } from './attachment-node';
+import { MentionNode } from './mention-node';
 
 interface MarkdownExtensionOptions {
   editable: boolean;
@@ -45,6 +46,7 @@ export function markdownExtensions({ editable, linkTitle }: MarkdownExtensionOpt
     ChecklistMarkdown,
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,
+    MentionNode,
     Markdown.configure({
       // html: true lets raw HTML (e.g. <u>) survive the markdown round-trip — required
       // for underline. It also preserves ANY HTML pasted into the description, so this is
