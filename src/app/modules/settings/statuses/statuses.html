@@ -41,14 +41,20 @@
               aria-hidden="true"
             ></span>
             <span class="font-medium text-heading min-w-0 truncate">{{ row.name }}</span>
-            <i
-              class="pi pi-lock ml-auto shrink-0 text-sm text-faint"
-              pTooltip="Standard status. It can't be edited or removed."
-              tooltipPosition="left"
-              
-              role="img"
-              aria-label="Locked"
-            ></i>
+            <div class="ml-auto flex items-center gap-2 shrink-0">
+              @if (row.isOpen) {
+                <p-tag value="Open" icon="pi pi-lock-open" severity="info" [rounded]="true" />
+              } @else {
+                <p-tag value="Closed" icon="pi pi-lock" severity="secondary" [rounded]="true" />
+              }
+              <i
+                class="pi pi-lock text-sm text-faint"
+                pTooltip="Standard status. It can't be edited or removed."
+                tooltipPosition="left"
+                role="img"
+                aria-label="Locked"
+              ></i>
+            </div>
           </li>
         } @empty {
           <li class="flat-row text-muted">{{ standard.loaded() ? 'No standard statuses.' : 'Loading standard statuses…' }}</li>
@@ -134,11 +140,16 @@
                 </div>
               </td>
               <td>
-                @if (status.isArchived) {
-                  <p-tag value="Archived" icon="pi pi-inbox" severity="secondary" [rounded]="true" />
-                } @else {
-                  <p-tag value="Ready" icon="pi pi-check-circle" severity="success" [rounded]="true" />
-                }
+                <div class="flex flex-wrap gap-1.5">
+                  @if (status.isOpen) {
+                    <p-tag value="Open" icon="pi pi-lock-open" severity="info" [rounded]="true" />
+                  } @else {
+                    <p-tag value="Closed" icon="pi pi-lock" severity="secondary" [rounded]="true" />
+                  }
+                  @if (status.isArchived) {
+                    <p-tag value="Archived" icon="pi pi-inbox" severity="secondary" [rounded]="true" />
+                  }
+                </div>
               </td>
               <td class="hidden md:table-cell text-muted ds-mono">{{ status.updatedAt | date: 'medium' }}</td>
               <td class="text-right whitespace-nowrap">
@@ -206,6 +217,18 @@
       @if (form.controls.name.invalid && form.controls.name.touched) {
         <small class="text-destructive">Name is required.</small>
       }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium text-heading">Type</label>
+      <p-selectButton
+        formControlName="isOpen"
+        [options]="typeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        aria-label="Status type"
+      />
     </div>
 
     <fieldset class="flex flex-col gap-2 m-0 p-0 border-0">

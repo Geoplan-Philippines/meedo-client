@@ -5,6 +5,12 @@
   heading="Audit log"
   subtitle="A timestamped record of activity across all modules. Entries cannot be edited or deleted."
 >
+  <nav pageBreadcrumb class="text-muted" aria-label="Breadcrumb">
+    <a routerLink="/settings" class="hover:text-primary transition-colors">Settings</a>
+    <span class="mx-2 opacity-60" aria-hidden="true">/</span>
+    <span class="text-heading" aria-current="page">Audit log</span>
+  </nav>
+
   <p-button
     pageActions
     label="Export to Excel"
@@ -332,3 +338,6 @@
     </div>
   }
 </p-drawer>
+
+
+

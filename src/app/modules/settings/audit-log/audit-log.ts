@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, switchMap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -59,6 +60,7 @@ const FILTER_DEFAULTS: AuditLogFilterDefaults = {
   selector: 'app-audit-log',
   imports: [
     MatchText,
+    RouterLink,
     FormsModule,
     DatePipe,
     PageLayout,

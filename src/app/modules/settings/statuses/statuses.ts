@@ -8,6 +8,7 @@ import { catchError, exhaustMap, filter, finalize, tap } from 'rxjs/operators';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
@@ -72,6 +73,7 @@ function colorInPalette(control: AbstractControl): ValidationErrors | null {
     ButtonModule,
     DialogModule,
     InputTextModule,
+    SelectButtonModule,
     ToggleSwitchModule,
     TooltipModule,
   ],
@@ -120,6 +122,11 @@ export class Statuses {
 
   private readonly toggleArchive$ = new Subject<Status>();
 
+  readonly typeOptions = [
+    { label: 'Open', value: true },
+    { label: 'Closed', value: false },
+  ];
+
   readonly form = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
@@ -129,6 +136,7 @@ export class Statuses {
       nonNullable: true,
       validators: [Validators.required, colorInPalette],
     }),
+    isOpen: new FormControl(true, { nonNullable: true }),
   });
 
   /** Fixed swatch options shown in the create/edit dialog. */
@@ -200,7 +208,7 @@ export class Statuses {
   openCreate(): void {
     this.dialogMode.set('create');
     this.editingStatus.set(null);
-    this.form.reset({ name: '', color: STATUS_COLOR_VALUES[0] });
+    this.form.reset({ name: '', color: STATUS_COLOR_VALUES[0], isOpen: true });
     this.isDialogOpen.set(true);
   }
 
@@ -210,6 +218,7 @@ export class Statuses {
     this.form.reset({
       name: status.name,
       color: this.normalizeColor(status.color),
+      isOpen: status.isOpen,
     });
     this.isDialogOpen.set(true);
   }
@@ -229,7 +238,7 @@ export class Statuses {
     this.error.set(null);
 
     if (this.dialogMode() === 'create') {
-      const payload: CreateStatusPayload = { name: value.name, color: value.color };
+      const payload: CreateStatusPayload = { name: value.name, color: value.color, isOpen: value.isOpen };
       this.statusesService.create(payload).subscribe({
         next: () => {
           this.custom.reload();
@@ -252,6 +261,7 @@ export class Statuses {
     const payload: UpdateStatusPayload = {
       name: value.name,
       color: value.color,
+      isOpen: value.isOpen,
     };
     this.statusesService.update(editing.id, payload).subscribe({
       next: (updated) => {
